@@ -126,9 +126,10 @@ def get_set_rows(windows: pd.DataFrame, split: str, paper_only: bool) -> npt.NDA
     return np.flatnonzero(keep)
 
 
-def load_data(data_dir: Path, cfg: MomentConfig, device: torch.device, rng: np.random.Generator) -> MomentData:
-    """Read and check the arrays, keep the setting's channels and joints, fit the standardization on training windows,
-    move everything to the device."""
+def load_data(data_dir: Path, cfg: MomentConfig, device: torch.device, rng: np.random.Generator,
+              stats: tuple[npt.NDArray[np.float32], npt.NDArray[np.float32]] | None = None) -> MomentData:
+    """Read and check the arrays, keep the setting's channels and joints, fit the standardization on training windows
+    (or use ``stats``, a pretrained run's (mean, std), when fine-tuning), move everything to the device."""
     meta = json.loads((data_dir / 'meta.json').read_text())
     window = int(meta['window'])
     if window != get_receptive_field():
@@ -150,7 +151,7 @@ def load_data(data_dir: Path, cfg: MomentConfig, device: torch.device, rng: np.r
     starts, legs = windows['start'].to_numpy(np.int64), windows['leg'].to_numpy(np.int64)
     sample = rng.choice(train_rows, min(cfg.stats_windows, len(train_rows)), replace = False)
     x = raw[starts[sample][:, None] + np.arange(window), legs[sample][:, None]]   # (N, W, C)
-    mean, std = x.mean(axis = (0, 1)), x.std(axis = (0, 1))
+    mean, std = (x.mean(axis = (0, 1)), x.std(axis = (0, 1))) if stats is None else stats
     if not (np.isfinite(mean).all() and (std > 0).all()):
         raise ValueError(f'standardization is not usable (mean {mean}, std {std}): a training window has a missing or constant channel.')
     inputs = torch.from_numpy(np.ascontiguousarray(raw)).to(device)

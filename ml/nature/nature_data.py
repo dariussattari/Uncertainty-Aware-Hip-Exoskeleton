@@ -193,10 +193,11 @@ def build_inventory():
     return inventory
 
 
-def build_scirob_inventory():
-    """The Science Robotics study pool: phase 3-4 custom hardware, complete trials, the seven modes."""
+def build_scirob_inventory(phases = (3, 4)):
+    """The Science Robotics study pool: phase 3-4 custom hardware, complete trials, the seven modes. ``phases = (2,)`` is
+    the fine-tuning pool (AB10-AB14, the same custom exo, outside the study pool)."""
     inv = pd.read_parquet(REPO / 'data' / 'cache' / 'inventory.parquet')
-    pool = inv.query("complete and phase in [3, 4] and exo_hardware == 'custom'")
+    pool = inv.query("complete and phase in @phases and exo_hardware == 'custom'")
     pool = pool[pool['mode'].isin(SCIROB_MODES)].sort_values(['subject', 'trial']).reset_index(drop = True)
     pool = pool[['subject', 'trial', 'mode', 'condition', 'speed', 'controller', 'phase']].copy()
     for c in ('subject', 'trial', 'mode', 'controller'):
@@ -242,8 +243,8 @@ def build_cache(workers = 8, force = False):
     return build_cache_dir(build_inventory(), NATURE, read_recording, 'samples', workers, force)
 
 
-def build_scirob_cache(workers = 8, force = False):
-    return build_cache_dir(build_scirob_inventory(), SCIROB, read_scirob_trial, 'scirob_samples', workers, force)
+def build_scirob_cache(workers = 8, force = False, phases = (3, 4), name = 'scirob_samples'):
+    return build_cache_dir(build_scirob_inventory(phases), SCIROB, read_scirob_trial, name, workers, force)
 
 
 def load_samples(columns, recs = None, name = 'samples'):

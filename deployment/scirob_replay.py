@@ -1,10 +1,13 @@
 """Sci-Rob trials in B1's input conventions, for the Jetson replay (stage A).
 
     .venv/bin/python deployment/scirob_replay.py          # writes data/replay/scirob/AB*.npz (needs the Sci-Rob cache)
+    .venv/bin/python deployment/scirob_replay.py --pool ft    # data/replay/scirob_ft/AB10-AB14.npz, the D06 fine-tuning pool
 
 Pool: the Sci-Rob cache (``nature_data.build_scirob_cache``): 20 participants (AB15-AB34, the custom hip exo), 1505
 trials, seven modes. None of them is in B1's training data. Decisions (moment sign, calibration variant) are made on
-``DEV``; the other 16 participants are scored once.
+``DEV``; the other 16 participants are scored once. ``--pool ft`` converts AB10-AB14 (phase 2, the same custom exo,
+outside the study pool) the same way, into their own folder so no scoring of ``OUT`` can pick them up; it builds their
+cache (``nature_data.build_scirob_cache(phases = (2,), name = 'scirob_ft_samples')``) on first use.
 
 Conventions, measured on walking in both datasets (encoder vs mocap angle, gravity, sagittal gyro vs encoder velocity):
 
@@ -26,6 +29,7 @@ Legs are written unmirrored (left, right); the replay runner applies B1's left-l
 device will. Ground truth and the online estimate ride along for the analysis: ``moment`` (inverse dynamics, N m/kg,
 NaN off the force plates) and ``trq_est`` (the estimator that ran on the exo during collection).
 """
+import argparse
 from pathlib import Path
 import sys
 
@@ -40,6 +44,8 @@ import features as ft  # noqa: E402
 import signals as sg  # noqa: E402
 
 OUT = REPO / 'data' / 'replay' / 'scirob'
+POOLS = {'study': {'out': OUT, 'cache': 'scirob_samples', 'phases': (3, 4)},
+         'ft': {'out': REPO / 'data' / 'replay' / 'scirob_ft', 'cache': 'scirob_ft_samples', 'phases': (2,)}}
 DEV = ('AB15', 'AB19', 'AB25', 'AB29')                  # two per collection phase; decisions are made on these only
 SCIROB_TO_NATURE = np.eye(3)[[2, 0, 1]]                 # rows: Nature (x, y, z) from Sci-Rob (z, x, y)
 VARIANTS = ('nominal', 'calibrated')
@@ -115,14 +121,20 @@ def check_converted(x: npt.NDArray, label: str, nature_up: npt.NDArray | None) -
 
 
 def main() -> None:
-    inventory = pd.read_parquet(nt.CACHE / 'scirob_samples_inventory.parquet')
+    parser = argparse.ArgumentParser(description = __doc__.split('\n')[0])
+    parser.add_argument('--pool', default = 'study', choices = list(POOLS))
+    pool = POOLS[parser.parse_args().pool]
+    out = pool['out']
+    inventory_file = nt.CACHE / f"{pool['cache']}_inventory.parquet"
+    inventory = (pd.read_parquet(inventory_file) if inventory_file.exists()
+                 else nt.build_scirob_cache(phases = pool['phases'], name = pool['cache']))
     nature = get_nature_frames()
     columns = [*nt.SCIROB_16, 'trq_est_l', 'trq_est_r', 'moment_l', 'moment_r']
-    OUT.mkdir(parents = True, exist_ok = True)
+    out.mkdir(parents = True, exist_ok = True)
     warnings = []
     for subject, trials in inventory.groupby('subject'):
         trials = trials.sort_values('rec')
-        df = nt.load_samples(columns, trials['rec'], name = 'scirob_samples')
+        df = nt.load_samples(columns, trials['rec'], name = pool['cache'])
         lg = trials[trials['mode'] == 'LG']
         calib_rec = int(lg.sort_values(['speed', 'rec']).iloc[0]['rec'])
         calib = df[df['rec'] == calib_rec]
@@ -145,7 +157,7 @@ def main() -> None:
             lengths.append(len(d))
             offset += len(d)
         meta = trials.set_index('rec').loc[sorted(df['rec'].unique())]
-        np.savez(OUT / f'{subject}.npz', x_nominal = np.concatenate(x['nominal']), x_calibrated = np.concatenate(x['calibrated']),
+        np.savez(out / f'{subject}.npz', x_nominal = np.concatenate(x['nominal']), x_calibrated = np.concatenate(x['calibrated']),
                  moment = np.concatenate(moment), trq_est = np.concatenate(trq_est), rec = meta.index.to_numpy(np.int32),
                  start = np.array(starts, np.int64), length = np.array(lengths, np.int64),
                  mode = meta['mode'].to_numpy().astype(str), trial = meta['trial'].to_numpy().astype(str),
@@ -155,7 +167,7 @@ def main() -> None:
         print(f'{subject}: {len(lengths)} trials, {offset / nt.RATE_HZ / 60:.1f} min, calibration trial {calib_rec}'
               f'{" (dev)" if subject in DEV else ""}')
     print('\n'.join(['warnings:', *warnings]) if warnings else 'no warnings')
-    print(f'wrote {OUT}')
+    print(f'wrote {out}')
 
 
 if __name__ == '__main__':
