@@ -499,6 +499,12 @@ deployment/
   awareness.py          on-device awareness layer (numpy/scipy only): novelty scores, regime classifier, causal median, u
   export_awareness.py   fits it as notebook 14 did, checks it reproduces the test scores, saves artifacts/awareness_s*.npz
   test_awareness.py     data-free check of awareness.py (and a saved bundle), runnable on the Jetson
+  encoder_model.py      the two awareness encoders in PyTorch with their standardization folded in (raw units in), shared
+  encoder_engine.py     on the Jetson: TCN-VAE checkpoint -> ONNX -> true-fp32 TensorRT engine, checked against PyTorch
+  awareness_runtime.py  on the Jetson: the whole awareness layer per window (encoders, novelty, trees, smoothing, regime)
+  export_awareness_check.py  samples real validation windows + the fp32 reference for the device check (Mac)
+  check_awareness_real.py    on the Jetson: the runtime vs that reference on real windows, and its latency (D07)
+  send_awareness.sh     bundle, rsync, build the TCN-VAE engines on the Jetson, run the real-data check
   moment_engine.py      on the Jetson: B1 checkpoint -> ONNX -> TensorRT engine, checked against PyTorch, timed
   send_moment.sh        sends one estimator run to the Jetson, builds its engine there, runs the real-data check
   export_check_windows.py  samples real validation windows + the run's saved predictions for that check

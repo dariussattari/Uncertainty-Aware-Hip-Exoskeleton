@@ -20,9 +20,15 @@ FILES=(
     ml/common/features.py               # spectral features for the TCN-VAE input
     ml/common/signals.py                # IMU frame solver for per-wearer calibration
     ml/nature/estimator/imu_fit.py      # IMU rotation / lever-arm model (E41)
-    # Awareness layer: novelty scores, regime classifier, u cutoffs (fitted by deployment/export_awareness.py)
+    # Awareness layer: novelty scores, regime classifier, u cutoffs (fitted by deployment/export_awareness.py), the two
+    # encoders with their standardization folded in, the TCN-VAE engine builder and the end-to-end runtime (D07)
     deployment/awareness.py
     deployment/test_awareness.py
+    deployment/encoder_model.py
+    deployment/encoder_engine.py
+    deployment/awareness_runtime.py
+    deployment/check_awareness_real.py
+    deployment/latency_budget.py
     # Joint-moment estimator: ONNX -> TensorRT engine, built and checked on the Jetson
     deployment/moment_engine.py
     deployment/moment_model.py

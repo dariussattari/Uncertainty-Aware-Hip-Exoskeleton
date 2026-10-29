@@ -45,5 +45,6 @@ them the way it shortened B1 (about 3×), most usefully the TCN-VAE encoder, the
 ## Next steps
 
 - Convert the trained TCN-VAE encoder (`tcn_vae_raw_3s_spectral_b128_fixed_s*`) to an engine on the Jetson with a
-  real-data check, as `moment_engine.py` / `check_moment_real.py` do for B1.
-- Time the whole awareness layer with the real encoders in its own loop, alongside B1.
+  real-data check, as `moment_engine.py` / `check_moment_real.py` do for B1. **Done in D07.**
+- Time the whole awareness layer with the real encoders in its own loop, alongside B1. The layer alone: D07 (12.7–17.6 ms
+  per window); alongside B1: open (plan step 11).

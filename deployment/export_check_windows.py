@@ -2,7 +2,8 @@
 
     .venv/bin/python deployment/export_check_windows.py ml/nature/estimator/runs/hip_thigh_aug_s2
 
-Draws ``--n`` windows of the validation participants (all 26 tasks, a defined hip target) from the run's
+Works for training runs (``train_moment.py``) and fine-tuned ones (``finetune_moment.py``, D06): both save the same
+best.pt and preds_val.npz. Draws ``--n`` windows of the validation participants (all 26 tasks, a defined hip target) from the run's
 ``preds_val.npz`` and writes ``<run>/check_val.npz``: the raw input windows (N, C, 249) exactly as training fed them
 (``train_moment.get_batch``, before standardization), the hip target, the cluster's saved prediction (bf16 autocast) and
 the Nature study's own deployed estimator for the same windows, handled as ``score_moment.py`` does: hip sign flipped to
@@ -16,6 +17,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+import torch
 
 REPO = Path(__file__).resolve().parents[1]
 DATA = REPO / 'data' / 'processed_nature' / 'moment'
@@ -34,7 +36,8 @@ def main() -> None:
 
     meta = json.loads((DATA / 'meta.json').read_text())
     config = json.loads((args.run / 'config.json').read_text())
-    channels = config['channels']
+    channels = torch.load(args.run / 'best.pt', map_location = 'cpu', weights_only = True)['channels']   # fine-tuned runs' configs omit them
+    data_version = config.get('data_version') or config['nature_data_version']                     # finetune_moment.py's key
     preds = np.load(args.run / 'preds_val.npz')
     if preds['target'].shape[1] != 1:
         raise ValueError('expected a hip-only run (one target column)')
@@ -58,7 +61,7 @@ def main() -> None:
     np.savez(out, x = x, target = preds['target'][pick, 0], cluster_pred = preds['pred'][pick, 0],
              paper_estimate = np.where(windows['phase'].to_numpy()[rows] == 'phase3', DEPLOYED_SIGN[0] * preds['estimate'][pick, 0], np.nan),
              rows = rows, legs = legs,
-             tasks = windows['task'].to_numpy()[rows].astype(str), data_version = np.array(config['data_version']))   # plain str, no pickles
+             tasks = windows['task'].to_numpy()[rows].astype(str), data_version = np.array(data_version))   # plain str, no pickles
     print(f'wrote {out}: {args.n} validation windows, {x.nbytes / 1e6:.0f} MB, '
           f'{len(set(windows["task"].astype(str).to_numpy()[rows]))} tasks')
 

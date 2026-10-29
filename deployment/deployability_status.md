@@ -8,7 +8,7 @@ Split: 14 train / 4 validation / 4 test participants. The test participants are 
 | Component | Fitted on | Saved? |
 |---|---|---|
 | LSTM-VAE (novelty encoder, 3 s raw, β 1; E31) | 14 train, 3 seeds | Yes, checkpoints in `notebooks/nature/model_exploration/runs/vae/`. On the device: keep in PyTorch (3.4 ms; TensorRT is 4× slower, D05) |
-| TCN-VAE (regime latent, ID + OOD-safe, 3 s + spectral, β 128; E33) | 14 train, 3 seeds | Yes, checkpoints in `notebooks/nature/model_exploration/runs_train_class/`. On the device: convert to TensorRT (10.5 → 2.1 ms, D05); not yet done with the trained weights |
+| TCN-VAE (regime latent, ID + OOD-safe, 3 s + spectral, β 128; E33) | 14 train, 3 seeds | Yes, checkpoints in `notebooks/nature/model_exploration/runs_train_class/`. On the device: TensorRT engines of all three seeds, true fp32 (`--noTF32`), built and checked on the Jetson (2.0 ms vs PyTorch 10.3 ms; D07) |
 | Mahalanobis / posterior variance on the LSTM-VAE latent (LOF dropped, E42) | 15,000-window sample of train | Yes, `deployment/artifacts/awareness_s{0,1,2}.npz` (`deployment/export_awareness.py`), as plain arrays |
 | Boosted-tree regime classifier (HistGradientBoosting, 41 features without LOF; E34, E39, E42) | 14 train (E39). E34's original fit used the 4 validation participants | Yes, the 14-train fit without LOF, in the same `awareness_s*.npz` as tree arrays; reproduces notebook 14's test scores exactly |
 | *u* cutoffs (0.17 / 0.86; E35, E39, E42) | 4 validation | Yes, in the same `awareness_s*.npz` (per seed: 0.15 / 0.86, 0.195 / 0.86, 0.155 / 0.86) |
@@ -86,6 +86,34 @@ derivative (`features.get_causal_velocity`, deg/s), thigh IMU accel (m/s²) and 
 frame (step 7's calibration), left leg mirrored. The lab's `online_deployed` pipeline uses a different model and input
 layout (14 features, 186 samples), so wiring B1 into its CAN loop is a separate change to that repo.
 
+**The retrained JME** (D06, in progress) deploys with the same command: `deployment/send_moment.sh
+ml/nature/estimator/runs/<run>`. Fine-tuned runs (`finetune_moment.py`) save the same `best.pt` and `preds_val.npz`, and
+`export_check_windows.py` reads their channels from the checkpoint (checked 2026-10-29 with a fine-tune-style copy of
+`hip_thigh_aug_s2`, D07).
+
+## Sending the awareness layer
+
+```bash
+deployment/send_awareness.sh                # bundle + rsync, TCN-VAE engines for seeds 0-2, real-data check on the Jetson
+```
+
+It runs `bundle.sh` and the rsync below, builds each seed's TCN-VAE engine on the Jetson (`encoder_engine.py`: ONNX with
+the standardization folded in, true-fp32 engine via `trtexec --noTF32`, checked against PyTorch: 2e-6), then sends 1,024
+real validation windows with the Mac's fp32 reference (`export_awareness_check.py`) and runs the whole layer on them
+(`check_awareness_real.py`). Done 2026-10-29 (D07): all three seeds give the reference's regime on 100% of windows. On
+the device, per window:
+
+```python
+import awareness_runtime as ar
+runtime = ar.load_runtime(Path('~/hip-exo').expanduser(), seed = 0)   # once: LSTM-VAE (PyTorch), TCN-VAE engine, bundle
+decision = runtime.step(signals, features, end_sample)    # (1, 16, 600) and (1, 7) raw units, sample index at 200 Hz
+decision.regime, decision.u                               # ID-safe (JME at 1.0) / OOD-safe (JME ramped down) / OOD-dangerous (off)
+```
+
+12.7 ms per window for seed 0 (p99 13.6), 17.6 and 14.9 ms for seeds 1 and 2 (more trees). Inputs follow
+`encoder_model.py`'s contract: the 16 Nature signals over the last 600 samples (left leg first, not mirrored) and the 7
+rhythm features of the window.
+
 ## What goes on the Jetson
 
 `deployment/bundle.sh` copies the runtime files into `deployment/bundle/` (gitignored, about 25 MB) with their repo paths
@@ -111,6 +139,10 @@ ssh jetson 'cd ~/hip-exo && sha256sum -c --quiet SHA256SUMS'
 | `ml/common/signals.py`, `ml/nature/estimator/imu_fit.py` | IMU frame solver and rotation / lever-arm model, for per-wearer calibration | E41 |
 | `deployment/awareness.py` + `deployment/artifacts/awareness_s{0,1,2}.npz` | Novelty scores (Mahalanobis, posterior variance), boosted-tree regime classifier, 0.5 s causal median, *u* and its cutoffs | E39, E42 |
 | `deployment/test_awareness.py` | Data-free check, run on the device: `python deployment/test_awareness.py deployment/artifacts/awareness_s0.npz` | |
+| `deployment/encoder_model.py` | Both encoders with their standardization folded in: raw units in, latent out (PyTorch) | D07 |
+| `deployment/encoder_engine.py` | Builds and checks the TCN-VAE's TensorRT engine on the Jetson (`encoder.engine`, `encoder.json` in the run folder) | D07 |
+| `deployment/awareness_runtime.py` | The whole awareness layer per window on the device: `load_runtime(repo, seed).step(signals, features, end_sample)` | D07 |
+| `deployment/check_awareness_real.py`, `deployment/latency_budget.py` | Real-data check and timing of the layer on the Jetson (reads `artifacts/awareness_check.npz`, sent separately) | D04, D07 |
 
 Each `best.pt` holds the weights, the input standardization (`mean`, `std`) and the training config, so no dataset
 files go on the device. Device dependencies: `torch`, `numpy`, `scipy`, `pandas` (for `features.py`), TensorRT. The
@@ -147,8 +179,7 @@ regime = aw.get_regime(aw.get_uncertainty(p), bundle.cutoffs)                  #
   `ml/nature/estimator/moment_data.py`, which read the Nature Parquet caches. The device needs a streaming version
   that produces the same channels, order and units from a ring buffer;
 - the torque ramp (step 5), per-wearer calibration (step 7) and switching logic (step 8);
-- a TensorRT engine of the trained TCN-VAE encoder (D05), and the two-loop runtime that schedules B1 and the awareness
-  layer (step 11).
+- the two-loop runtime that schedules the JME and `AwarenessRuntime.step` (step 11).
 
 ## Deployment plan
 
@@ -167,5 +198,5 @@ them, then saved (item 6).
 | 8 | Switching logic | **Open.** Dwell time and hysteresis between regimes, the false-alarm target (a controller decision), and a per-movement view of the decisions | E25, E30, E34 |
 | 9 | Validation gaps | **Partly closed.** Real exo data: B1 replayed on the Jetson over 20 Sci-Rob participants of this lab's exo design (D03). Still open: stair-descent leave-one-task-out holdout; genuinely non-cyclic OOD data; data recorded on this project's own exo | E12, E41, D03 |
 | 10 | Close B1's cross-device gap | **Open; a decision.** Fine-tune or retrain B1 on the lab's exo data (with scale and encoder-offset randomization and the 25–50 ms timing offset), or adopt the Lab Model after rebuilding its engine and replaying it through D03's pipeline. First, the cheap checks on the dev participants: output filter, timing offset | D03 |
-| 11 | Real-time runtime on the Jetson | **Open; design settled.** Two loops: B1 every 10 ms tick (2.2–2.4 ms), awareness every 50 ms in its own thread (about 11.7 ms with a TensorRT TCN-VAE encoder; about 6.3 ms without LOF, novelty scoring now 0.13 ms). No file writes in the control loop; hold the last command on a late tick; try `chrt` priority and an isolated core (needs sudo). Fix the CAN sample point first | D04, D05 |
+| 11 | Real-time runtime on the Jetson | **Open; design settled, awareness side built** (`awareness_runtime.py`, D07). Two loops: the JME every 10 ms tick (2.2–2.4 ms), awareness every 50 ms in its own thread (measured 12.7–17.6 ms per window with the trained models, D07). No file writes in the control loop; hold the last command on a late tick; try `chrt` priority and an isolated core (needs sudo). Fix the CAN sample point first | D04, D05 |
 | 12 | Live input pipeline | **Open.** Streaming conversion of the exo's CAN data to B1's input contract (`moment.json`) and the awareness inputs, per-wearer calibration at donning (step 7), live rhythm features. `deployment/scirob_replay.py` is the offline version for Sci-Rob data | D02, D03 |
