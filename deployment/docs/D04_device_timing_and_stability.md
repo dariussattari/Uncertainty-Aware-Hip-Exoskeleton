@@ -81,9 +81,7 @@ encoders at about 21 ms per window together; (c) is written with that known.
 0.7530). On the dev replay, fp16 vs fp32 over 799,782 predictions: max 6.4e-3, 99.9th percentile 1.2e-3 N·m/kg; R²
 against inverse dynamics 0.7067 vs 0.7066. Step median 2.21 vs 2.37 ms (engine alone 1.90 vs 2.00 ms), p99 2.73 vs 2.83.
 
-**T4 latency budget** (batch 1, median / p99 ms):
-
-![Per-call latency of every component](figures/D04_latency_budget.png)
+**T4 latency budget** (batch 1, median / p99 ms; as measured on Oct 27; the figure shows the update below):
 
 | Component | fp32 | fp16 autocast |
 |---|---|---|
@@ -94,6 +92,44 @@ against inverse dynamics 0.7067 vs 0.7066. Step median 2.21 vs 2.37 ms (engine a
 | Regime classifier (183 trees) | 0.41 / 0.46 | |
 | Smoothing, *u*, regime | 0.20 / 0.23 | |
 | **Awareness layer per window** | **20.1** | |
+
+**Update, 2026-10-29: the budget as deployed** (`latency_budget.py`, rerun on the Jetson). The trained models on a
+real validation window, not stand-ins: the TCN-VAE as its fp32 TensorRT engine (D07), no LOF (E42), and the runtime now
+queues both encoders on one CUDA stream between one pinned copy in and one out, with a single wait (D07's step waited
+for the GPU three times). Then both loops ran together for 60 s: the JME paced every 10 ms in the main thread and
+`AwarenessRuntime.step` every 50 ms in a second thread.
+
+![Per-call latency, D04 against as deployed, and the two loops together](figures/D04_latency_budget.png)
+
+| Median / p99 ms | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| JME engine (both legs) | 1.79 / 2.11 | 2.02 / 2.09 | 1.99 / 2.41 |
+| LSTM-VAE encoder (PyTorch) | 3.98 / 4.20 | 3.98 / 4.18 | 3.98 / 4.22 |
+| TCN-VAE encoder: PyTorch → TensorRT | 10.4 → 2.82 | 10.2 → 2.97 | 10.2 → 2.99 |
+| Novelty scores (Mahalanobis, variance) | 0.20 / 0.34 | 0.20 / 0.28 | 0.19 / 0.52 |
+| Regime classifier (183 / 900 / 426 trees) | 0.71 / 0.77 | 1.93 / 1.99 | 1.16 / 1.20 |
+| Smoothing, *u*, regime | 0.20 / 0.23 | 0.20 / 0.24 | 0.20 / 0.23 |
+| **Awareness step, whole window** | **11.6 / 12.8** | **14.0 / 14.8** | **12.5 / 13.3** |
+| *Both loops at once (60 s):* JME call p99, alone → with awareness | 2.83 → 4.60 | 2.87 → 4.58 | 2.85 → 7.35 |
+| JME tick start delay p99, alone → with awareness | 0.13 → 1.90 | 0.10 → 0.38 | 0.12 → 1.07 |
+| JME calls > 10 ms / ticks started > 10 ms late (of 6,000) | 0 / 0 | 2 / 0 | 25 / 1 |
+| Awareness step in its thread, median / max | 12.2 / 18.3 | 16.5 / 35.1 | 14.9 / 40.0 |
+
+- **The awareness step dropped from 20.1 to 11.6–14.0 ms:** the TCN-VAE engine (−7.6 ms) and dropping LOF (−5.4 ms).
+  Every awareness step met its 50 ms cadence, with both loops running.
+- **The GPU clock sets the step time.** The Orin Nano's GPU governor (`nvhost_podgov`, 25 W mode, 306–918 MHz) keeps the
+  clock at 306–408 MHz under this light, bursty load. The same seed-0 step took 10.7 ms at 306 MHz and 7.8 ms at
+  408 MHz, and 6.4 ms in `check_awareness_real.py` right after 1,024 back-to-back windows had raised the clock. Every
+  number here is at the default dynamic clock. `sudo jetson_clocks` (pins 918 MHz) is untested.
+- **What can run in parallel, and what can't:**
+  - *Inside the awareness step:* the two encoders are independent, but running them on two CUDA streams was slower
+    (4.4 ms) than queuing both on one stream with a single wait (3.4 ms; three waits took 10.2 ms; prototype, seed 0,
+    identical outputs). The GPU is too small to overlap them; the win is that the CPU stops waiting between them. The
+    novelty scores need the LSTM-VAE latent, and the trees need both latents, so the CPU part stays serial (about 1 ms).
+  - *The two loops:* yes. The JME does not wait for awareness: the awareness thread costs each JME call about 0.3–0.7 ms
+    in the median and up to 1.9 ms in its p99 start delay. In 18,000 ticks over three runs, 1 started more than 10 ms
+    late (seed 2) and 27 JME calls took over 10 ms, all with awareness beside them. Running awareness in its own
+    process (no GIL sharing) and real-time priority on the JME thread (D04 next steps) are the remaining levers.
 
 - **(a) does not hold.** Freezing Python's garbage collector, pinning to one core, or both leave the tail where it was:
   1–8 steps over 10 ms per 400,000 in every condition, and no consistent ordering. The slow steps are not Python

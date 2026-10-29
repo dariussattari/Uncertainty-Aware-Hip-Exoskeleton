@@ -22,6 +22,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 import numpy as np
 import tensorrt as trt
@@ -29,11 +30,11 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from encoder_model import FEATURES, SIGNALS, WINDOW, StandardizedEncoder, load_encoder  # noqa: E402
-from latency_budget import time_ms  # noqa: E402
 from moment_engine import TRTEXEC  # noqa: E402
 
 TOLERANCE = {'fp32': 1e-3, 'fp16': 3e-2}                     # max abs on mu / logvar; the latent's SD across windows is ~1
 N_CHECK = 64
+N_WARMUP, N_TIMED = 50, 500
 
 
 class EngineRunner:
@@ -53,15 +54,38 @@ class EngineRunner:
             is_input = self.engine.get_tensor_mode(name) == trt.TensorIOMode.INPUT
             (self.inputs if is_input else self.outputs).append(name)
 
-    def __call__(self, *args: torch.Tensor) -> tuple[torch.Tensor, ...]:
-        """Inputs in engine order, on the GPU -> copies of the outputs in engine order."""
+    def enqueue(self, *args: torch.Tensor) -> tuple[torch.Tensor, ...]:
+        """Inputs in engine order, on the GPU -> the output buffers, filled once the current stream gets there (no wait;
+        the next call overwrites them)."""
         for name, value in zip(self.inputs, args):
             self.buffers[name].copy_(value)
-        stream = torch.cuda.current_stream()
-        if not self.context.execute_async_v3(stream.cuda_stream):
+        if not self.context.execute_async_v3(torch.cuda.current_stream().cuda_stream):
             raise RuntimeError('TensorRT execution failed')
-        stream.synchronize()
-        return tuple(self.buffers[name].clone() for name in self.outputs)
+        return tuple(self.buffers[name] for name in self.outputs)
+
+    def __call__(self, *args: torch.Tensor) -> tuple[torch.Tensor, ...]:
+        """Inputs in engine order, on the GPU -> copies of the outputs in engine order, finished."""
+        outputs = self.enqueue(*args)
+        torch.cuda.current_stream().synchronize()
+        return tuple(o.clone() for o in outputs)
+
+
+def time_ms(fn) -> dict[str, float]:
+    """Median, p99 and max wall time of one call (ms), CUDA synchronized."""
+    for _ in range(N_WARMUP):
+        fn()
+    torch.cuda.synchronize()
+    times = []
+    for _ in range(N_TIMED):
+        t0 = time.perf_counter()
+        fn()
+        torch.cuda.synchronize()
+        times.append(1e3 * (time.perf_counter() - t0))
+    return summarize(np.array(times))
+
+
+def summarize(times_ms: np.ndarray) -> dict[str, float]:
+    return {'median': float(np.median(times_ms)), 'p99': float(np.percentile(times_ms, 99)), 'max': float(np.max(times_ms))}
 
 
 def set_fp32() -> None:

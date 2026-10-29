@@ -105,8 +105,8 @@ fp32 on both sides, no slower. (The novelty scores were also fitted on fp32 late
   engine on the Jetson.
 - Choose the deployed seed (seed 0 is fastest; the seeds are within noise on test, E42).
 - The two-loop runtime (plan step 11): JME every 10 ms tick, `AwarenessRuntime.step` every 50 ms in its own thread.
-  Measure whether the awareness thread's Python work disturbs the JME tick through the GIL;
-  if it does, move awareness to its own process. Pinned host buffers and one device-to-host copy per step would
-  trim the step if needed.
+- **Done since (D04 update, same day):** `encode` now uses pinned buffers and one wait for both encoders (identical
+  outputs; the real-data check above passes unchanged), and both loops were run together: see D04's update. The step
+  times in this file were at the GPU's dynamic clock, which explains part of their spread.
 - The live input pipeline (plan step 12) feeds `step`: 16 signals × 600 samples and the 7 rhythm features from the CAN
   stream.

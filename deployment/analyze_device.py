@@ -1,6 +1,7 @@
 """Analysis and figures for D04 (device timing and stability), from the overnight battery's outputs pulled to the Mac.
 
     .venv/bin/python deployment/analyze_device.py
+    .venv/bin/python deployment/analyze_device.py --budget      # only the latency-budget figure (D04 update)
 
 Reads data/replay/scirob/{soak/soak.npz, latency_budget.json, predictions/{jitter_*, jetson, jetson_fp16},
 overnight_logs/tegrastats.log} and the dev reference predictions; prints the D04 numbers and writes
@@ -10,6 +11,7 @@ Soak stalls are split by cause: the harness saves its timing arrays every 10 min
 run of missed ticks that starts within ``SAVE_WINDOW_TICKS`` after a 10-minute boundary is the harness, not the
 inference path; everything else is the device's own jitter.
 """
+import json
 from pathlib import Path
 import re
 import sys
@@ -30,6 +32,7 @@ CONDITIONS = {'baseline': 'jitter_baseline', 'GC frozen': 'jitter_gcfreeze', 'pi
 COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100']                  # dataviz reference palette, validated for 4
 TICKS_PER_SAVE = 60_000                                                  # 600 s / 10 ms
 SAVE_WINDOW_TICKS = 200
+DEPLOYED_BUDGET = Path(__file__).resolve().parent / 'artifacts' / 'latency_budget_s0.json'   # latency_budget.py, D04 update
 
 
 def get_soak() -> dict:
@@ -108,30 +111,63 @@ def plot_jitter(conditions: dict[str, np.ndarray]) -> None:
     save(fig, 'D04_jitter_conditions.png')
 
 
-def plot_budget(budget: dict) -> None:
-    novelty = next(k for k in budget if k.startswith('novelty scores'))          # D04's run timed LOF too; dropped since (E42)
-    keys = ['B1 engine (two legs)', 'LSTM-VAE encoder, fp32', 'TCN-VAE encoder, fp32', novelty,
-            'regime classifier (183 trees)', 'causal median + u + regime']
-    labels = ['B1 engine (both legs)', 'LSTM-VAE encoder', 'TCN-VAE encoder', 'Novelty scores (LOF ...)' if 'LOF' in novelty else 'Novelty scores',
-              'Regime classifier', 'Smoothing, u, regime']
-    med = [budget[k]['median'] for k in keys]
-    p99 = [budget[k]['p99'] for k in keys]
-    fig, ax = plt.subplots(figsize = (7.2, 3.0))
-    y = np.arange(len(keys))[::-1]
-    colors = [COLORS[0]] + [COLORS[1]] * 5
-    ax.barh(y, med, color = colors, height = 0.6, zorder = 3)
-    for yi, m, p in zip(y, med, p99):
-        ax.annotate(f'{m:.2f} ms (p99 {p:.2f})', (m, yi), xytext = (4, 0), textcoords = 'offset points', va = 'center', fontsize = 7.5,
+def plot_budget(d04: dict, now: dict) -> None:
+    """D04's budget (stand-in weights, TCN-VAE in PyTorch, LOF) against the deployed layer (latency_budget.py, one seed),
+    and the JME tick with and without the awareness loop running beside it."""
+    rows = [('JME engine (both legs)', 'B1 engine (two legs)', 'JME engine (both legs)'),
+            ('LSTM-VAE encoder\n(PyTorch)', 'LSTM-VAE encoder, fp32', 'LSTM-VAE encoder, PyTorch'),
+            ('TCN-VAE encoder\n(PyTorch -> TensorRT)', 'TCN-VAE encoder, fp32', 'TCN-VAE encoder, TensorRT'),
+            ('Novelty scores\n(LOF dropped, E42)', next(k for k in d04 if k.startswith('novelty scores')),
+             'novelty scores (Mahalanobis + variance)'),
+            (f"Regime classifier\n({now['n_trees']} trees)", 'regime classifier (183 trees)', 'regime classifier'),
+            ('Smoothing, u, regime', 'causal median + u + regime', 'causal median + u + regime'),
+            ('Awareness step,\nwhole window', 'awareness total per window (fp32 encoders, medians summed)', 'awareness step (whole window)')]
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize = (10.4, 3.9), gridspec_kw = {'width_ratios': [2.2, 1]})
+    y = np.arange(len(rows))[::-1].astype(float)
+    old = [d04[k]['median'] for _, k, _ in rows]
+    new = [now[k]['median'] for _, _, k in rows]
+    p99 = [now[k]['p99'] for _, _, k in rows]
+    ax.barh(y + 0.19, old, height = 0.36, color = GRID, edgecolor = MUTED, linewidth = 0.6, zorder = 3, label = 'D04 (Oct 27)')
+    ax.barh(y - 0.19, new, height = 0.36, color = COLORS[0], zorder = 3, label = f"deployed now (seed {now['seed']})")
+    for yi, o, n, p in zip(y, old, new, p99):
+        ax.annotate(f'{o:.2f}', (o, yi + 0.19), xytext = (3, 0), textcoords = 'offset points', va = 'center', fontsize = 7,
                     color = MUTED)
-    ax.set_yticks(y, labels)
+        ax.annotate(f'{n:.2f} ms (p99 {p:.2f})', (n, yi - 0.19), xytext = (3, 0), textcoords = 'offset points', va = 'center',
+                    fontsize = 7.5, color = INK)
+    ax.set_yticks(y, [r[0] for r in rows], fontsize = 8)
+    ax.axhline(y[-1] + 0.5, color = MUTED, lw = 0.6)
     ax.axvline(10, color = INK, lw = 1, ls = '--')
-    ax.annotate('10 ms tick', (10, y[0] + 0.45), xytext = (3, 0), textcoords = 'offset points', fontsize = 7.5)
-    total = sum(med[1:])
-    ax.set_xlabel(f'Median time per call, batch 1 (ms). Awareness total {total:.1f} ms per 50 ms window')
-    ax.set_xlim(0, 14)
+    ax.annotate('10 ms JME tick', (10, y[0] + 0.55), xytext = (3, 0), textcoords = 'offset points', fontsize = 7.5)
+    ax.set_xlim(0, 24)
+    ax.set_xlabel('Median time per call, batch 1 (ms), default dynamic GPU clock; the awareness step runs every 50 ms')
     ax.grid(axis = 'y', visible = False)
-    ax.set_title('B1 fits a 10 ms tick; the awareness layer needs its own 50 ms cadence', loc = 'left', fontsize = 9.5,
-                 fontweight = 'bold', color = INK)
+    ax.legend(fontsize = 8, loc = 'center right')
+    ax.set_title(f"Awareness step {old[-1]:.1f} → {new[-1]:.1f} ms: TensorRT TCN-VAE, no LOF, one GPU wait", loc = 'left',
+                 fontsize = 9.5, fontweight = 'bold', color = INK)
+
+    loops = {'JME alone': now['two loops, JME alone'], 'JME + awareness\nthread': now['two loops, JME + awareness thread']}
+    x = np.arange(len(loops))
+    for i, (metric, label) in enumerate((('JME call', 'JME call'), ('JME tick start delay', 'tick start delay'))):
+        med = [v[metric]['median'] for v in loops.values()]
+        p99s = [v[metric]['p99'] for v in loops.values()]
+        offset = (i - 0.5) * 0.36
+        ax2.bar(x + offset, p99s, width = 0.34, color = COLORS[i], zorder = 3, label = f'{label}, p99')
+        for xi, m, p in zip(x, med, p99s):
+            ax2.annotate(f'{p:.2f}\n(med {m:.2f})', (xi + offset, p), xytext = (0, 2), textcoords = 'offset points', ha = 'center',
+                         fontsize = 7, color = INK)
+    ax2.axhline(10, color = INK, lw = 1, ls = '--')
+    ax2.annotate('10 ms tick', (1.0, 10), xycoords = ('axes fraction', 'data'), xytext = (-2, 3), textcoords = 'offset points',
+                 ha = 'right', fontsize = 7.5)
+    ax2.set_xticks(x, list(loops), fontsize = 8)
+    ax2.set_ylabel('ms')
+    ax2.set_ylim(0, 14)
+    ax2.grid(axis = 'x', visible = False)
+    ax2.legend(fontsize = 7.5, loc = 'upper left', ncols = 2)
+    both = now['two loops, JME + awareness thread']
+    late, seconds = both['JME ticks started > 10 ms late'], round(both['JME ticks'] / 100)
+    ax2.set_title(f'Both loops at once ({seconds} s each):\n{late} JME ticks over 10 ms late', loc = 'left',
+                  fontsize = 9, color = INK)
+    fig.tight_layout()
     save(fig, 'D04_latency_budget.png')
 
 
@@ -157,8 +193,8 @@ def plot_thermal(teg: pd.DataFrame, soak_start: pd.Timestamp) -> None:
     save(fig, 'D04_thermal_power.png')
 
 
-def main() -> None:
-    FIGURES.mkdir(parents = True, exist_ok = True)
+def report_device(budget: dict) -> None:
+    """D04's soak, jitter, fp16, budget and thermal numbers, and their figures (needs the battery's outputs pulled here)."""
     pd.set_option('display.width', 200)
     soak = get_soak()
     step, missed = soak['step'], soak['missed']
@@ -202,7 +238,6 @@ def main() -> None:
         t = ar.score(rows, ['pooled'])
         print(f"  {source}: B1 calibrated R² {t['B1 calibrated r2'].iloc[0]:.4f}, RMSE {t['B1 calibrated rmse'].iloc[0]:.4f}")
 
-    budget = pd.read_json(ROOT / 'latency_budget.json').to_dict()
     print('\nLATENCY BUDGET (median / p99 ms):')
     for k, v in budget.items():
         print(f"  {k:58s} {v['median']:6.2f} {v.get('p99', float('nan')):6.2f}")
@@ -217,8 +252,15 @@ def main() -> None:
 
     plot_soak(soak)
     plot_jitter(conditions)
-    plot_budget(budget)
     plot_thermal(teg, soak_start)
+
+
+def main() -> None:
+    FIGURES.mkdir(parents = True, exist_ok = True)
+    budget = pd.read_json(ROOT / 'latency_budget.json').to_dict()
+    plot_budget(budget, json.loads(DEPLOYED_BUDGET.read_text()))
+    if '--budget' not in sys.argv:                                     # the soak / jitter outputs stay on the Jetson
+        report_device(budget)
 
 
 if __name__ == '__main__':

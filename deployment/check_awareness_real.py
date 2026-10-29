@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import awareness as aw  # noqa: E402
 import awareness_runtime as ar  # noqa: E402
-from latency_budget import time_ms  # noqa: E402
+from encoder_engine import time_ms  # noqa: E402
 
 MAX_LATENT = 1e-2
 MIN_AGREEMENT = 0.99
