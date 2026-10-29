@@ -90,12 +90,15 @@ layout (14 features, 186 samples), so wiring B1 into its CAN loop is a separate 
 
 `deployment/bundle.sh` copies the runtime files into `deployment/bundle/` (gitignored, about 25 MB) with their repo paths
 kept, so the `ml/` imports work unchanged, and writes `VERSION` (git SHA) and `SHA256SUMS`. It stops and lists any
-checkpoint missing locally. Edit its file list and this table together. The rsync filters keep engines built on the Jetson.
+checkpoint missing locally. Edit its file list and this table together. No `--delete`: `~/hip-exo` also holds what was
+built or recorded on the Jetson (engines, `data/replay/` with the D03 replays and D05 encoder engines, `logs/` from the
+D04 soak), and the rsync only adds or overwrites bundle files. Last sent 2026-10-29 (`VERSION` 0349433, the no-LOF
+awareness bundles; all three pass `test_awareness.py` on the device).
 
 ```bash
 deployment/bundle.sh
-rsync -a --delete --filter='P *.engine' --filter='P moment.onnx' --filter='P moment.json' deployment/bundle/ jetson:~/hip-exo/
-ssh jetson 'cd ~/hip-exo && sha256sum -c SHA256SUMS'
+rsync -a deployment/bundle/ jetson:~/hip-exo/
+ssh jetson 'cd ~/hip-exo && sha256sum -c --quiet SHA256SUMS'
 ```
 
 | In the bundle | Role | Source |
@@ -119,8 +122,8 @@ the novelty scores, classifier and *u* cutoffs exactly as notebook 14 did for th
 `deployment/artifacts/awareness_s{seed}.npz` (gitignored, 0.5–2.3 MB, no pickles) only if: the novelty scores match the
 notebook's cache (1e-6), the numpy tree walk matches scikit-learn's probabilities (1e-12), and the result, run window by
 window as on the device, reproduces the notebook's test results (`14_test_scores.csv`) to 1e-9. Without LOF, novelty
-scoring is two small matrix products (0.01 ms on the Mac); with it, it took 5.6 ms per window on the Jetson, nearly all
-of it the neighbour search (D04). Not yet re-timed on the Jetson with these bundles.
+scoring is two small matrix products: 0.13 ms per window on the Jetson (p99 0.16), against 5.6 ms with LOF (D04). The
+classifier takes 0.50 / 1.30 / 0.85 ms for seeds 0 / 1 / 2 (183 / 900 / 426 trees).
 
 Why array form: scikit-learn 1.9.0 needs Python ≥ 3.11, and the Jetson's GPU PyTorch is built for 3.10. Refitting under
 scikit-learn 1.7.2 (the newest for 3.10) gives a slightly different classifier, within seed noise of the validated one
@@ -164,5 +167,5 @@ them, then saved (item 6).
 | 8 | Switching logic | **Open.** Dwell time and hysteresis between regimes, the false-alarm target (a controller decision), and a per-movement view of the decisions | E25, E30, E34 |
 | 9 | Validation gaps | **Partly closed.** Real exo data: B1 replayed on the Jetson over 20 Sci-Rob participants of this lab's exo design (D03). Still open: stair-descent leave-one-task-out holdout; genuinely non-cyclic OOD data; data recorded on this project's own exo | E12, E41, D03 |
 | 10 | Close B1's cross-device gap | **Open; a decision.** Fine-tune or retrain B1 on the lab's exo data (with scale and encoder-offset randomization and the 25–50 ms timing offset), or adopt the Lab Model after rebuilding its engine and replaying it through D03's pipeline. First, the cheap checks on the dev participants: output filter, timing offset | D03 |
-| 11 | Real-time runtime on the Jetson | **Open; design settled.** Two loops: B1 every 10 ms tick (2.2–2.4 ms), awareness every 50 ms in its own thread (about 11.7 ms with a TensorRT TCN-VAE encoder, about 6 ms less without LOF, to be re-timed). No file writes in the control loop; hold the last command on a late tick; try `chrt` priority and an isolated core (needs sudo). Fix the CAN sample point first | D04, D05 |
+| 11 | Real-time runtime on the Jetson | **Open; design settled.** Two loops: B1 every 10 ms tick (2.2–2.4 ms), awareness every 50 ms in its own thread (about 11.7 ms with a TensorRT TCN-VAE encoder; about 6.3 ms without LOF, novelty scoring now 0.13 ms). No file writes in the control loop; hold the last command on a late tick; try `chrt` priority and an isolated core (needs sudo). Fix the CAN sample point first | D04, D05 |
 | 12 | Live input pipeline | **Open.** Streaming conversion of the exo's CAN data to B1's input contract (`moment.json`) and the awareness inputs, per-wearer calibration at donning (step 7), live rhythm features. `deployment/scirob_replay.py` is the offline version for Sci-Rob data | D02, D03 |

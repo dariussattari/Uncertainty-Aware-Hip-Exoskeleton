@@ -55,7 +55,8 @@ window (D04). Refitting E39's recommended classifier without the LOF column shou
   LOF), weighted walk 23% (19%).
 - **Unseen dangerous tasks** (share switched off): ball toss 61% (60% with LOF), sit-to-stand 60% (62%), tug of war 34%
   (38%), step-ups 5% (3%); all four 39.9% against 41.1%, 0.1% to JME 1.0 against 0.0%.
-- Novelty scoring per window on the Mac: 0.2 ms with LOF, 0.01 ms without. The bundles shrink from 5–6 MB to 0.5–2.3 MB
+- Novelty scoring per window on the Jetson: 0.13 ms (p99 0.16) without LOF, against 5.6 ms with it (D04); on the Mac
+  0.2 → 0.01 ms. The bundles shrink from 5–6 MB to 0.5–2.3 MB
   (the trees remain).
 
 ## Conclusion
@@ -69,4 +70,4 @@ bundles (`deployment/artifacts/awareness_s*.npz`) are now this 41-feature fit.
 
 - Four test participants; the differences are within seed noise in both directions.
 - The decision rule's last clause was corrected after the results were seen (see Result).
-- The Jetson speed-up is inferred from D04's component timing, not yet measured with the new bundles.
+- The Jetson timing is of the novelty step alone; the full awareness loop has not been re-timed end to end.

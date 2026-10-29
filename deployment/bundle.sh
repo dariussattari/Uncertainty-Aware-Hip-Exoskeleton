@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Copy what the Jetson runs into deployment/bundle/, keeping repo-relative paths so the ml/ imports resolve unchanged.
 # The list follows deployment/deployability_status.md ("What goes on the Jetson"); edit both together.
-# Usage:  deployment/bundle.sh && rsync -a --delete --filter='P *.engine' --filter='P moment.onnx' --filter='P moment.json' \
-#             deployment/bundle/ jetson:~/hip-exo/        (P = keep the engines built on the Jetson)
+# Usage:  deployment/bundle.sh && rsync -a deployment/bundle/ jetson:~/hip-exo/
+#         (no --delete: ~/hip-exo also holds engines, replay data and logs made on the Jetson)
 # On the Jetson:  cd ~/hip-exo && sha256sum -c SHA256SUMS
 set -euo pipefail
 cd "$(dirname "$0")/.."
