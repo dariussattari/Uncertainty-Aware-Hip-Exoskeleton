@@ -109,9 +109,11 @@ def plot_jitter(conditions: dict[str, np.ndarray]) -> None:
 
 
 def plot_budget(budget: dict) -> None:
-    keys = ['B1 engine (two legs)', 'LSTM-VAE encoder, fp32', 'TCN-VAE encoder, fp32', 'novelty scores (LOF + Mahalanobis + variance)',
+    novelty = next(k for k in budget if k.startswith('novelty scores'))          # D04's run timed LOF too; dropped since (E42)
+    keys = ['B1 engine (two legs)', 'LSTM-VAE encoder, fp32', 'TCN-VAE encoder, fp32', novelty,
             'regime classifier (183 trees)', 'causal median + u + regime']
-    labels = ['B1 engine (both legs)', 'LSTM-VAE encoder', 'TCN-VAE encoder', 'Novelty scores (LOF ...)', 'Regime classifier', 'Smoothing, u, regime']
+    labels = ['B1 engine (both legs)', 'LSTM-VAE encoder', 'TCN-VAE encoder', 'Novelty scores (LOF ...)' if 'LOF' in novelty else 'Novelty scores',
+              'Regime classifier', 'Smoothing, u, regime']
     med = [budget[k]['median'] for k in keys]
     p99 = [budget[k]['p99'] for k in keys]
     fig, ax = plt.subplots(figsize = (7.2, 3.0))

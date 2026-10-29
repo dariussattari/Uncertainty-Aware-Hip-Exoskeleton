@@ -5,9 +5,10 @@
 Latency does not depend on weight values, so the two encoders run with random weights of the deployed architectures
 and sizes (no trained awareness model leaves the Mac): LSTM-VAE encoder (16 channels, 3 s = 600 samples) and TCN-VAE
 encoder (23 channels: 16 raw + 7 rhythm features held constant, 600 samples), PyTorch on the GPU, fp32 and fp16
-autocast. The awareness layer (awareness.py) runs on arrays the size of the real bundles: LOF over 15,000 reference
-latents, 183 trees of depth 6. B1 is the real engine. Each component: 500 timed calls after 50 warm-up, batch 1
-(one window per call, as the device runs). Writes data/replay/scirob/latency_budget.json and prints a table.
+autocast. The awareness layer (awareness.py) runs on arrays the size of the real bundles: Mahalanobis and posterior
+variance on the 32-unit latent, 183 trees of depth 6 (D04 also timed LOF over 15,000 reference latents, since dropped,
+E42). B1 is the real engine. Each component: 500 timed calls after 50 warm-up, batch 1 (one window per call, as the
+device runs). Writes data/replay/scirob/latency_budget.json and prints a table.
 
 Not timed: building the windows and the 7 rhythm features from live data (no streaming implementation yet).
 """
@@ -78,20 +79,18 @@ def main() -> None:
         runner = me.EngineRunner(args.run / 'moment.engine')
         w = torch.randn(*runner.buffers['window'].shape, device = 'cuda')
         results['B1 engine (two legs)'] = time_ms(lambda: runner(w))
-    ref = rng.normal(size = (15_000, aw.LATENT_DIM))
-    novelty = aw.NoveltyFit(lof_fit = ref, lof_kdist = np.full(15_000, 2.0), lof_lrd = np.full(15_000, 0.5), lof_cap = 10.0,
-                            maha_keep = np.ones(aw.LATENT_DIM, bool), maha_mean = np.zeros(aw.LATENT_DIM),
+    novelty = aw.NoveltyFit(maha_keep = np.ones(aw.LATENT_DIM, bool), maha_mean = np.zeros(aw.LATENT_DIM),
                             maha_chol = np.eye(aw.LATENT_DIM), active = np.ones(aw.LATENT_DIM, bool))
     z, logvar = rng.normal(size = (1, aw.LATENT_DIM)), np.full((1, aw.LATENT_DIM), -2.0, np.float32)
     trees = get_stand_in_trees(rng)
     x = rng.normal(size = (1, aw.N_FEATURES))
-    results['novelty scores (LOF + Mahalanobis + variance)'] = time_ms(lambda: aw.score_novelty(novelty, z, logvar))
+    results['novelty scores (Mahalanobis + variance)'] = time_ms(lambda: aw.score_novelty(novelty, z, logvar))
     results['regime classifier (183 trees)'] = time_ms(lambda: aw.get_proba(trees, x))
     smoother = aw.CausalMedian()
     counter = iter(range(10 ** 9))
     results['causal median + u + regime'] = time_ms(
         lambda: aw.get_regime(aw.get_uncertainty(smoother.push(next(counter) * 10, np.array([0.7, 0.2, 0.1]))), (0.2, 0.85)))
-    fp32 = ['LSTM-VAE encoder, fp32', 'TCN-VAE encoder, fp32', 'novelty scores (LOF + Mahalanobis + variance)',
+    fp32 = ['LSTM-VAE encoder, fp32', 'TCN-VAE encoder, fp32', 'novelty scores (Mahalanobis + variance)',
             'regime classifier (183 trees)', 'causal median + u + regime']
     results['awareness total per window (fp32 encoders, medians summed)'] = {'median': sum(results[k]['median'] for k in fp32)}
     out = Path(__file__).resolve().parents[1] / 'data' / 'replay' / 'scirob' / 'latency_budget.json'

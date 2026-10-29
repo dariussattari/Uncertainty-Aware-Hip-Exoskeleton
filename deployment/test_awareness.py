@@ -8,28 +8,17 @@ import numpy as np
 import awareness as aw
 
 
-def get_lof_arrays(ref: np.ndarray, k: int) -> dict:
-    """Brute-force LOF reference arrays by the textbook definition (each point's neighbours exclude itself)."""
-    d = np.linalg.norm(ref[:, None] - ref[None], axis = 2)                    # (n, n)
-    np.fill_diagonal(d, np.inf)
-    nn = np.argsort(d, axis = 1)[:, :k]                                        # (n, k)
-    kdist = np.take_along_axis(d, nn, axis = 1)[:, -1]                         # (n,)
-    reach = np.maximum(np.take_along_axis(d, nn, axis = 1), kdist[nn])
-    lrd = 1.0 / (reach.mean(axis = 1) + 1e-10)
-    return {'lof_fit': ref, 'lof_kdist': kdist, 'lof_lrd': lrd, 'lof_cap': 10.0}
-
-
 def check(bundle_path: Path | None) -> None:
     rng = np.random.default_rng(0)
-    # novelty: an inlier's LOF is about 1 and a far point's is large; Mahalanobis equals the explicit inverse form
+    # novelty: Mahalanobis equals the explicit inverse form; posterior variance is the mean of exp(logvar)
     z, logvar = rng.normal(size = (300, 32)), rng.normal(-2, 0.1, size = (300, 32)).astype(np.float32)
-    fit = aw.fit_novelty(z, logvar, **get_lof_arrays(z, aw.LOF_NEIGHBORS))
+    fit = aw.fit_novelty(z, logvar)
     q = np.vstack([np.zeros((1, 32)), np.full((1, 32), 8.0)])
     scores = aw.score_novelty(fit, q, logvar[:2])
-    assert 0.8 < scores[0, 0] < 1.3 and scores[1, 0] > 3, scores[:, 0]
     diff = q - z.mean(axis = 0)
     explicit = np.einsum('nk,kj,nj->n', diff, np.linalg.inv(np.cov(z, rowvar = False) + 1e-6 * np.eye(32)), diff)
-    np.testing.assert_allclose(scores[:, 1], explicit, rtol = 1e-8)
+    np.testing.assert_allclose(scores[:, 0], explicit, rtol = 1e-8)
+    np.testing.assert_allclose(scores[:, 1], np.exp(logvar[:2]).mean(axis = 1), rtol = 1e-6)
     # trees: two iterations of three one-split stumps on feature 0, a NaN routed by missing_left; softmax sums to 1
     stump = lambda v: [(0, 0.0, True, 1, 2, False, 0.0), (0, 0, False, 0, 0, True, -v), (0, 0, False, 0, 0, True, v)]  # noqa: E731
     nodes = [n for v in (1.0, 2.0, 3.0, 0.5, 0.5, 0.5) for n in stump(v)]
@@ -60,7 +49,7 @@ def check(bundle_path: Path | None) -> None:
     # a saved bundle loads and gives finite novelty scores and probabilities that sum to 1
     if bundle_path is not None:
         bundle = aw.load_bundle(bundle_path)
-        zb = bundle.novelty.lof_fit[:4] + 0.01
+        zb = rng.normal(size = (4, aw.LATENT_DIM))
         nov = aw.score_novelty(bundle.novelty, zb, np.full_like(zb, -2.0, dtype = np.float32))
         xb = aw.get_features(rng.normal(size = (4, 32)), nov, np.ones((4, 7)))
         np.testing.assert_allclose(aw.get_proba(bundle.trees, xb).sum(axis = 1), 1, rtol = 1e-9)

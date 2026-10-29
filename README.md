@@ -454,6 +454,13 @@ the spline, and 2.7% of safe windows switched off. Unseen dangerous tasks are sw
 4-person fit), but step-ups stay invisible (3%). Results `onboard/results/13_*.csv`, figure
 `onboard/figures/13_classifier_training_participants.png`.
 
+**The regime classifier without LOF** ([`onboard/14_classifier_without_lof.ipynb`](notebooks/nature/model_exploration/onboard/14_classifier_without_lof.ipynb); E42).
+The training fit refitted on 41 features (LOF dropped, Mahalanobis and posterior variance kept). Test decision with *u*
+cutoffs on validation: macro F1 0.877 ± 0.007 (0.875 with LOF), no dangerous window on the spline, 2.4% of safe windows
+switched off; stairs go to the estimator more often (41% against 29%). Unseen dangerous tasks switched off 40% (41%).
+The device no longer needs a 20-nearest-neighbour search over 15,000 stored latents; this is the deployed fit. Results
+`onboard/results/14_*.csv`.
+
 
 ---
 
@@ -490,7 +497,7 @@ deployment/
   docs/                 deployment experiment log: EXPERIMENTS.md index + D01, D02, ... (same format as docs/experiments/)
   bundle.sh             copies the runtime code and checkpoints into deployment/bundle/ (gitignored) to rsync to the Jetson
   awareness.py          on-device awareness layer (numpy/scipy only): novelty scores, regime classifier, causal median, u
-  export_awareness.py   fits it as notebook 13 did, checks it reproduces the test scores, saves artifacts/awareness_s*.npz
+  export_awareness.py   fits it as notebook 14 did, checks it reproduces the test scores, saves artifacts/awareness_s*.npz
   test_awareness.py     data-free check of awareness.py (and a saved bundle), runnable on the Jetson
   moment_engine.py      on the Jetson: B1 checkpoint -> ONNX -> TensorRT engine, checked against PyTorch, timed
   send_moment.sh        sends one estimator run to the Jetson, builds its engine there, runs the real-data check

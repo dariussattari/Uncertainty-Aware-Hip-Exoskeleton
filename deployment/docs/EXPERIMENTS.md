@@ -45,7 +45,6 @@ In rough priority; each links to the experiment that motivates it.
    per-wearer IMU calibration at donning; the seven rhythm features computed live for the classifier.
 4. **Two-loop controller** (D04, D05): B1 every 10 ms; awareness every 50 ms in its own thread, with the trained TCN-VAE
    encoder converted to TensorRT and checked on real data; logging off the control path.
-5. **Classifier without LOF** (D01, plan step 4): saves most of the remaining 5.6 ms novelty cost.
-6. **Real-time scheduling** (D04): with sudo, `chrt` priority and an isolated core; hold the last command on a late tick.
-7. **Before the real bus:** set the Jetson's CAN sample point to the STM32's 0.857 (it is 0.740 now).
+5. **Real-time scheduling** (D04): with sudo, `chrt` priority and an isolated core; hold the last command on a late tick.
+6. **Before the real bus:** set the Jetson's CAN sample point to the STM32's 0.857 (it is 0.740 now).
 

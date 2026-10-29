@@ -89,6 +89,7 @@ controller, and can we still operate" (E14).
 |---|---|---|---|
 | [E40](experiments/E40_nature_moment_estimator_reproduction.md) | Oct 24 | The paper's joint moment estimator, retrained as published (Model A) | Test (Phase 3) hip R² 0.745 ± 0.006, knee 0.771; beats the deployed estimator at the hip (0.596). Unseen tasks no worse than trained. BT07 hip bias |
 | [E41](experiments/E41_nature_moment_estimator_deployment_sensors.md) | Oct 24 | The estimator on hip encoder + thigh IMU (B0), trained across IMU fits (B1) | B0 matches A on trained tasks, loses 0.16 R² on unseen ones (stair ascent 0.08). Moving the IMU costs B0 0.075, B1 0.013. **B1 is the deployment candidate** (Phase 3 hip R² 0.70) |
+| [E42](experiments/E42_nature_classifier_without_lof.md) | Oct 29 | Regime classifier without LOF | Test F1 0.877 (0.875 with LOF), 0% dangerous on the spline, 2.4% safe off. **LOF dropped**: no on-device neighbour search |
 
 ## Where things stand (as of 2026-10-29)
 
@@ -96,7 +97,8 @@ controller, and can we still operate" (E14).
   (E31).
 - **Three-way controller choice:** a boosted-tree regime classifier on the TCN-VAE latent (trained on ID + OOD-safe, 3 s
   + rhythm), the LSTM-VAE novelty scores and the rhythm features, collapsed to *u* with two cutoffs (E34, E35). It is
-  now fitted on the 14 training participants with the cutoffs set on the validation participants (E39: F1 0.875).
+  now fitted on the 14 training participants with the cutoffs set on the validation participants (E39: F1 0.875), and
+  without LOF among its novelty scores (E42: F1 0.877, no on-device neighbour search).
 - **OOD-safe fallback estimator:** B1, the paper's TCN on hip encoder + thigh IMU, trained across IMU rotation and
   lever-arm perturbations (E41: Phase 3 hip R² 0.70, robust to a moved IMU). On the Jetson it is the trained model at
   about 2 ms per call and beats the Nature Estimator (D02), but on this lab's exo data (Sci-Rob) it trails the Sci
@@ -112,7 +114,6 @@ controller, and can we still operate" (E14).
 - Close B1's cross-device gap on this lab's exo: fine-tune or retrain on its data, or adopt the Lab Model (D03).
 - Apply the E27 labelling rule to B1, the project's own hip-and-thigh estimator (E41).
 - Fit the torque ramp to the estimator's measured error.
-- Test a classifier without LOF.
 - Run a stair-descent LOTO holdout.
 - Add a hip-encoder zero offset to B1's randomization (E40).
 - Hip-angle forecaster training on Nature.

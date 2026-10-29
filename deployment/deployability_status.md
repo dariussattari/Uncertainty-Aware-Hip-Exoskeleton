@@ -9,9 +9,9 @@ Split: 14 train / 4 validation / 4 test participants. The test participants are 
 |---|---|---|
 | LSTM-VAE (novelty encoder, 3 s raw, β 1; E31) | 14 train, 3 seeds | Yes, checkpoints in `notebooks/nature/model_exploration/runs/vae/`. On the device: keep in PyTorch (3.4 ms; TensorRT is 4× slower, D05) |
 | TCN-VAE (regime latent, ID + OOD-safe, 3 s + spectral, β 128; E33) | 14 train, 3 seeds | Yes, checkpoints in `notebooks/nature/model_exploration/runs_train_class/`. On the device: convert to TensorRT (10.5 → 2.1 ms, D05); not yet done with the trained weights |
-| LOF / Mahalanobis / posterior variance on the LSTM-VAE latent | 15,000-window sample of train | Yes, `deployment/artifacts/awareness_s{0,1,2}.npz` (`deployment/export_awareness.py`), as plain arrays |
-| Boosted-tree regime classifier (HistGradientBoosting; E34, E39) | 14 train (E39). E34's original fit used the 4 validation participants | Yes, the 14-train fit, in the same `awareness_s*.npz` as tree arrays; reproduces notebook 13's test scores exactly |
-| *u* cutoffs (0.21 / 0.85; E35, E39) | 4 validation | Yes, in the same `awareness_s*.npz` (per seed: 0.20 / 0.84, 0.23 / 0.855, 0.19 / 0.855) |
+| Mahalanobis / posterior variance on the LSTM-VAE latent (LOF dropped, E42) | 15,000-window sample of train | Yes, `deployment/artifacts/awareness_s{0,1,2}.npz` (`deployment/export_awareness.py`), as plain arrays |
+| Boosted-tree regime classifier (HistGradientBoosting, 41 features without LOF; E34, E39, E42) | 14 train (E39). E34's original fit used the 4 validation participants | Yes, the 14-train fit without LOF, in the same `awareness_s*.npz` as tree arrays; reproduces notebook 14's test scores exactly |
+| *u* cutoffs (0.17 / 0.86; E35, E39, E42) | 4 validation | Yes, in the same `awareness_s*.npz` (per seed: 0.15 / 0.86, 0.195 / 0.86, 0.155 / 0.86) |
 | Joint-moment estimator, OOD-safe controller: **B1** (hip encoder + thigh IMU, trained across IMU rotation and lever-arm perturbations; E41) | 14 train, 3 seeds | Yes, checkpoints in `ml/nature/estimator/runs/hip_thigh_aug_s{0,1,2}/` (Model A reference: `paper_s*`, E40). `hip_thigh_aug_s2` is on the Jetson as a TensorRT engine, checked on real validation windows (D02). Cross-device: R² 0.70 on this lab's exo data vs the Sci Robotics Estimator's 0.84 (D03) |
 | Per-person IMU orientation calibration (gravity while standing + sagittal axis from gyro against hip encoder velocity; E41 design) | No fit; computed per wearer | Simulated only (E41 moved-fit test); no implementation for the device yet |
 | Hip-angle forecaster (reliability signal) | Not trained on Nature | No |
@@ -106,7 +106,7 @@ ssh jetson 'cd ~/hip-exo && sha256sum -c SHA256SUMS'
 | `seq_vae.py` + `tcn_vae_raw_3s_spectral_b128_fixed_s{0,1,2}/best.pt` | Regime latent, 23 channels (16 raw + spectral), 3 s | E33 |
 | `ml/common/features.py` | Causal spectral features for the TCN-VAE input | E21 |
 | `ml/common/signals.py`, `ml/nature/estimator/imu_fit.py` | IMU frame solver and rotation / lever-arm model, for per-wearer calibration | E41 |
-| `deployment/awareness.py` + `deployment/artifacts/awareness_s{0,1,2}.npz` | Novelty scores, boosted-tree regime classifier, 0.5 s causal median, *u* and its cutoffs | E39 |
+| `deployment/awareness.py` + `deployment/artifacts/awareness_s{0,1,2}.npz` | Novelty scores (Mahalanobis, posterior variance), boosted-tree regime classifier, 0.5 s causal median, *u* and its cutoffs | E39, E42 |
 | `deployment/test_awareness.py` | Data-free check, run on the device: `python deployment/test_awareness.py deployment/artifacts/awareness_s0.npz` | |
 
 Each `best.pt` holds the weights, the input standardization (`mean`, `std`) and the training config, so no dataset
@@ -114,13 +114,13 @@ files go on the device. Device dependencies: `torch`, `numpy`, `scipy`, `pandas`
 awareness bundles need **no scikit-learn**.
 
 **Awareness bundles.** `deployment/export_awareness.py` (on the Mac with scikit-learn 1.9.0, needs the local data) refits
-the novelty scores, classifier and *u* cutoffs exactly as notebook 13 did for the 14-person training fit, converts the
-fitted LOF (k = 20, its 15,000 reference latents with their k-distances and reachability densities) and the boosted trees
-(183 trees, 11,163 nodes) to plain arrays, and saves `deployment/artifacts/awareness_s{seed}.npz` (gitignored, 5–6 MB,
-no pickles) only if: the numpy LOF matches the notebook's cached novelty scores (1e-6), the numpy tree walk matches
-scikit-learn's probabilities (1e-12), and the result, run window by window as on the device, reproduces the notebook's
-test results (`13_regime_scores.csv`, `13_uncertainty_scores.csv`) to 1e-9. Novelty scoring takes about 5.8 ms per window
-on the Jetson, nearly all of it the LOF neighbour search (windows arrive every 50 ms).
+the novelty scores, classifier and *u* cutoffs exactly as notebook 14 did for the 14-person training fit without LOF
+(E42), converts the boosted trees (183, 900 and 426 trees for seeds 0, 1, 2) to plain arrays, and saves
+`deployment/artifacts/awareness_s{seed}.npz` (gitignored, 0.5–2.3 MB, no pickles) only if: the novelty scores match the
+notebook's cache (1e-6), the numpy tree walk matches scikit-learn's probabilities (1e-12), and the result, run window by
+window as on the device, reproduces the notebook's test results (`14_test_scores.csv`) to 1e-9. Without LOF, novelty
+scoring is two small matrix products (0.01 ms on the Mac); with it, it took 5.6 ms per window on the Jetson, nearly all
+of it the neighbour search (D04). Not yet re-timed on the Jetson with these bundles.
 
 Why array form: scikit-learn 1.9.0 needs Python ≥ 3.11, and the Jetson's GPU PyTorch is built for 3.10. Refitting under
 scikit-learn 1.7.2 (the newest for 3.10) gives a slightly different classifier, within seed noise of the validated one
@@ -131,8 +131,8 @@ windows to the spline against 0%), so the validated fit is kept and shipped as a
 import awareness as aw
 bundle = aw.load_bundle(path)                          # once
 smoother = aw.CausalMedian()                           # once per stream
-novelty = aw.score_novelty(bundle.novelty, lstm_z, lstm_logvar)                # (1, 32) x 2 -> (1, 3)
-x = aw.get_features(tcn_z, novelty, rhythm)                                     # (1, 32), (1, 3), (1, 7) -> (1, 42)
+novelty = aw.score_novelty(bundle.novelty, lstm_z, lstm_logvar)                # (1, 32) x 2 -> (1, 2)
+x = aw.get_features(tcn_z, novelty, rhythm)                                     # (1, 32), (1, 2), (1, 7) -> (1, 41)
 p = smoother.push(end_sample, aw.get_proba(bundle.trees, x)[0])                # (3,)
 regime = aw.get_regime(aw.get_uncertainty(p), bundle.cutoffs)                  # spline / estimator / exo off
 ```
@@ -157,12 +157,12 @@ them, then saved (item 6).
 | 1 | Fit the regime classifier on the training participants | **Done.** Train fit + *u* cutoffs on validation: macro F1 0.875 ± 0.006, 0% dangerous on the spline, 2.7% of safe windows switched off, unseen dangerous tasks 41% switched off. Encoder features only mildly in-sample, so no cross-fitting | E39 |
 | 2 | Build the OOD-safe fallback estimator on the project's sensors | **Done on Nature data; not yet good enough on this lab's exo.** B1 reaches Phase 3 hip R² 0.70 (E41) and beats the Nature Estimator (D02), but on Sci-Rob exo data it reaches 0.70 against the Sci Robotics Estimator's 0.84 (D03). See step 10. Also open: a random hip-encoder zero offset (up to about 15° between sessions, E40) in B1's training randomization | E40, E41, D02, D03 |
 | 3 | Re-derive the OOD-safe / OOD-dangerous labels from B1's per-task error (E27 rule) | **Open, now unblocked.** The current labels follow the JME paper's full-sensor estimator (E18). Thigh-only sensing fails on foot-loaded unfamiliar tasks (stair ascent, squats, lunges, step-ups, ball toss), so squats and lunges may move to dangerous. Decide step-ups here too: unseen, they are switched off only 3% of the time (E39). A label change means retraining the TCN-VAE on the new ID + OOD-safe set and refitting the classifier | E27, E39, E41 |
-| 4 | Test a classifier without LOF | **Open; a quick refit** on E39's saved features. LOF needs an on-device 20-nearest-neighbour search (most of novelty scoring's 5.6 ms per window, D04) and adds little (0.013 ± 0.023 F1) | E38, E39, D04 |
+| 4 | Test a classifier without LOF | **Done; LOF dropped.** Test macro F1 0.877 ± 0.007 (0.875 with LOF), 0% dangerous on the spline, 2.4% of safe windows switched off (2.7%); more stair walking goes to the estimator (41% vs 29%). Unseen dangerous tasks 40% switched off (41%). The device skips the 20-nearest-neighbour search (most of novelty scoring's 5.6 ms, D04). Bundles re-exported | E38, E42, D04 |
 | 5 | Fit the torque ramp to B1's measured error against p<sub>dangerous</sub> | **Open, now unblocked.** `JME_FLOOR` and the linear ramp are placeholders | E35 |
-| 6 | Save a deployable bundle | **Done for the 14-person fit** (plain arrays, no scikit-learn on the device, D01). `deployment/export_awareness.py` saves the classifier, novelty fits and cutoffs per seed with seed, git SHA and data version, and checks they reproduce the test scores; `deployment/bundle.sh` adds B1 and the encoders. Still to decide: refit on all 22 with the cutoffs frozen. Steps 3 and 4 change the fit, so rerun the export after them | E39 |
+| 6 | Save a deployable bundle | **Done for the 14-person fit** (plain arrays, no scikit-learn on the device, D01). `deployment/export_awareness.py` saves the classifier, novelty fits and cutoffs per seed with seed, git SHA and data version, and checks they reproduce the test scores; `deployment/bundle.sh` adds B1 and the encoders. Still to decide: refit on all 22 with the cutoffs frozen. Re-exported without LOF (step 4); step 3 changes the fit, so rerun the export after it | E39, E42 |
 | 7 | Per-wearer calibration at donning | **Open.** One short bout: about 5 s standing, then a few strides of normal walking. It gives the IMU orientation (E41) and the per-wearer alarm threshold, since false-alarm rates differ by about 2× between people (E25). The classifier's F1 spread across test wearers (0.85–0.87) did not shrink with more people (E39) | E25, E39, E41 |
 | 8 | Switching logic | **Open.** Dwell time and hysteresis between regimes, the false-alarm target (a controller decision), and a per-movement view of the decisions | E25, E30, E34 |
 | 9 | Validation gaps | **Partly closed.** Real exo data: B1 replayed on the Jetson over 20 Sci-Rob participants of this lab's exo design (D03). Still open: stair-descent leave-one-task-out holdout; genuinely non-cyclic OOD data; data recorded on this project's own exo | E12, E41, D03 |
 | 10 | Close B1's cross-device gap | **Open; a decision.** Fine-tune or retrain B1 on the lab's exo data (with scale and encoder-offset randomization and the 25–50 ms timing offset), or adopt the Lab Model after rebuilding its engine and replaying it through D03's pipeline. First, the cheap checks on the dev participants: output filter, timing offset | D03 |
-| 11 | Real-time runtime on the Jetson | **Open; design settled.** Two loops: B1 every 10 ms tick (2.2–2.4 ms), awareness every 50 ms in its own thread (about 11.7 ms with a TensorRT TCN-VAE encoder). No file writes in the control loop; hold the last command on a late tick; try `chrt` priority and an isolated core (needs sudo). Fix the CAN sample point first | D04, D05 |
+| 11 | Real-time runtime on the Jetson | **Open; design settled.** Two loops: B1 every 10 ms tick (2.2–2.4 ms), awareness every 50 ms in its own thread (about 11.7 ms with a TensorRT TCN-VAE encoder, about 6 ms less without LOF, to be re-timed). No file writes in the control loop; hold the last command on a late tick; try `chrt` priority and an isolated core (needs sudo). Fix the CAN sample point first | D04, D05 |
 | 12 | Live input pipeline | **Open.** Streaming conversion of the exo's CAN data to B1's input contract (`moment.json`) and the awareness inputs, per-wearer calibration at donning (step 7), live rhythm features. `deployment/scirob_replay.py` is the offline version for Sci-Rob data | D02, D03 |
