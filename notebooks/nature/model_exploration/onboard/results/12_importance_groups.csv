@@ -1,4 +1,4 @@
-group,repeat,"drop, macro F1","drop, recall, ID-safe","drop, recall, OOD-safe","drop, recall, OOD-dangerous","rise, dangerous sent to the spline (%)","rise, safe switched off (%)",seed
+group,repeat,"drop, macro F1","drop, recall, ID-safe","drop, recall, OOD-safe","drop, recall, OOD-dangerous","rise, dangerous sent to JME 1.0 (%)","rise, safe switched off (%)",seed
 TCN-VAE latent,0,0.27900699656915795,0.028519710378117402,-0.03300894402470744,0.788751053835963,0.0,-2.7103643210904087,0
 TCN-VAE latent,1,0.27825850175386535,0.033226065969428786,-0.03514390241374665,0.7883897386486812,0.0,-2.707892112831585,0
 TCN-VAE latent,2,0.2797222525493487,0.03262268704746574,-0.03379659857600348,0.7894736842105263,0.0,-2.692234793859035,0

@@ -1,4 +1,4 @@
-decision,features,seed,cutoff 1,cutoff 2,macro F1,"recall, ID-safe","recall, OOD-safe","recall, OOD-dangerous",dangerous sent to the spline (%),safe switched off (%),dangerous in the estimator band (%)
+decision,features,seed,cutoff 1,cutoff 2,macro F1,"recall, ID-safe","recall, OOD-safe","recall, OOD-dangerous",dangerous sent to JME 1.0 (%),safe switched off (%),dangerous in the ramp band (%)
 u,with LOF,0,0.2,0.84,0.8704666383301835,0.8985116653258246,0.9231104063675653,0.8237986270022883,0.0,3.5706927951610643,17.620137299771166
 argmax,with LOF,0,,,0.8533420062854593,0.9210378117457764,0.8818829089326244,0.8827532217270866,0.0,6.2332610899142145,
 u,without LOF,0,0.15,0.86,0.8693822071900424,0.9088897827835881,0.923939516421561,0.8015777429844635,0.0,3.151241460580639,19.842225701553655

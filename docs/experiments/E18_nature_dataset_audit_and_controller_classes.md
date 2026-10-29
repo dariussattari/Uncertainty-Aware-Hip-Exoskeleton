@@ -46,8 +46,8 @@ ID-safe, OOD-safe and OOD-dangerous classes.
   0.56). Motion drives the moment in cyclic and vigorous tasks; posture (thigh inclination) drives it in squat-type
   tasks.
 - **Provisional controller classes** (the controller each class would get):
-  - **ID-safe → spline:** normal walk, incline walk, stairs, weighted walk. **5.0 h.**
-  - **OOD-safe → joint-moment estimator:** obstacle walk, dynamic walk, tire run, walk backward, side shuffle,
+  - **ID-safe → JME at 1.0:** normal walk, incline walk, stairs, weighted walk. **5.0 h.**
+  - **OOD-safe → JME ramped down:** obstacle walk, dynamic walk, tire run, walk backward, side shuffle,
     curb up/down, start-stop, turn-and-step, meander, lift weight, squats, lunges, jump, cutting, push, poses, twister.
     **17.0 h.**
   - **OOD-dangerous → exo off:** ball toss (largest error, R² 0.66 / RMSE 0.32), step-ups (0.69 / 0.26), tug of war
@@ -57,6 +57,6 @@ ID-safe, OOD-safe and OOD-dangerous classes.
 ## Conclusion
 
 The Nature dataset is adopted as the main dataset. It has the channels, 26 tasks (about 26 h) and natural ID-safe,
-OOD-safe and OOD-dangerous classes, which map to the spline, Young's joint-moment estimator and exo-off. The four-task
+OOD-safe and OOD-dangerous classes, which map to the JME at 1.0, the JME ramped down and exo-off. The four-task
 danger label is provisional; it is tested against the estimator's measured error in E27. Hip angle is the dominant
 signal for movement regime.

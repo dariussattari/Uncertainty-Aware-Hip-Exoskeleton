@@ -27,11 +27,11 @@ device (a 20-NN search against stored latents), can be dropped.
 
 ## Result
 
-- Baseline: macro F1 0.868; recall ID 0.93, OOD-safe 0.92, dangerous 0.79; no dangerous window on the spline; 2.8% of
+- Baseline: macro F1 0.868; recall ID 0.93, OOD-safe 0.92, dangerous 0.79; no dangerous window at JME 1.0; 2.8% of
   safe windows switched off.
 - **The two encoders split the job:**
   - Shuffling the **LSTM-VAE novelty scores** drops ID-safe recall by **0.86 ± 0.02** and sends 2.9% of dangerous
-    windows to the spline.
+    windows to JME 1.0.
   - Shuffling the **TCN-VAE latent** drops dangerous recall by **0.78 ± 0.01** and leaves ID-safe nearly untouched
     (0.03).
   - Each group alone costs 0.29 of macro F1, for different regimes.

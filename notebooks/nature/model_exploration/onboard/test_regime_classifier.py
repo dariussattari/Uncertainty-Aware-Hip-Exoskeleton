@@ -21,15 +21,15 @@ def check() -> None:
     p = np.tile([0.8, 0.1, 0.1], (20, 1))
     p[10] = [0.1, 0.1, 0.8]
     assert rc.get_smoothed(p, lab).argmax(axis = 1).tolist() == [0] * 20
-    # metrics: a perfect prediction, then dangerous windows sent to the spline
+    # metrics: a perfect prediction, then dangerous windows sent to JME 1.0
     true = np.array([ns.ID] * 4 + [ns.SAFE] * 4 + [ns.DANGEROUS] * 2)
     m = rc.get_regime_metrics(true, true.copy())
-    assert m['macro F1'] == 1 and m['dangerous sent to the spline (%)'] == 0 and m['safe switched off (%)'] == 0
+    assert m['macro F1'] == 1 and m['dangerous sent to JME 1.0 (%)'] == 0 and m['safe switched off (%)'] == 0
     pred = true.copy()
     pred[-1] = ns.ID
     pred[0] = ns.DANGEROUS
     m = rc.get_regime_metrics(true, pred)
-    assert m['dangerous sent to the spline (%)'] == 50 and m['safe switched off (%)'] == 12.5 and m['recall, OOD-dangerous'] == .5
+    assert m['dangerous sent to JME 1.0 (%)'] == 50 and m['safe switched off (%)'] == 12.5 and m['recall, OOD-dangerous'] == .5
     c = rc.get_confusion(true, pred)
     np.testing.assert_allclose(c.sum(axis = 1), 100)
     assert c.loc[ns.DANGEROUS, ns.ID] == 50
@@ -59,7 +59,7 @@ def check() -> None:
     t1, t2 = rc.get_cutoffs(u, true)
     assert .1 < t1 <= .5 < t2 <= .9 and (rc.get_banded(u, (t1, t2)) == true).all()
     np.testing.assert_allclose(rc.get_assistance(np.array([.1, .3, .5, .69, .7]), (.3, .7), .25), [1, 1, .625, .26875, 0])
-    # the novelty ramp: spline, full up to the first anchor, the floor from the second, off from the second cutoff
+    # the novelty ramp: JME 1.0 below the first cutoff, full up to the first anchor, the floor from the second, off from the second cutoff
     np.testing.assert_allclose(rc.get_ramped_assistance(np.array([.1, .5, .5, .5, .5, .9]), np.array([9, 0, 1, 2, 5, 0]), (.25, .8), (1, 3), .2),
                                [1, 1, 1, .6, .2, 0])
     print('ok')

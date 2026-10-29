@@ -76,12 +76,12 @@ controller, and can we still operate" (E14).
 | [E31](experiments/E31_nature_sequence_vaes_input_ablation.md) | Oct 14 | LSTM/Transformer VAEs + full input ablation | **Best detector: LSTM-VAE, 3 s raw, LOF = 0.963 (dangerous 0.993).** Rhythm features hurt detection |
 | [E32](experiments/E32_nature_training_class_ablation.md) | Oct 14–15 | Training-class ablation (train on safe movement) | Training on safe movement *lowers* dangerous detection (0.757 → 0.69). A supervised read-out gets 0.92 |
 | [E33](experiments/E33_nature_tcn_vae.md) | Oct 15 | TCN-VAE on every input and training class | 0.950 (dangerous 0.995). Best latent for reading danger (0.924) |
-| [E34](experiments/E34_nature_regime_classifier.md) | Oct 15 | Supervised regime classifier | **Macro F1 0.868. No dangerous window reaches the spline**, even for unseen tasks. 2.8% of safe windows switched off |
+| [E34](experiments/E34_nature_regime_classifier.md) | Oct 15 | Supervised regime classifier | **Macro F1 0.868. No dangerous window reaches JME 1.0**, even for unseen tasks. 2.8% of safe windows switched off |
 | [E35](experiments/E35_nature_novelty_regime_fusion_uncertainty_score.md) | Oct 15 | Novelty + classifier fusion; uncertainty score *u* | Stacking does not help (0.856). *u* = 0.5·p_safe + p_danger with cutoffs 0.25/0.825 matches F1 0.868 |
 | [E36](experiments/E36_nature_gait_phase_ensemble_baseline.md) | Oct 18 | Ankle paper's gait-phase ensemble on Nature | Good alarm (dangerous 0.992) but not a regime selector (F1 0.60 against 0.868). Ψ tracks cycle distance |
 | [E37](experiments/E37_nature_supplementary_latent_views.md) | Oct 20 | Latent views of the classifier's two encoders | Novelty puts OOD-safe and dangerous in the same periphery (0.63–0.78 between them) |
 | [E38](experiments/E38_nature_classifier_permutation_importance.md) | Oct 20 | Classifier permutation importance | Novelty scores serve ID-safe (−0.86); latent serves dangerous (−0.78). LOF is redundant |
-| [E39](experiments/E39_nature_classifier_training_participants.md) | Oct 22 | Regime classifier fitted on the 14 training participants | Features only mildly in-sample. With *u* cutoffs on val: **F1 0.875, 0% dangerous on the spline, 2.7% safe off**. Unseen dangerous switched off 41% (was 26%) |
+| [E39](experiments/E39_nature_classifier_training_participants.md) | Oct 22 | Regime classifier fitted on the 14 training participants | Features only mildly in-sample. With *u* cutoffs on val: **F1 0.875, 0% dangerous at JME 1.0, 2.7% safe off**. Unseen dangerous switched off 41% (was 26%) |
 
 ### Phase 3: Nature dataset: the OOD-safe fallback controller (Oct 24 –)
 
@@ -89,7 +89,7 @@ controller, and can we still operate" (E14).
 |---|---|---|---|
 | [E40](experiments/E40_nature_moment_estimator_reproduction.md) | Oct 24 | The paper's joint moment estimator, retrained as published (Model A) | Test (Phase 3) hip R² 0.745 ± 0.006, knee 0.771; beats the deployed estimator at the hip (0.596). Unseen tasks no worse than trained. BT07 hip bias |
 | [E41](experiments/E41_nature_moment_estimator_deployment_sensors.md) | Oct 24 | The estimator on hip encoder + thigh IMU (B0), trained across IMU fits (B1) | B0 matches A on trained tasks, loses 0.16 R² on unseen ones (stair ascent 0.08). Moving the IMU costs B0 0.075, B1 0.013. **B1 is the deployment candidate** (Phase 3 hip R² 0.70) |
-| [E42](experiments/E42_nature_classifier_without_lof.md) | Oct 29 | Regime classifier without LOF | Test F1 0.877 (0.875 with LOF), 0% dangerous on the spline, 2.4% safe off. **LOF dropped**: no on-device neighbour search |
+| [E42](experiments/E42_nature_classifier_without_lof.md) | Oct 29 | Regime classifier without LOF | Test F1 0.877 (0.875 with LOF), 0% dangerous at JME 1.0, 2.4% safe off. **LOF dropped**: no on-device neighbour search |
 
 ## Where things stand (as of 2026-10-29)
 

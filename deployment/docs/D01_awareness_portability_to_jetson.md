@@ -37,7 +37,7 @@ scikit-learn 1.9 needs Python ≥ 3.11.
 
 Test participants, *u* with validation cutoffs, mean ± SD over 3 seeds:
 
-| | Macro F1 | Dangerous recall | Dangerous to the spline | Safe switched off |
+| | Macro F1 | Dangerous recall | Dangerous to JME 1.0 | Safe switched off |
 |---|---|---|---|---|
 | Validated fit (1.9.0, E39) | 0.875 ± 0.006 | 0.817 | 0% | 2.7% |
 | Refit under 1.7.2 | 0.874 ± 0.006 | 0.823 | 0.006% | 2.9% |
@@ -46,7 +46,7 @@ Test participants, *u* with validation cutoffs, mean ± SD over 3 seeds:
 Cutoffs per seed, 1.9.0 → 1.7.2: 0.20/0.84 → 0.18/0.84, 0.23/0.855 → 0.245/0.835, 0.19/0.855 → 0.17/0.84.
 
 - **(a) holds, but the difference is within seed noise.** The refit moves the cutoffs by up to 0.02 and sends a few
-  dangerous windows (0.006%) to the spline, where the validated fit sent none.
+  dangerous windows (0.006%) to JME 1.0, where the validated fit sent none.
 - **(b) holds.** Every check passes for every seed; bundles are 4.6–6.4 MB of plain arrays (no pickles).
 - On the Jetson, novelty scoring takes about 5.8 ms per window, almost all of it the LOF neighbour search over 15,000
   reference points (a window arrives every 50 ms).

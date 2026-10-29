@@ -1,4 +1,4 @@
-configuration,seed,CV macro F1 (validation),test macro F1,"test recall, ID-safe","test recall, OOD-safe","test recall, OOD-dangerous",test dangerous sent to the spline (%),test safe switched off (%)
+configuration,seed,CV macro F1 (validation),test macro F1,"test recall, ID-safe","test recall, OOD-safe","test recall, OOD-dangerous",test dangerous sent to JME 1.0 (%),test safe switched off (%)
 regime classifier alone,0,0.8593276834064989,0.8636248778062315,0.9334271922767498,0.9084247945361648,0.7989883174756113,0.0,2.906492842957091
 novelty scores alone,0,0.8266993073244012,0.8274160269029179,0.9347546259050684,0.8744105545709874,0.7588221124894616,0.0,4.24972599691798
 confidence + novelty (boosted trees),0,0.8330232801261872,0.8569040502219384,0.9369267900241351,0.8918944128346237,0.8160905696736119,0.0,2.869409719074735

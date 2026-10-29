@@ -1,4 +1,4 @@
-configuration,seed,"cutoff, spline | estimator","cutoff, estimator | off","AUROC, ID-safe vs OOD-safe","AUROC, OOD-safe vs dangerous",test macro F1 (cutoffs),dangerous sent to the spline (%),safe switched off (%),"mean assistance, OOD-safe","mean assistance, dangerous",dangerous given any torque (%)
+configuration,seed,"cutoff, JME 1.0 | ramp","cutoff, estimator | off","AUROC, ID-safe vs OOD-safe","AUROC, OOD-safe vs dangerous",test macro F1 (cutoffs),dangerous sent to JME 1.0 (%),safe switched off (%),"mean assistance, OOD-safe","mean assistance, dangerous",dangerous given any torque (%)
 regime classifier alone,0,0.25,0.8250000000000001,0.9782517178957711,0.9649789269255109,0.8633513231904099,0.0,2.2109782528080166,0.6815783004090232,0.13288627227038002,23.8769119595327
 regime classifier alone,1,0.25,0.8250000000000001,0.9847645866484915,0.9650048203879871,0.8688138345099192,0.0,2.046164368886435,0.6797630903100073,0.13923809398462716,24.774178007948937
 regime classifier alone,2,0.25,0.8250000000000001,0.9797638511301549,0.9656907783950531,0.8732583197656698,0.0,1.9448038302746624,0.6801640477456773,0.13429084534615474,24.06359147296158

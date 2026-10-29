@@ -17,7 +17,7 @@ those four people). There were two hypotheses:
 
 1. Fitting the same classifier on the 14 training participants (3.5× the people) improves the test decision. That means a
    higher macro F1, more dangerous windows switched off, and more unseen dangerous tasks switched off, while still never
-   sending dangerous movement to the spline.
+   sending dangerous movement to JME 1.0.
 2. The risk: both encoders were trained on those 14 people. The LSTM-VAE saw their ID-safe windows, and the TCN-VAE saw
    their ID-safe and OOD-safe windows. Their features are therefore in-sample, so familiar windows could look *more*
    familiar than a new wearer's, and the classifier could learn boundaries that are too tight. If that shift is large,
@@ -70,7 +70,7 @@ those four people). There were two hypotheses:
 
 **Test decision** (argmax, mean ± SD over 3 seeds):
 
-| Fitted on | Macro F1 | Recall ID / OOD-safe / dangerous | Dangerous to the spline | Safe switched off |
+| Fitted on | Macro F1 | Recall ID / OOD-safe / dangerous | Dangerous to JME 1.0 | Safe switched off |
 |---|---|---|---|---|
 | val, 4 people (E34) | 0.868 ± 0.005 | 0.93 / 0.92 / 0.79 | 0% | 2.8% |
 | train, 14 people | 0.860 ± 0.014 | 0.91 / 0.89 / **0.88** | 0% | 5.1% |
@@ -79,10 +79,10 @@ those four people). There were two hypotheses:
 
 - More participants move the operating point rather than the macro F1. They catch more danger and switch off more safe
   movement (the extra false shutdowns come from squats, lifting, poses and twister).
-- Stairs reach the spline 78–79% of the time, against 59% for the val fit.
+- Stairs reach JME 1.0 78–79% of the time, against 59% for the val fit.
 - With *u* and cutoffs chosen on validation (0.21 and 0.85), the training fit is the best decision so far. Only 18% of
-  dangerous windows land in the estimator band, against 24% in E35.
-- **Unseen dangerous tasks** (share of windows switched off; to the spline in brackets):
+  dangerous windows land in the ramp band, against 24% in E35.
+- **Unseen dangerous tasks** (share of windows switched off; to JME 1.0 in brackets):
 
 | Task left out | Val fit | Train fit |
 |---|---|---|
@@ -97,7 +97,7 @@ those four people). There were two hypotheses:
 ## Conclusion
 
 Fit the regime classifier on the training participants and set the *u* cutoffs on the validation participants. This
-gives macro F1 0.875, no dangerous window on the spline, 2.7% of safe windows switched off, and a larger share of unseen
+gives macro F1 0.875, no dangerous window at JME 1.0, 2.7% of safe windows switched off, and a larger share of unseen
 dangerous movement switched off (41% against 26%). The training participants' encoder features are only mildly
 in-sample (smaller than the shift between new wearers), so cross-fitting the encoders is not needed now. Revisit that if
 the encoders get larger or train longer.

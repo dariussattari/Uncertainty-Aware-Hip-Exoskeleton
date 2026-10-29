@@ -17,7 +17,7 @@ Three hypotheses:
    OOD-safe and OOD-dangerous better than the classifier alone.
 2. The three probabilities collapse into one controller dial, $u = 0\cdot p_\text{ID} + 0.5\cdot p_\text{OOD-safe} + 1\cdot p_\text{dangerous} \in [0, 1]$,
    with no loss for the decision.
-3. Inside the estimator band, torque can be graded on a continuous signal.
+3. Inside the ramp band, torque can be graded on a continuous signal.
 
 ## Method
 
@@ -40,13 +40,13 @@ Three hypotheses:
   as many safe windows (5.6% against 2.8%).
 - **The single score *u* works.** ID-safe sits at 0, OOD-safe at 0.5 and dangerous toward 1. Test AUROC: 0.981 for
   ID-safe against OOD-safe, and 0.965 for OOD-safe against dangerous. Cutoffs of **0.25 and 0.825** give the same macro
-  F1 (0.868), no dangerous window on the spline, and 2.1% of safe windows switched off.
-- **The cost:** dangerous windows the classifier is unsure of spread over 0.5–0.8, inside the estimator band, so 24% of
+  F1 (0.868), no dangerous window at JME 1.0, and 2.1% of safe windows switched off.
+- **The cost:** dangerous windows the classifier is unsure of spread over 0.5–0.8, inside the ramp band, so 24% of
   dangerous windows still receive 30–70% torque. Getting that to about 5% would mean switching off about 15–20% of safe
   windows.
 - **Inside the band *u* barely varies.** OOD-safe task medians are 0.50–0.52 (squats reach 0.80; obstacle walk and curb
   up drop toward ID), so the ramp gives most of them the same ~68% torque.
-- **Unseen dangerous tasks:** at most 0.2% reach the spline, but only 16–25% land past the exo-off cutoff (median *u*
+- **Unseen dangerous tasks:** at most 0.2% reach JME 1.0, but only 16–25% land past the exo-off cutoff (median *u*
   0.58, mean torque 50%). Step-ups are worst (1% switched off) and sit-to-stand best (39%).
 - **Novelty ramp:** the LSTM-VAE posterior variance grades OOD-safe widely (IQR 0.70 against 0.01 for *u*) but orders
   safe above dangerous only at 0.74. Ramping on $p_\text{dangerous}$ is the best compromise: OOD-safe gets 0.82 of full
@@ -59,7 +59,7 @@ The regime classifier alone stays the best decision. *u* turns it into one dial 
 is the safety knob, chosen from the trade-off curve. *u* is the wrong signal for *scaling* the estimator's torque,
 because the classifier pushes OOD-safe windows to about 0.5 regardless of how unfamiliar they are. $p_\text{dangerous}$
 is the better ramp signal for now. The decisive next measurement is the estimator's own error against that signal, so
-the ramp is fitted rather than assumed. Unseen dangerous tasks mostly end up in the estimator band at reduced torque;
+the ramp is fitted rather than assumed. Unseen dangerous tasks mostly end up in the ramp band at reduced torque;
 shutting them off depends on having seen the task.
 
 ## Caveats

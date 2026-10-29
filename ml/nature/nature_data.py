@@ -113,7 +113,7 @@ def get_family(task: str) -> str:
 
 
 def get_controller_class(task: str) -> str:
-    """'ID-safe' (cyclic: spline controller), 'OOD-dangerous' (exo off) or 'OOD-safe' (moment estimator)."""
+    """'ID-safe' (cyclic: JME at 1.0), 'OOD-dangerous' (exo off) or 'OOD-safe' (JME ramped down)."""
     result = 'OOD-safe'
     if task in ID_SAFE_TASKS:
         result = 'ID-safe'

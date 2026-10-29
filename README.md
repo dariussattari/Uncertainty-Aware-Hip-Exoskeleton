@@ -393,7 +393,7 @@ participants. Mean test AUROC over the 28 (model type, input) set-ups, cell and 
 Tourk et al.'s best uncertainty estimator (Table I: F1 90.3 against 55.7 for the autoencoder's LOF) is seven gait-phase
 TCNs whose disagreement Ψ = (Var(l₁..l₇) + Var(r₁..r₇)) / 2 is thresholded at the 99.5th percentile of training Ψ, an
 actuate / do-not-actuate decision. Built here so the awareness models can be judged against the method they extend, and to
-show that one anomaly score does not make the three-way controller choice (ID-safe spline, OOD-safe estimator, OOD-dangerous
+show that one anomaly score does not make the three-way controller choice (ID-safe JME at 1.0, OOD-safe JME ramped down, OOD-dangerous
 off): the paper itself notes that gait phase is undefined for non-cyclic tasks, so Ψ ranks tasks by how far they are from a
 gait cycle, not by how unsafe they are.
 - Targets: the Nature data has no gait phase; `ml/nature/awareness/ensemble_data.py` reads heel strikes off the insoles'
@@ -420,7 +420,7 @@ gait cycle, not by how unsafe they are.
   validation give macro F1 0.60 against 0.868, 14% of safe windows switched off (`u`: 2%) and 54% of dangerous windows
   recognised. Per task, Ψ ranks by distance from the gait cycle (Spearman −0.80 against the share of a task's windows with a
   stride): ball toss, sit-to-stand and tug of war top the list interleaved with squats, lift weight, jump and lunges, and
-  step-ups sit mid-range. One novelty scale cannot place the estimator band; that is what the regime classifier adds.
+  step-ups sit mid-range. One novelty scale cannot place the ramp band; that is what the regime classifier adds.
 
 **Supplementary latent views** ([`onboard/11_supplementary_latent_views.ipynb`](notebooks/nature/model_exploration/onboard/11_supplementary_latent_views.ipynb)).
 The two encoders the regime classifier reads, drawn on the validation participants (seed 0, 400 windows per task) for
@@ -436,7 +436,7 @@ The TCN-VAE encoder (β 128, 3 s + spectral, trained on ID-safe + OOD-safe) colo
 **What the regime classifier relies on** ([`onboard/12_classifier_importance.ipynb`](notebooks/nature/model_exploration/onboard/12_classifier_importance.ipynb)).
 Permutation importance of notebook 06's boosted tree (refitted per seed, reproducing its test scores exactly) on the test
 participants: each input group shuffled 10 times, each single input 5 times, three seeds. The two encoders split the job.
-Shuffling the LSTM-VAE novelty scores drops ID-safe recall by 0.86 and sends 2.9% of dangerous windows to the spline;
+Shuffling the LSTM-VAE novelty scores drops ID-safe recall by 0.86 and sends 2.9% of dangerous windows to JME 1.0;
 shuffling the TCN-VAE latent drops dangerous recall by 0.78; the rhythm features add 0.24 of dangerous recall. Posterior
 variance and Mahalanobis are the most important single inputs; LOF adds little alone (0.013 ± 0.023), so a classifier
 without it (no on-device nearest-neighbour search) is worth testing. `_regime_classifier.get_permutation_importance`;
@@ -450,14 +450,14 @@ Notebook 06's classifier was refitted unchanged on 14 people, minus the novelty 
 training participants' features are only mildly in-sample: 0.5–3.0% of their familiar windows sit above the validation
 99th percentile, against 0.9–4.6% for new wearers. Cross-fitting the encoders is therefore not needed. With *u* cutoffs
 chosen on the now-unused validation participants, the test decision is macro F1 0.875 ± 0.006, no dangerous window on
-the spline, and 2.7% of safe windows switched off. Unseen dangerous tasks are switched off 41% of the time (26% for the
+JME 1.0, and 2.7% of safe windows switched off. Unseen dangerous tasks are switched off 41% of the time (26% for the
 4-person fit), but step-ups stay invisible (3%). Results `onboard/results/13_*.csv`, figure
 `onboard/figures/13_classifier_training_participants.png`.
 
 **The regime classifier without LOF** ([`onboard/14_classifier_without_lof.ipynb`](notebooks/nature/model_exploration/onboard/14_classifier_without_lof.ipynb); E42).
 The training fit refitted on 41 features (LOF dropped, Mahalanobis and posterior variance kept). Test decision with *u*
-cutoffs on validation: macro F1 0.877 ± 0.007 (0.875 with LOF), no dangerous window on the spline, 2.4% of safe windows
-switched off; stairs go to the estimator more often (41% against 29%). Unseen dangerous tasks switched off 40% (41%).
+cutoffs on validation: macro F1 0.877 ± 0.007 (0.875 with LOF), no dangerous window at JME 1.0, 2.4% of safe windows
+switched off; stairs go to the ramped JME more often (41% against 29%). Unseen dangerous tasks switched off 40% (41%).
 The device no longer needs a 20-nearest-neighbour search over 15,000 stored latents; this is the deployed fit. Results
 `onboard/results/14_*.csv`.
 

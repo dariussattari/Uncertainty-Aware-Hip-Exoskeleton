@@ -1,4 +1,4 @@
-model,features,seed,CV macro F1 (validation),test macro F1,"test recall, ID-safe","test recall, OOD-safe","test recall, OOD-dangerous",test dangerous sent to the spline (%),test safe switched off (%)
+model,features,seed,CV macro F1 (validation),test macro F1,"test recall, ID-safe","test recall, OOD-safe","test recall, OOD-dangerous",test dangerous sent to JME 1.0 (%),test safe switched off (%)
 majority,rhythm,0,0.2673446470683782,0.27437682346317244,0.0,1.0,0.0,0.0,0.0
 logistic,rhythm,0,0.5874917134358417,0.5906929386734713,0.8775945293644408,0.49376612878151915,0.8485487173310852,0.0,27.561001738786477
 logistic,novelty,0,0.6497434215388843,0.6447704067027108,0.9534995977473854,0.57931992247821,0.7650849090690112,0.0,23.953225819743054

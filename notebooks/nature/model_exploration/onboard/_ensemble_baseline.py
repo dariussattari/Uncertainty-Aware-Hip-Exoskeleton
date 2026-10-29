@@ -108,7 +108,7 @@ def evaluate_run(val: dict, test: dict, threshold: float, familiar: tuple[str, .
     cutoffs = rc.get_cutoffs(to_q(f_val), val['labels']['controller_class'].astype(str).to_numpy())
     pred = rc.get_banded(to_q(f_test), cutoffs)
     out.update(rc.get_regime_metrics(test['labels']['controller_class'].astype(str).to_numpy(), pred))
-    out['cutoff, spline | estimator (val quantile)'], out['cutoff, estimator | off (val quantile)'] = cutoffs
+    out['cutoff, JME 1.0 | ramp (val quantile)'], out['cutoff, estimator | off (val quantile)'] = cutoffs
     return out
 
 

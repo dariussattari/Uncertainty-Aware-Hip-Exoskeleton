@@ -9,8 +9,8 @@ reproduces the notebook's test scores. Per window (3 s at 200 Hz, one every 10 s
     rhythm features (features.py)                                                                   (7,)
     -> 41 features -> boosted trees -> class probabilities -> 0.5 s causal median -> u -> regime
 
-    regime     ID-safe -> spline,   OOD-safe -> joint-moment estimator,   OOD-dangerous -> exo off
-    u          0 * p_ID + 0.5 * p_OOD-safe + 1 * p_dangerous; below cutoff 1 the spline, from cutoff 2 exo off
+    regime     ID-safe -> JME at 1.0,   OOD-safe -> JME ramped down,   OOD-dangerous -> exo off
+    u          0 * p_ID + 0.5 * p_OOD-safe + 1 * p_dangerous; below cutoff 1 the JME at 1.0, from cutoff 2 exo off
 
 LOF on the LSTM-VAE latent was dropped (E42, notebook 14): the classifier without it is as good and the device skips a
 20-nearest-neighbour search over 15,000 stored latents.
@@ -30,7 +30,7 @@ import numpy.typing as npt
 from scipy.linalg import cho_solve
 
 ID, SAFE, DANGEROUS = 'ID-safe', 'OOD-safe', 'OOD-dangerous'
-REGIMES = (ID, SAFE, DANGEROUS)                         # class order everywhere: spline, estimator, exo off
+REGIMES = (ID, SAFE, DANGEROUS)                         # class order everywhere: JME 1.0, JME ramped down, exo off
 UNCERTAINTY_POSITION = np.array([0.0, 0.5, 1.0])         # each regime's place on the u axis, REGIMES order
 NOVELTY = ('Mahalanobis, latent', 'posterior variance')
 RHYTHM = ('dominant_hz_l', 'dominant_hz_r', 'spectral_entropy_l', 'spectral_entropy_r', 'stride_regularity_l',
@@ -161,7 +161,7 @@ def get_uncertainty(proba: npt.NDArray) -> npt.NDArray[np.float64]:
 
 
 def get_regime(u: npt.NDArray, cutoffs: tuple[float, float]) -> npt.NDArray:
-    """Below the first cutoff the spline, up to the second the estimator, from it exo off."""
+    """Below the first cutoff the JME at 1.0, up to the second the JME ramped down, from it exo off."""
     return np.array(REGIMES)[np.searchsorted(np.asarray(cutoffs), u, side = 'right')]
 
 

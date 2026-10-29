@@ -13,9 +13,9 @@
 
 The novelty scores separate unfamiliar from familiar movement (E31) but cannot tell dangerous from safe (E32), while a
 supervised read-out of the latent can (0.92). A supervised classifier on the encoder's latent, the novelty scores and the
-rhythm features should therefore choose the regime: spline for ID-safe, Young's estimator for OOD-safe, exo off for
-OOD-dangerous. The real test is a dangerous movement it **never saw**: it should still keep that movement away from the
-spline.
+rhythm features should therefore choose the regime: JME at 1.0 for ID-safe, JME ramped down for OOD-safe, exo off for
+OOD-dangerous. The real test is a dangerous movement it **never saw**: it should still keep that movement away from JME
+1.0.
 
 ## Method
 
@@ -40,25 +40,25 @@ spline.
 
 - **Chosen: boosted trees on latent + novelty + rhythm.** Test macro F1 **0.868 ± 0.005** (majority 0.274; rhythm
   features alone 0.591).
-  - 93% of ID windows get the spline, 92% of OOD-safe windows the estimator, and 79% of dangerous windows are switched
+  - 93% of ID windows get JME 1.0, 92% of OOD-safe windows the ramped JME, and 79% of dangerous windows are switched
     off.
-  - **No dangerous window gets the spline.**
+  - **No dangerous window gets JME 1.0.**
   - 2.8% of safe windows are switched off.
 - **The non-linear model and the extra features matter more than the encoder.** The latent alone with a logistic
   regression gives 0.66–0.69 for every encoder (the TCN-VAE trained on ID + safe is first at 0.690, narrowly).
 - **Target ablation:** dangerous-or-not with ID heuristic 0.918; regime directly 0.868; task then regime 0.857; family
   0.491 (no family is mostly dangerous, so that classifier never switches off).
-- **Unseen dangerous task:** almost never given the spline (under 0.5% of windows), but only 30–38% switched off; the
+- **Unseen dangerous task:** almost never given JME 1.0 (under 0.5% of windows), but only 30–38% switched off; the
   rest goes to the estimator. Held-out step-ups are switched off in only 1–5% of windows (they look like stairs and
   curbs).
 - **Cost:** false shutdowns on posture tasks. Squats, lifting and lunges are switched off in 29–35% of windows. Obstacle
-  and dynamic walking mostly get the spline (68–82%).
+  and dynamic walking mostly get JME 1.0 (68–82%).
 
 ## Conclusion
 
 A supervised classifier on the latent plus novelty scores is the right shape for the regime decision. It never sends
-dangerous movement to the spline, even movement it never saw, and that is the failure that matters most. Its weakness
-runs the other way: unseen dangerous movement mostly gets the estimator instead of being switched off. The target should
+dangerous movement to JME 1.0, even movement it never saw, and that is the failure that matters most. Its weakness
+runs the other way: unseen dangerous movement mostly gets the ramped JME instead of being switched off. The target should
 be the regime (or dangerous-or-not), not the task family.
 
 Next steps:

@@ -1,4 +1,4 @@
-fit,seed,participant,macro F1,"recall, ID-safe","recall, OOD-safe","recall, OOD-dangerous",dangerous sent to the spline (%),safe switched off (%)
+fit,seed,participant,macro F1,"recall, ID-safe","recall, OOD-safe","recall, OOD-dangerous",dangerous sent to JME 1.0 (%),safe switched off (%)
 val,0,BT07,0.8551810862957671,0.9253982388443653,0.8974922728865946,0.7519934906427991,0.0,1.9040732706676309
 val,0,BT15,0.8653727222948752,0.9478049767347765,0.9109685637596106,0.8190096755833808,0.0,3.955578665874313
 val,0,BT19,0.8809991171264203,0.8734099302421009,0.9492256589448255,0.8128240109140519,0.0,2.7232222420245944

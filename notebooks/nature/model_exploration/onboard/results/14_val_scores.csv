@@ -1,4 +1,4 @@
-decision,features,seed,macro F1,"recall, ID-safe","recall, OOD-safe","recall, OOD-dangerous",dangerous sent to the spline (%),safe switched off (%)
+decision,features,seed,macro F1,"recall, ID-safe","recall, OOD-safe","recall, OOD-dangerous",dangerous sent to JME 1.0 (%),safe switched off (%)
 argmax,with LOF,0,0.8593035332500546,0.8829537416890649,0.8948710438812605,0.861816868992283,0.08574394151360622,4.306912058957545
 u,with LOF,0,0.8730888803973474,0.8604328759371905,0.9342814809710043,0.8032853468116792,0.004512839027031906,2.096664487456333
 argmax,without LOF,0,0.8671551715113046,0.9228462300183902,0.8931998690625915,0.8600568617717406,0.12635949275689337,4.2303095139040225

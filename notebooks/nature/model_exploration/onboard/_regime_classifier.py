@@ -1,7 +1,7 @@
 """The regime classifier (06_regime_classifier.ipynb): which controller regime each window should get.
 
-    ID-safe        -> spline (phase-based torque profile)
-    OOD-safe       -> Young's joint moment estimator
+    ID-safe        -> the JME (joint-moment estimator) at 1.0, full torque
+    OOD-safe       -> the JME, torque ramped down from 1.0
     OOD-dangerous  -> exo off, the user acts
 
 Features per window come from the exports the earlier notebooks already scored (no retraining): an encoder's latent
@@ -21,7 +21,7 @@ from sklearn.metrics import confusion_matrix, f1_score
 
 import _novelty_scores as ns
 
-REGIMES = (ns.ID, ns.SAFE, ns.DANGEROUS)                    # class order everywhere: spline, estimator, exo off
+REGIMES = (ns.ID, ns.SAFE, ns.DANGEROUS)                    # class order everywhere: JME 1.0, JME ramped down, exo off
 RHYTHM = ['dominant_hz_l', 'dominant_hz_r', 'spectral_entropy_l', 'spectral_entropy_r', 'stride_regularity_l',
           'stride_regularity_r', 'step_regularity']
 
@@ -114,12 +114,12 @@ def get_smoothed(proba: npt.NDArray, labels: pd.DataFrame) -> npt.NDArray[np.flo
 
 
 def get_regime_metrics(true: npt.NDArray, pred: npt.NDArray) -> dict[str, float]:
-    """Macro F1, each regime's recall, and the two errors that matter most: dangerous windows sent to the spline, and safe
+    """Macro F1, each regime's recall, and the two errors that matter most: dangerous windows sent to JME 1.0, and safe
     (ID or OOD-safe) windows switched off."""
     dang, safe = true == ns.DANGEROUS, np.isin(true, (ns.ID, ns.SAFE))
     out = {'macro F1': f1_score(true, pred, labels = list(REGIMES), average = 'macro')}
     out.update({f'recall, {r}': float((pred[true == r] == r).mean()) for r in REGIMES})
-    out['dangerous sent to the spline (%)'] = 100 * float((pred[dang] == ns.ID).mean())
+    out['dangerous sent to JME 1.0 (%)'] = 100 * float((pred[dang] == ns.ID).mean())
     out['safe switched off (%)'] = 100 * float((pred[safe] == ns.DANGEROUS).mean())
     return out
 
@@ -138,7 +138,7 @@ def get_confusion(true: npt.NDArray, pred: npt.NDArray) -> pd.DataFrame:
 #   regime            the three regimes directly
 #   family            the five task families (notebook 01), then the regime most of the family's fitting windows have
 #   task              the 26 tasks, then each task's regime (a task left out of fitting cannot be predicted as itself)
-#   dangerous or not  OOD-dangerous against OOD-safe, fitted on OOD windows only; ID windows are given the spline, as if
+#   dangerous or not  OOD-dangerous against OOD-safe, fitted on OOD windows only; ID windows are given JME 1.0, as if
 #                     the upstream ID heuristic were perfect
 TARGETS = ('regime', 'family', 'task', 'dangerous or not')
 
@@ -174,7 +174,7 @@ def get_uncertainty(proba: npt.NDArray) -> npt.NDArray[np.float64]:
 
 
 def get_banded(u: npt.NDArray, cutoffs: tuple[float, float]) -> npt.NDArray:
-    """The regime from the score: below the first cutoff the spline, up to the second the estimator, from it exo off."""
+    """The regime from the score: below the first cutoff the JME at 1.0, up to the second the JME ramped down, from it exo off."""
     return np.array(REGIMES)[np.searchsorted(np.asarray(cutoffs), u, side = 'right')]
 
 
@@ -194,7 +194,7 @@ def get_cutoffs(u: npt.NDArray, true: npt.NDArray, grid: npt.NDArray = np.linspa
 
 
 def get_assistance(u: npt.NDArray, cutoffs: tuple[float, float], floor: float) -> npt.NDArray[np.float64]:
-    """Share of the controller's torque given: 1 on the spline; across the estimator band it falls linearly from 1 to
+    """Share of the controller's torque given: 1 at JME 1.0; across the ramp band it falls linearly from 1 to
     ``floor`` as the score rises; 0 from the second cutoff (exo off)."""
     # ponytail: linear ramp in the score; fit the ramp to the estimator's error against the score once that is measured
     t1, t2 = cutoffs
@@ -204,7 +204,7 @@ def get_assistance(u: npt.NDArray, cutoffs: tuple[float, float], floor: float) -
 
 def get_ramped_assistance(u: npt.NDArray, score: npt.NDArray, cutoffs: tuple[float, float], anchors: tuple[float, float],
                           floor: float) -> npt.NDArray[np.float64]:
-    """Share of the controller's torque when the estimator band is ramped on a separate score: 1 on the spline (``u`` below
+    """Share of the controller's torque when the ramp band is ramped on a separate score: 1 at JME 1.0 (``u`` below
     the first cutoff); in the band 1 up to the score's first anchor, falling linearly to ``floor`` at its second and held
     there; 0 from the second cutoff of ``u`` (exo off). ``score`` is oriented so higher means less familiar."""
     # ponytail: linear ramp between two quantile anchors; fit it to the estimator's error against the score once measured
@@ -228,12 +228,12 @@ def get_permutation_importance(model, x: npt.NDArray, true: npt.NDArray, labels:
     group's columns are shuffled across windows, all with one shared permutation so the group's own correlations are kept.
 
     One row per (group, repeat) with the drop (baseline minus shuffled) in macro F1 and each regime's recall, and the rise
-    in dangerous windows sent to the spline and safe windows switched off. Features in other groups that carry the same
+    in dangerous windows sent to JME 1.0 and safe windows switched off. Features in other groups that carry the same
     information can stand in for a shuffled group, so the drop measures what only that group provides.
     """
     base = get_regime_metrics(true, get_predicted_regimes(model, x, labels))
     keys = ['macro F1', *[f'recall, {r}' for r in REGIMES]]
-    rises = ['dangerous sent to the spline (%)', 'safe switched off (%)']
+    rises = ['dangerous sent to JME 1.0 (%)', 'safe switched off (%)']
     rows = []
     for name, cols in groups.items():
         for repeat in range(repeats):

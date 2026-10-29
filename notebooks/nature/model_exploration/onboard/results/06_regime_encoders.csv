@@ -1,4 +1,4 @@
-train_class,type,model,seed,test macro F1,"test recall, OOD-dangerous",test dangerous sent to the spline (%),held-out dangerous: sent to the spline (%),held-out dangerous: switched off (%)
+train_class,type,model,seed,test macro F1,"test recall, OOD-dangerous",test dangerous sent to JME 1.0 (%),held-out dangerous: sent to JME 1.0 (%),held-out dangerous: switched off (%)
 ID-safe,Gaussian-NLL AE,gaussian · 3 s + spectral,0,0.6698200435605749,0.8558954594724798,0.0,0.0,81.87402143803445
 ID-safe,Gaussian-NLL AE,gaussian · 3 s + spectral,1,0.6376883716214158,0.8419246055642539,0.0,0.2107671925809948,79.93496326628929
 ID-safe,Gaussian-NLL AE,gaussian · 3 s + spectral,2,0.6709833644445545,0.8672166686739733,0.0,0.0,81.79573648079007

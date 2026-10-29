@@ -43,7 +43,7 @@ disagreement Ψ, F1 90.3) makes a single actuate/do-not-actuate decision. The hy
 | Ψ, 1% FA on validation | 0.882 | 0.992 | 71% | 96% | 1.9% |
 | LSTM-VAE 3 s raw, LOF (E31) | **0.963** | 0.993 | | | |
 
-| Three-way task | ID-safe vs OOD-safe | OOD-safe vs dangerous | Macro F1 | Dangerous given spline | Safe switched off |
+| Three-way task | ID-safe vs OOD-safe | OOD-safe vs dangerous | Macro F1 | Dangerous given JME 1.0 | Safe switched off |
 |---|---|---|---|---|---|
 | Ψ (val) | 0.863 | 0.775 | 0.60 ± 0.02 | 0.5% | 14% |
 | Ψ (loso) | 0.860 | 0.779 | 0.61 ± 0.02 | 0.5% | 14% |

@@ -125,7 +125,7 @@ of it the neighbour search (D04). Not yet re-timed on the Jetson with these bund
 Why array form: scikit-learn 1.9.0 needs Python ≥ 3.11, and the Jetson's GPU PyTorch is built for 3.10. Refitting under
 scikit-learn 1.7.2 (the newest for 3.10) gives a slightly different classifier, within seed noise of the validated one
 (test macro F1 on *u* 0.874 ± 0.006 against 0.875 ± 0.006; dangerous recall 0.823 against 0.817; 0.006% of dangerous
-windows to the spline against 0%), so the validated fit is kept and shipped as arrays. Per window on the device:
+windows to JME 1.0 against 0%), so the validated fit is kept and shipped as arrays. Per window on the device:
 
 ```python
 import awareness as aw
@@ -134,7 +134,7 @@ smoother = aw.CausalMedian()                           # once per stream
 novelty = aw.score_novelty(bundle.novelty, lstm_z, lstm_logvar)                # (1, 32) x 2 -> (1, 2)
 x = aw.get_features(tcn_z, novelty, rhythm)                                     # (1, 32), (1, 2), (1, 7) -> (1, 41)
 p = smoother.push(end_sample, aw.get_proba(bundle.trees, x)[0])                # (3,)
-regime = aw.get_regime(aw.get_uncertainty(p), bundle.cutoffs)                  # spline / estimator / exo off
+regime = aw.get_regime(aw.get_uncertainty(p), bundle.cutoffs)                  # JME 1.0 / JME ramped down / exo off
 ```
 
 **Not in the bundle yet**, so the full uncertainty-aware controller cannot run on the device until they exist:
@@ -154,10 +154,10 @@ them, then saved (item 6).
 
 | # | Step | Status | Source |
 |---|---|---|---|
-| 1 | Fit the regime classifier on the training participants | **Done.** Train fit + *u* cutoffs on validation: macro F1 0.875 ± 0.006, 0% dangerous on the spline, 2.7% of safe windows switched off, unseen dangerous tasks 41% switched off. Encoder features only mildly in-sample, so no cross-fitting | E39 |
+| 1 | Fit the regime classifier on the training participants | **Done.** Train fit + *u* cutoffs on validation: macro F1 0.875 ± 0.006, 0% dangerous at JME 1.0, 2.7% of safe windows switched off, unseen dangerous tasks 41% switched off. Encoder features only mildly in-sample, so no cross-fitting | E39 |
 | 2 | Build the OOD-safe fallback estimator on the project's sensors | **Done on Nature data; not yet good enough on this lab's exo.** B1 reaches Phase 3 hip R² 0.70 (E41) and beats the Nature Estimator (D02), but on Sci-Rob exo data it reaches 0.70 against the Sci Robotics Estimator's 0.84 (D03). See step 10. Also open: a random hip-encoder zero offset (up to about 15° between sessions, E40) in B1's training randomization | E40, E41, D02, D03 |
 | 3 | Re-derive the OOD-safe / OOD-dangerous labels from B1's per-task error (E27 rule) | **Open, now unblocked.** The current labels follow the JME paper's full-sensor estimator (E18). Thigh-only sensing fails on foot-loaded unfamiliar tasks (stair ascent, squats, lunges, step-ups, ball toss), so squats and lunges may move to dangerous. Decide step-ups here too: unseen, they are switched off only 3% of the time (E39). A label change means retraining the TCN-VAE on the new ID + OOD-safe set and refitting the classifier | E27, E39, E41 |
-| 4 | Test a classifier without LOF | **Done; LOF dropped.** Test macro F1 0.877 ± 0.007 (0.875 with LOF), 0% dangerous on the spline, 2.4% of safe windows switched off (2.7%); more stair walking goes to the estimator (41% vs 29%). Unseen dangerous tasks 40% switched off (41%). The device skips the 20-nearest-neighbour search (most of novelty scoring's 5.6 ms, D04). Bundles re-exported | E38, E42, D04 |
+| 4 | Test a classifier without LOF | **Done; LOF dropped.** Test macro F1 0.877 ± 0.007 (0.875 with LOF), 0% dangerous at JME 1.0, 2.4% of safe windows switched off (2.7%); more stair walking goes to the ramped JME (41% vs 29%). Unseen dangerous tasks 40% switched off (41%). The device skips the 20-nearest-neighbour search (most of novelty scoring's 5.6 ms, D04). Bundles re-exported | E38, E42, D04 |
 | 5 | Fit the torque ramp to B1's measured error against p<sub>dangerous</sub> | **Open, now unblocked.** `JME_FLOOR` and the linear ramp are placeholders | E35 |
 | 6 | Save a deployable bundle | **Done for the 14-person fit** (plain arrays, no scikit-learn on the device, D01). `deployment/export_awareness.py` saves the classifier, novelty fits and cutoffs per seed with seed, git SHA and data version, and checks they reproduce the test scores; `deployment/bundle.sh` adds B1 and the encoders. Still to decide: refit on all 22 with the cutoffs frozen. Re-exported without LOF (step 4); step 3 changes the fit, so rerun the export after it | E39, E42 |
 | 7 | Per-wearer calibration at donning | **Open.** One short bout: about 5 s standing, then a few strides of normal walking. It gives the IMU orientation (E41) and the per-wearer alarm threshold, since false-alarm rates differ by about 2× between people (E25). The classifier's F1 spread across test wearers (0.85–0.87) did not shrink with more people (E39) | E25, E39, E41 |
