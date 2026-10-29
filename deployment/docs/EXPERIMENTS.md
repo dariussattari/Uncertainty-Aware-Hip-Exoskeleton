@@ -37,8 +37,9 @@ dataset. *Lab Model*: the lab's TCN in `HipExoGPUCode` (not run yet).
 
 In rough priority; each links to the experiment that motivates it.
 
-1. **Decide the OOD-safe estimator for this exo** (D03): fine-tune or retrain B1 on the lab's exo data, or adopt the Lab
-   Model after rebuilding its engine and replaying it through the D03 pipeline for a like-for-like comparison.
+1. **Decide the OOD-safe estimator for this exo** (D03): B1 fine-tuned on the lab's exo data is training (D06, in
+   progress); when it finishes, `deployment/send_moment.sh <run>` builds and checks its engine. The Lab Model
+   alternative needs its weights or ONNX first.
 2. **Cheap B1 checks on the dev participants** (D03): an output low-pass filter, and how much of the gap the 25–50 ms
    timing offset explains.
 3. **Live input pipeline** (D02, D03): a streaming converter from the exo's CAN data to B1's input conventions, with
@@ -50,4 +51,8 @@ In rough priority; each links to the experiment that motivates it.
    `current_best_tcn_new.trt` for this TensorRT.
 6. **Real-time scheduling** (D04): with sudo, `chrt` priority and an isolated core; hold the last command on a late tick.
 7. **Before the real bus:** set the Jetson's CAN sample point to the STM32's 0.857 (it is 0.740 now).
+8. **Estimate to torque** (`deployability_status.md`, "From estimate to torque"; plan steps 13–15): nothing turns an
+   estimate into exo torque yet. The Jetson needs the paper's law (total − exo torque, 20%, 100 ms, 10 Hz low-pass,
+   clamp) times the awareness gain; the firmware needs a mode that applies the Jetson's command with a timeout, and a
+   frame sending the load-cell torque to the Jetson. Then a bench test before anyone wears it.
 

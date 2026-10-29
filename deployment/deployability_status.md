@@ -1,7 +1,14 @@
 # Deployability status (as of 2026-10-29)
 
-Deployment experiments (D01–D05) are logged in [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md), with a summary of where
+Deployment experiments (D01–D07) are logged in [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md), with a summary of where
 things stand and the consolidated next steps.
+
+**Where we are.** Both models run on the Jetson as the trained models: the JME (B1, a TensorRT engine; D02) and the
+awareness layer (LSTM-VAE in PyTorch, TCN-VAE engine, no-LOF classifier; D07). Each has a one-command deploy with a
+real-data check (`send_moment.sh`, `send_awareness.sh`). A retrained JME for this lab's exo is training (D06, in
+progress); it deploys with `send_moment.sh` unchanged. **Nothing turns an estimate into exo torque yet:** the torque law,
+the firmware mode that applies a Jetson command, the live CAN input pipeline and the two-loop runtime are all still to
+be written (see "From estimate to torque" and the plan below).
 
 Split: 14 train / 4 validation / 4 test participants. The test participants are held out from every fit.
 
@@ -179,7 +186,44 @@ regime = aw.get_regime(aw.get_uncertainty(p), bundle.cutoffs)                  #
   `ml/nature/estimator/moment_data.py`, which read the Nature Parquet caches. The device needs a streaming version
   that produces the same channels, order and units from a ring buffer;
 - the torque ramp (step 5), per-wearer calibration (step 7) and switching logic (step 8);
-- the two-loop runtime that schedules the JME and `AwarenessRuntime.step` (step 11).
+- the two-loop runtime that schedules the JME and `AwarenessRuntime.step` (step 11);
+- the torque law and the firmware mode that applies it (steps 13, 14).
+
+## From estimate to torque (not written yet)
+
+**The paper's control law** (Molinaro, Scherpereel et al., *Nature* 2024, Methods, "Real-time joint moment
+estimation"). The Jetson only estimates; the main controller turns the estimate into torque every loop:
+
+1. The network gives the **total** hip moment (N·m/kg), trained 50 ms behind its input window (B1 does the same).
+2. Biological moment = total estimate − the actuator torque measured in the previous loop.
+3. Scale to **20%** of the biological moment (15% at the knee), times body mass for N·m.
+4. Delay to **100 ms** in total at the hip (50 ms of system delay plus 50 ms on purpose, for more positive exo work).
+5. 2nd-order **10 Hz Butterworth** low-pass (about 25 ms more: 125 ms in total).
+6. **Clamp** to the peak actuator torque (15 N·m on their AK80-9) and send it as an open-loop current command.
+
+This project multiplies the result by the awareness gain: 1.0 on ID-safe, ramped down across the OOD-safe band
+(`get_assistance`, step 5), 0 on OOD-dangerous.
+
+**What exists** (checked 2026-10-29):
+
+| Where | What it does now |
+|---|---|
+| Lab Jetson code (`HipExoGPUCode/online_deployed/main.py`) | Runs the Lab Model (14 features, 186 samples), low-pass filters its output and sends the raw estimate on CAN 0x615 / 0x616. No subtraction, scale, delay, body mass or clamp |
+| STM32 firmware (`HipExoController`) | Stores 0x615 / 0x616 in `momentPredicted` (`can_rx_callback.c:56`), but **no mode reads it**. `torqueDesired` (joint N·m) comes from the gait-phase spline, step, continuous, static or swing modes; `motor_current_control` turns it into current, `τ/(k_t·G)` plus a correction loop on the load-cell torque. Safety cut-offs exist: zero current when the measured torque leaves its limits or a motor overheats, and nothing applied unless the control mode is on. Its torque smoothing is computed but not applied (`main.c:504`, commented out) |
+| This repo | `AwarenessRuntime.step` gives the regime and *u*; the gain against *u* (`get_assistance`) exists only in the notebook helpers, with a placeholder floor |
+
+**What is missing:**
+
+- **Jetson:** the torque law above times the awareness gain, sending joint torque in N·m on 0x615 / 0x616; our models in
+  place of the Lab Model, fed by the live input pipeline (step 12); the two loops (step 11).
+- **Firmware:** a mode that applies the Jetson's command (`torqueDesired = clamp(momentPredicted)`, current control);
+  a timeout to zero if the Jetson goes quiet; and, for step 2 of the law, the load-cell torque sent to the Jetson.
+  Today the Jetson receives only encoder speed and position plus the pelvis IMU (`servo_sending.c:205`); without that
+  frame it can only subtract its own last command, an approximation.
+- **Open values:** the lab exo's peak torque, and whether the paper's 20% and 100 ms carry over to this hardware.
+
+The intended split is that the Jetson computes everything up to a torque in N·m and the firmware only applies, clamps and
+times it out: every tunable stays in Python, and the firmware change stays small enough to review before flashing.
 
 ## Deployment plan
 
@@ -197,6 +241,9 @@ them, then saved (item 6).
 | 7 | Per-wearer calibration at donning | **Open.** One short bout: about 5 s standing, then a few strides of normal walking. It gives the IMU orientation (E41) and the per-wearer alarm threshold, since false-alarm rates differ by about 2× between people (E25). The classifier's F1 spread across test wearers (0.85–0.87) did not shrink with more people (E39) | E25, E39, E41 |
 | 8 | Switching logic | **Open.** Dwell time and hysteresis between regimes, the false-alarm target (a controller decision), and a per-movement view of the decisions | E25, E30, E34 |
 | 9 | Validation gaps | **Partly closed.** Real exo data: B1 replayed on the Jetson over 20 Sci-Rob participants of this lab's exo design (D03). Still open: stair-descent leave-one-task-out holdout; genuinely non-cyclic OOD data; data recorded on this project's own exo | E12, E41, D03 |
-| 10 | Close B1's cross-device gap | **Open; a decision.** Fine-tune or retrain B1 on the lab's exo data (with scale and encoder-offset randomization and the 25–50 ms timing offset), or adopt the Lab Model after rebuilding its engine and replaying it through D03's pipeline. First, the cheap checks on the dev participants: output filter, timing offset | D03 |
+| 10 | Close B1's cross-device gap | **In progress (D06):** B1 is being fine-tuned on this lab's exo data (AB10-AB14; cell chosen on the dev participants, the final 16 scored once by `analyze_finetune.py`). When it finishes, `send_moment.sh <run>` builds and checks its engine on the Jetson (path tested, D07). The alternative, the Lab Model, needs its weights or ONNX (the lab's Google Drive folder) to rebuild `current_best_tcn_new.trt` for this TensorRT | D03, D06, D07 |
 | 11 | Real-time runtime on the Jetson | **Open; design settled, awareness side built** (`awareness_runtime.py`, D07). Two loops: the JME every 10 ms tick (2.2–2.4 ms), awareness every 50 ms in its own thread (measured 12.7–17.6 ms per window with the trained models, D07). No file writes in the control loop; hold the last command on a late tick; try `chrt` priority and an isolated core (needs sudo). Fix the CAN sample point first | D04, D05 |
 | 12 | Live input pipeline | **Open.** Streaming conversion of the exo's CAN data to B1's input contract (`moment.json`) and the awareness inputs, per-wearer calibration at donning (step 7), live rhythm features. `deployment/scirob_replay.py` is the offline version for Sci-Rob data | D02, D03 |
+| 13 | Torque law on the Jetson | **Open.** The paper's law (biological moment = total estimate − exo torque; 20%; 100 ms; 10 Hz low-pass; clamp) times the awareness gain, sending joint torque in N·m on 0x615 / 0x616; with a check against the paper's numbers. Needs the lab exo's peak torque and a decision on the 20% / 100 ms | Nature 2024 Methods |
+| 14 | Firmware mode for the Jetson command | **Open; firmware (`HipExoController`).** A mode that applies the Jetson's torque with a clamp and a timeout to zero, and a CAN frame carrying the load-cell torque to the Jetson. Drafted for the lab to review and flash, not flashed from here | |
+| 15 | First powered test | **Open.** After 11–14: bench test with the exo off the body (command path, timeout, e-stop), then standing and walking at low gain, logging off the control path | D04 |
