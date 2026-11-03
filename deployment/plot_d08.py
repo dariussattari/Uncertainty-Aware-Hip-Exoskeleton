@@ -2,7 +2,8 @@
 
     .venv/bin/python deployment/plot_d08.py
 
-D08_val_ranking.png    every model's Sci-Rob validation walking RMSE (the selection rule), short list marked
+D08_val_ranking.png    every model's Sci-Rob validation walking RMSE (the selection rule), short list marked; the Lab Model
+                       as a line at its test RMSE (it trained on the validation people)
 D08_cross_dataset.png  test walking RMSE on Sci-Rob against Nature, every model (the cross-dataset view)
 D08_scirob_modes.png   Sci-Rob test RMSE per mode: the short list, the Lab Model and the Sci Robotics Estimator
 D08_gain.png           Sci-Rob test walking gain and peak ratios (undershoot below 1)
@@ -52,7 +53,8 @@ def is_perturbed(model: str) -> bool:
     return '_aug' in model or model.startswith('ft_hip_thigh_aug')
 
 
-def plot_ranking(sel: pd.DataFrame) -> None:
+def plot_ranking(sel: pd.DataFrame, lab_test_walk: float | None) -> None:
+    """Validation ranking; the Lab Model, trained on the validation people, is marked at its test RMSE instead."""
     sel = sel.sort_values('val_walk_rmse', ascending = False)
     fig, ax = plt.subplots(figsize = (7.5, 0.28 * len(sel) + 1.2))
     y = np.arange(len(sel))
@@ -62,6 +64,12 @@ def plot_ranking(sel: pd.DataFrame) -> None:
     best = sel['val_walk_rmse'].min()
     ax.axvline(1.1 * best, color = MUTED, lw = 0.8, ls = ':')
     ax.annotate('best + 10%', (1.1 * best, len(sel) - 0.4), fontsize = 7, color = MUTED, ha = 'left')
+    if lab_test_walk is not None:                 # not on validation: the lab trained it on AB12 / AB15 / AB19 / AB22
+        ax.axvline(lab_test_walk, color = COLORS['Lab Model'], lw = 1.4, ls = '--', zorder = 4)
+        ax.annotate(f'Lab Model = Sci-Rob (lab-trained): hip + thigh + pelvis\n{lab_test_walk:.3f} on the test people (AB25–AB34); '
+                    'it trained on\nthe validation people, so it has no fair validation score', (lab_test_walk + 0.004, len(sel) - 1.6),
+                    fontsize = 7, color = COLORS['Lab Model'], ha = 'left', va = 'top', zorder = 5,
+                    bbox = {'boxstyle': 'round,pad=0.3', 'fc': 'white', 'ec': COLORS['Lab Model'], 'lw': 0.6})
     ax.set_xlabel('Sci-Rob validation, level walking: hip RMSE (N·m/kg), mean ± SD over 3 seeds')
     ax.set_title('Selection rule: ★ = short list (best per family, or within 10% of the best)', loc = 'left', fontsize = 9.5,
                  fontweight = 'bold', color = INK)
@@ -135,7 +143,8 @@ def plot_gain(m: pd.DataFrame, models: list[str]) -> None:
 def main() -> None:
     m = pd.read_csv(RESULTS / 'd08_metrics.csv')
     sel = pd.read_csv(RESULTS / 'd08_selection.csv')
-    plot_ranking(sel)
+    lab = m.query("model == 'Lab Model' and dataset == 'scirob' and split == 'test' and task == 'walk'")['rmse_mean']
+    plot_ranking(sel, float(lab.iloc[0]) if len(lab) else None)
     plot_cross(m)
     short = list(sel.loc[sel['short_list'], 'model'])
     refs = [r for r in ('Lab Model', 'Sci Robotics Estimator') if r in set(m['model'])]
