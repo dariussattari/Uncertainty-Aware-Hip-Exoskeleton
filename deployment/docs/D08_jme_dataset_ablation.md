@@ -273,6 +273,35 @@ Sci-Rob validation RMSE per mode (N·m/kg):
   - The Sci Robotics Estimator has gain 0.89 and peaks 1.04 / 0.94.
   - The Nature-trained `nature_bilateral_aug` also undershoots (0.87, flexion peak 0.86).
 
+### Why our hip + thigh + pelvis model beats the Lab Model (noted after results; not tested)
+
+`scirob_hip_thigh_pelvis` and the Lab Model read the same sensors, but they are not the same model. On Sci-Rob test,
+ours scores 0.158 on all modes and 0.162 on level walking, against the Lab Model's 0.180 and 0.177. The two differ in:
+
+| | `scirob_hip_thigh_pelvis` (ours) | Lab Model |
+|---|---|---|
+| What it estimates | Hip moment **50 ms in the past** (`HIP_DELAY` = 10 samples, the Nature paper's design): it sees 10 samples after its target | The moment **now**, at the window's last sample |
+| Training people | 11 Sci-Rob custom-exo people (AB10–AB34 train split) | AB01–AB24 except AB05: includes the 9 GEMS people (a different exo), and D08's validation people |
+| IMU handling | Per-person calibration into one common frame; left leg mirrored (one model, both legs) | Raw sensor frames, fixed scaler; left leg unmirrored |
+| Network | MomentTCN, kernel 5, 249-sample (1.25 s) window, weight norm | TCN [186, 50, 50, 50, 50], kernel 4, 186-sample window |
+| Precision | fp32 | fp16 engine (ruled out: it matches its fp32 weights to 2e-4 N·m/kg) |
+
+Which difference matters most was not isolated. In order of likely size:
+
+1. **The 50 ms delay is a head start for our models.** Every model is scored at its own time, which is fair for an
+   estimate. But the Lab Model must estimate the present with no lookahead, and in deployment our torque is 50 ms late
+   unless the controller compensates. This also holds for "matches the Sci Robotics Estimator": that estimator is
+   scored at the present too.
+2. **GEMS people in its training data.** They come from a different exo. This may also explain its low gain (0.81),
+   if GEMS moments or sensor scaling differ.
+3. **Per-person IMU calibration** removes strap-mounting differences that the Lab Model must absorb.
+4. **Network and window:** probably minor.
+
+**Consequence.** The accuracy margin over the Lab Model (0.162 vs 0.177 on level walking) is not a like-for-like
+real-time comparison. The torque-level finding (gain about 1 vs 0.81) is less likely to depend on the delay, but it
+is not proven independent of it either. A test that settles both: retrain `scirob_hip_thigh_pelvis` and
+`scirob_bilateral` with zero delay (6 cells, validation only). The user decided not to run it now (2026-11-03).
+
 ## Conclusion
 
 - **Training data dominates everything else.**
@@ -312,5 +341,8 @@ Sci-Rob validation RMSE per mode (N·m/kg):
 4. **Awareness layer on the same replay** (goal 4): it should hold ID-safe gain 1.0 on cyclic walking.
 5. **Fix `jme_data.py`'s Nature estimate sign at the source** on the next data rebuild. `analyze_d08.py` flips it for
    now.
-6. **AB25–AB34 are spent:** D08 was their third look (D03, D06, D08). Do not tune further on them; a new choice needs
+6. **Account for the 50 ms estimation delay in the replay** (see "Why our hip + thigh + pelvis model beats the Lab Model"):
+   our torque lags by 50 ms and the Lab Model's does not. Compare peak timing as well as peak level, or retrain zero-delay
+   versions before choosing.
+7. **AB25–AB34 are spent:** D08 was their third look (D03, D06, D08). Do not tune further on them; a new choice needs
    new people or the lab exo recording.
