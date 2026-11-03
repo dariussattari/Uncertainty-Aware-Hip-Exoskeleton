@@ -88,7 +88,7 @@ fp32 on both sides, no slower. (The novelty scores were also fitted on fp32 late
   through `deployment/send_moment.sh` end to end (engine built and checked, the run's R² reproduced on real windows), then
   was deleted on both machines.
 - **The lab's TCN engine (`current_best_tcn_new.trt`) cannot be rebuilt yet:** neither the Jetson nor the Mac has its
-  weights or ONNX. They are in the lab's Google Drive folder (`HipExoGPUCode/README.md`); with them, `export_onnx.py` and
+  weights or ONNX, and there is no lab Google Drive copy (an earlier note was wrong). The lab's training code (`Harvard-Slade-Lab/HipExoTraining`) saves checkpoints under `/n/holylabs/LABS/pslade_lab/Everyone/ppalanivelurajmohan/results/model/` on the cluster; with one, `export_onnx.py` and
   `trtexec` on the Jetson rebuild it.
 
 ## Conclusion

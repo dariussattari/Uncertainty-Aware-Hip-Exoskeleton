@@ -19,7 +19,9 @@ pick the epoch.
 Inputs (``--inputs``, ``INPUTS``)
   paper      the paper's 25 channels: hip and knee encoders, thigh, shank and foot IMUs, insole force and COP; hip + knee
   hip_thigh  this project's exoskeleton: hip encoder angle and velocity and the thigh IMU (8 channels); hip only
-B1 (``--augment``) moves each training window's thigh IMU to a random fit (``imu_fit.py``): a rotation up to
+  hip_thigh_pelvis   hip_thigh plus the pelvis IMU (14; the Science Robotics model's sensors); jme_data.py arrays only
+  bilateral  hip_thigh of both legs, no pelvis (16); jme_data.py arrays only
+B1 (``--augment``) moves each training window's thigh IMU (every IMU of the setting, independently) to a random fit (``imu_fit.py``): a rotation up to
 ``max_rotation_deg`` about a random axis and a lever arm of +-``lever_along_m`` along the thigh and +-``lever_across_m``
 across it. Deployment rotates the IMU into the Nature frame with a per-person calibration; this covers what is left.
 
@@ -60,10 +62,16 @@ LOG = logging.getLogger('train_moment')
 JOINTS = ('hip', 'knee')
 THIGH_ACCEL = [f'thigh_imu_<leg>_accel_{a}' for a in 'xyz']
 THIGH_GYRO = [f'thigh_imu_<leg>_gyro_{a}' for a in 'xyz']
+HIP_THIGH = ['hip_angle_<leg>', 'hip_angle_<leg> (causal derivative)', *THIGH_ACCEL, *THIGH_GYRO]
+PELVIS = [f'pelvis_imu_{k}_{a}' for k in ('accel', 'gyro') for a in 'xyz']
+OTHER = [c.replace('<leg>', '<other>') for c in HIP_THIGH]
+# (accel, gyro) channel names of every IMU a setting may hold; augmentation moves each one it has
+IMUS = [(THIGH_ACCEL, THIGH_GYRO), (PELVIS[:3], PELVIS[3:]), (OTHER[2:5], OTHER[5:])]
 # input setting -> channels (names as in meta.json; None = all of them) and the joints predicted
 INPUTS = {'paper': {'channels': None, 'joints': ['hip', 'knee']},
-          'hip_thigh': {'channels': ['hip_angle_<leg>', 'hip_angle_<leg> (causal derivative)', *THIGH_ACCEL, *THIGH_GYRO],
-                        'joints': ['hip']}}
+          'hip_thigh': {'channels': HIP_THIGH, 'joints': ['hip']},
+          'hip_thigh_pelvis': {'channels': HIP_THIGH + PELVIS, 'joints': ['hip']},
+          'bilateral': {'channels': HIP_THIGH + OTHER, 'joints': ['hip']}}
 EVAL_FIT_SEED = 2026             # the fixed fits every model's perturbed test export uses
 
 
@@ -115,6 +123,11 @@ class MomentData:
             result = [self.channels.index(c) for c in THIGH_ACCEL], [self.channels.index(c) for c in THIGH_GYRO]
         return result
 
+    def get_imus(self) -> list[tuple[list[int], list[int]]]:
+        """Column indices (accel, gyro) of every IMU in the setting, thigh first."""
+        return [([self.channels.index(c) for c in acc], [self.channels.index(c) for c in gyr])
+                for acc, gyr in IMUS if all(c in self.channels for c in acc + gyr)]
+
 
 # ----------------------------------------------------------------------------- data
 
@@ -163,21 +176,21 @@ def load_data(data_dir: Path, cfg: MomentConfig, device: torch.device, rng: np.r
                       list(channels), window, float(meta['rate_hz']), meta.get('data_version', 'unknown'))
 
 
-def apply_fits(data: MomentData, x: torch.Tensor, fits: tuple[torch.Tensor, torch.Tensor]) -> torch.Tensor:
-    """x (B, W, C) standardized, with its thigh IMU moved to each window's fit (rotation (B, 3, 3), lever (B, 3))."""
-    accel_i, gyro_i = data.get_thigh()
+def apply_fits(data: MomentData, x: torch.Tensor, fits: list[tuple[torch.Tensor, torch.Tensor]]) -> torch.Tensor:
+    """x (B, W, C) standardized, with each IMU moved to each window's fit (one (rotation (B, 3, 3), lever (B, 3)) per IMU,
+    in ``get_imus`` order)."""
     mean, std = torch.from_numpy(data.mean).to(x.device), torch.from_numpy(data.std).to(x.device)
-    raw = x * std + mean                                                       # back to m/s^2 and deg/s
-    accel, gyro = imu_fit.perturb_imu(raw[..., accel_i], raw[..., gyro_i], *fits, data.rate_hz)
-    raw = raw.clone()
-    raw[..., accel_i], raw[..., gyro_i] = accel, gyro
+    raw = (x * std + mean).clone()                                             # back to m/s^2 and deg/s
+    for (accel_i, gyro_i), fit in zip(data.get_imus(), fits, strict = True):
+        accel, gyro = imu_fit.perturb_imu(raw[..., accel_i], raw[..., gyro_i], *fit, data.rate_hz)
+        raw[..., accel_i], raw[..., gyro_i] = accel, gyro
     return (raw - mean) / std
 
 
-def get_batch(data: MomentData, rows: torch.Tensor, fits: tuple[torch.Tensor, torch.Tensor] | None = None
+def get_batch(data: MomentData, rows: torch.Tensor, fits: list[tuple[torch.Tensor, torch.Tensor]] | None = None
               ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Model input (B, C, W), target (B, J) with NaN replaced by 0, and its mask (B, J) for some window rows, the thigh
-    IMU at the given fits if any."""
+    IMUs at the given fits if any."""
     starts, legs = data.starts[rows], data.legs[rows]
     offsets = torch.arange(data.window, device = rows.device)
     x = data.inputs[starts[:, None] + offsets, legs[:, None]]                  # (B, W, C)
@@ -188,8 +201,11 @@ def get_batch(data: MomentData, rows: torch.Tensor, fits: tuple[torch.Tensor, to
     return x.transpose(1, 2).contiguous(), torch.nan_to_num(y, nan = 0.0), mask   # (B, W, C) -> (B, C, W)
 
 
-def draw_fits(n: int, cfg: MomentConfig, generator: torch.Generator, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
-    return imu_fit.sample_fits(n, cfg.max_rotation_deg, cfg.lever_along_m, cfg.lever_across_m, generator, device)
+def draw_fits(n: int, cfg: MomentConfig, generator: torch.Generator, device: torch.device, n_imus: int = 1
+              ) -> list[tuple[torch.Tensor, torch.Tensor]]:
+    """n random fits per IMU, drawn IMU after IMU (one IMU draws exactly what B1 drew)."""
+    return [imu_fit.sample_fits(n, cfg.max_rotation_deg, cfg.lever_along_m, cfg.lever_across_m, generator, device)
+            for _ in range(n_imus)]
 
 
 # ----------------------------------------------------------------------------- training
@@ -205,14 +221,14 @@ def get_autocast(device: torch.device, cfg: MomentConfig) -> torch.autocast:
 
 @torch.inference_mode()
 def predict(model: MomentTCN, data: MomentData, rows: torch.Tensor, cfg: MomentConfig,
-            fits: tuple[torch.Tensor, torch.Tensor] | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+            fits: list[tuple[torch.Tensor, torch.Tensor]] | None = None) -> tuple[torch.Tensor, torch.Tensor]:
     """Predictions (N, J) and targets (N, J, NaN where undefined) of some window rows, in eval mode; ``fits`` (one per
-    row) move the thigh IMU."""
+    row and IMU) move the IMUs."""
     model.eval()
     preds, targets = [], []
     size = 4 * cfg.batch_size
     for i, batch in enumerate(rows.split(size)):
-        part = None if fits is None else tuple(f[i * size:i * size + len(batch)] for f in fits)
+        part = None if fits is None else [tuple(f[i * size:i * size + len(batch)] for f in fit) for fit in fits]
         x, _, _ = get_batch(data, batch, part)
         with get_autocast(rows.device, cfg):
             preds.append(model(x).float())
@@ -254,7 +270,7 @@ def train(model: MomentTCN, data: MomentData, cfg: MomentConfig, out: Path, gene
         order = data.train[torch.randperm(len(data.train), generator = generator).to(device)]
         total, steps = torch.zeros((), device = device), 0
         for batch in order.split(cfg.batch_size):
-            fits = draw_fits(len(batch), cfg, generator, device) if cfg.augment else None
+            fits = draw_fits(len(batch), cfg, generator, device, len(data.get_imus())) if cfg.augment else None
             x, y, mask = get_batch(data, batch, fits)
             with get_autocast(device, cfg):
                 pred = model(x)
@@ -303,7 +319,8 @@ def export_predictions(model: MomentTCN, data: MomentData, cfg: MomentConfig, ou
         estimate = data.estimate[data.starts[device_rows] + data.window - 1, data.legs[device_rows]].cpu().numpy()
         exports = [(f'preds_{split}.npz', None)]
         if split == 'test' and data.get_thigh() is not None:
-            exports.append(('preds_test_perturbed.npz', draw_fits(len(rows), cfg, torch.Generator().manual_seed(EVAL_FIT_SEED), device)))
+            exports.append(('preds_test_perturbed.npz', draw_fits(len(rows), cfg, torch.Generator().manual_seed(EVAL_FIT_SEED), device,
+                                                                  len(data.get_imus()))))
         for name, fits in exports:
             pred, target = predict(model, data, device_rows, cfg, fits)
             np.savez(out / name, rows = rows, pred = pred.cpu().numpy(), target = target.cpu().numpy(), estimate = estimate)
@@ -319,7 +336,7 @@ def profile(data: MomentData, cfg: MomentConfig, device: torch.device, steps: in
     generator = torch.Generator().manual_seed(0)
 
     def step() -> None:
-        fits = draw_fits(len(rows), cfg, generator, device) if cfg.augment else None
+        fits = draw_fits(len(rows), cfg, generator, device, len(data.get_imus())) if cfg.augment else None
         x, y, mask = get_batch(data, rows, fits)
         with get_autocast(device, cfg):
             pred = model(x)
@@ -360,9 +377,9 @@ def get_git_sha() -> str:
     return result
 
 
-def get_run_name(cfg: MomentConfig) -> str:
-    """inputs, _aug for B1, seed: paper_s0, hip_thigh_s0, hip_thigh_aug_s0."""
-    return f'{cfg.inputs}{"_aug" if cfg.augment else ""}_s{cfg.seed}'
+def get_run_name(cfg: MomentConfig, prefix: str = '') -> str:
+    """[prefix_]inputs, _aug for B1, seed: paper_s0, hip_thigh_s0, hip_thigh_aug_s0, scirob_bilateral_s0."""
+    return f'{prefix + "_" if prefix else ""}{cfg.inputs}{"_aug" if cfg.augment else ""}_s{cfg.seed}'
 
 
 def resolve_device(name: str | None) -> torch.device:
@@ -379,6 +396,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--data-dir', type = Path,
                         default = Path(os.environ.get('HIPEXO_NATURE_MOMENT_DATA', HERE.parents[2] / 'data' / 'processed_nature' / 'moment')))
     parser.add_argument('--out-root', type = Path, default = HERE / 'runs')
+    parser.add_argument('--prefix', default = '', help = 'run-name prefix, e.g. the training dataset (D08: nature, scirob)')
     parser.add_argument('--device', default = None)
     parser.add_argument('--smoke', action = 'store_true')
     parser.add_argument('--profile', action = 'store_true', help = 'time training steps and exit')
@@ -388,7 +406,7 @@ def main(argv: list[str] | None = None) -> None:
     cfg = replace(MomentConfig(seed = a.seed, inputs = a.inputs, augment = a.augment, bf16_on_cuda = not a.fp32),
                   **(SMOKE if a.smoke else {}))
     if cfg.augment and INPUTS[cfg.inputs]['channels'] is None:
-        parser.error('--augment perturbs the thigh IMU of a deployment setting; use it with --inputs hip_thigh')
+        parser.error('--augment perturbs the IMUs of a deployment setting; not with --inputs paper')
     torch.manual_seed(cfg.seed)
     rng = np.random.default_rng(cfg.seed)
     generator = torch.Generator().manual_seed(cfg.seed)
@@ -396,7 +414,7 @@ def main(argv: list[str] | None = None) -> None:
     if a.profile:
         profile(load_data(a.data_dir, cfg, device, rng), cfg, device)
         return
-    out = a.out_root / f'{get_run_name(cfg)}{"_smoke" if a.smoke else ""}'
+    out = a.out_root / f'{get_run_name(cfg, a.prefix)}{"_smoke" if a.smoke else ""}'
     if (out / 'summary.json').exists() and not a.force:
         print(f'already complete: {out} (--force to retrain)')
         return
@@ -411,7 +429,7 @@ def main(argv: list[str] | None = None) -> None:
                   'channels': data.channels, 'joints': joints, 'n_train': len(data.train), 'n_val': len(data.val),
                   'params': sum(p.numel() for p in model.parameters())}
     (out / 'config.json').write_text(json.dumps({**asdict(cfg), **provenance}, indent = 2))
-    LOG.info('moment TCN %s | %d channels -> %s | %s params | %s | train %d, val %d windows | data %s, code %s', get_run_name(cfg),
+    LOG.info('moment TCN %s | %d channels -> %s | %s params | %s | train %d, val %d windows | data %s, code %s', get_run_name(cfg, a.prefix),
              len(data.channels), '+'.join(joints), f'{provenance["params"]:,}', device, len(data.train), len(data.val),
              data.data_version, provenance['git_sha'])
     history = train(model, data, cfg, out, generator)

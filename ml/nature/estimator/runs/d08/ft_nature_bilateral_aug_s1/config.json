@@ -1,0 +1,50 @@
+{
+  "arm": "full",
+  "tasks": "all",
+  "seed": 1,
+  "pretrained": "nature_bilateral_aug_s1",
+  "lr": 1e-05,
+  "rehearsal": 0.5,
+  "accel_scale": 0.1,
+  "encoder_offset_deg": 15.0,
+  "batch_size": 256,
+  "max_epochs": 100,
+  "patience": 10,
+  "bf16_on_cuda": true,
+  "max_train_windows": null,
+  "git_sha": "01813ef-dirty",
+  "nature_data_version": "5d2aedbd25d263e2",
+  "scirob_data_version": "be3dcd9dd906e9d0",
+  "device": "cuda",
+  "torch": "2.6.0+cu124",
+  "pretrained_epoch": 16,
+  "joints": [
+    "hip"
+  ],
+  "ft_subjects": [
+    "AB10",
+    "AB11",
+    "AB13",
+    "AB14",
+    "AB16",
+    "AB17",
+    "AB18",
+    "AB20",
+    "AB21",
+    "AB23",
+    "AB24"
+  ],
+  "dev_subjects": [
+    "AB12",
+    "AB15",
+    "AB19",
+    "AB22"
+  ],
+  "parent_inputs": "bilateral",
+  "parent_augment": true,
+  "n_train": 534173,
+  "n_dev": 188250,
+  "n_nature_val": 506645,
+  "trainable_params": 297441,
+  "sign_check_r": 0.8767373447193914
+}

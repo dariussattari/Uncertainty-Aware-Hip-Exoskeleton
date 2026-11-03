@@ -13,4 +13,7 @@ rsync -az --relative --exclude '__pycache__' --exclude 'runs/' --exclude 'logs/'
 rsync -az --stats data/processed_nature/moment/ "$HOST:~/hipexo_data/nature_moment/" | { grep -E "Number of (regular )?files transferred|Total transferred" || true; }
 rsync -az --relative data/replay/scirob/AB*.npz data/replay/scirob_ft/AB*.npz "$HOST:~/$REMOTE/" --stats \
   | { grep -E "Number of (regular )?files transferred|Total transferred" || true; }
+ssh "$HOST" "mkdir -p ~/hipexo_data/jme22_nature ~/hipexo_data/jme22_scirob"                  # D08: jme_data.py arrays
+rsync -az --stats data/processed_nature/jme22/ "$HOST:~/hipexo_data/jme22_nature/" | { grep -E "Total transferred" || true; }
+rsync -az --stats data/processed_scirob/jme22/ "$HOST:~/hipexo_data/jme22_scirob/" | { grep -E "Total transferred" || true; }
 echo "pushed code ($(cat ml/nature/estimator/GIT_SHA)) and arrays to $HOST"

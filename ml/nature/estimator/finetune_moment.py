@@ -1,8 +1,15 @@
-"""Fine-tune B1 on this lab's exo (Sci-Rob custom hip exo), D06: does B1 close the cross-device gap of D03?
+"""Fine-tune B1 on Sci-Rob exo data (Sci-Rob custom hip exo), D06: does B1 close the cross-device gap of D03?
 
     .venv/bin/python deployment/scirob_replay.py [--pool ft]                       # once: the replay streams
     python ml/nature/estimator/finetune_moment.py --index 0                        # one cell of GRID (0-17)
     python ml/nature/estimator/finetune_moment.py --arm head --tasks all --seed 0 --smoke   # wiring check
+    python ml/nature/estimator/finetune_moment.py --arm full --seed 0 --pretrained nature_bilateral_aug \
+        --scirob-data data/processed_scirob/jme22 --prefix ft     # D08: any parent, jme_data.py's split (runs/d08)
+
+D08 (``--scirob-data``): the parent is any Nature run (``--pretrained`` without its seed suffix), its sensor set taken
+from its config; Sci-Rob training and early stopping use the split in ``jme_data.py`` (train 11, validation 4), every
+mode. A parent trained without IMU randomization is fine-tuned without any (no fits, gain or encoder-zero errors): the
+perturbation ablation.
 
 Starts from B1 (``runs/hip_thigh_aug_s<seed>``, E41) and trains on AB10-AB14: phase 2 of the Science Robotics study, the
 same custom exo as the 20 participants D03 scored, outside that pool and never used. Inputs are the calibrated replay
@@ -150,20 +157,27 @@ def apply_sensor_errors(data: tm.MomentData, x: torch.Tensor, cfg: FinetuneConfi
     mean = torch.from_numpy(data.mean).to(x.device)[:, None]                  # (C, 1)
     std = torch.from_numpy(data.std).to(x.device)[:, None]
     raw = x * std + mean
-    accel_i, _ = data.get_thigh()
-    angle_i = data.channels.index('hip_angle_<leg>')
-    scale = (1 + (2 * torch.rand(n, 1, 1, generator = generator) - 1) * cfg.accel_scale).to(x.device)        # (B, 1, 1)
-    zero = ((2 * torch.rand(n, 1, generator = generator) - 1) * cfg.encoder_offset_deg).to(x.device)        # (B, 1)
+    imus = data.get_imus()
+    angles = [data.channels.index(c) for c in ('hip_angle_<leg>', 'hip_angle_<other>') if c in data.channels]
     raw = raw.clone()
-    raw[:, accel_i] = raw[:, accel_i] * scale
-    raw[:, angle_i] = raw[:, angle_i] + zero
+    for i, (accel_i, _) in enumerate(imus):                    # the first IMU draws exactly what D06 drew
+        scale = (1 + (2 * torch.rand(n, 1, 1, generator = generator) - 1) * cfg.accel_scale).to(x.device)    # (B, 1, 1)
+        if i == 0:
+            zero = ((2 * torch.rand(n, 1, generator = generator) - 1) * cfg.encoder_offset_deg).to(x.device)    # (B, 1)
+            raw[:, angles[0]] = raw[:, angles[0]] + zero
+        raw[:, accel_i] = raw[:, accel_i] * scale
+    for angle_i in angles[1:]:
+        raw[:, angle_i] = raw[:, angle_i] + ((2 * torch.rand(n, 1, generator = generator) - 1) * cfg.encoder_offset_deg).to(x.device)
     return (raw - mean) / std
 
 
 def get_training_batch(data: tm.MomentData, rows: torch.Tensor, cfg: FinetuneConfig, mcfg: tm.MomentConfig,
                        generator: torch.Generator) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """One randomized batch: B1's thigh-IMU fits, then accelerometer gain and encoder zero."""
-    x, y, mask = tm.get_batch(data, rows, tm.draw_fits(len(rows), mcfg, generator, rows.device))
+    """One randomized batch: B1's IMU fits, then accelerometer gain and encoder zero; as recorded if the parent was not
+    trained with randomization."""
+    if not mcfg.augment:
+        return tm.get_batch(data, rows)
+    x, y, mask = tm.get_batch(data, rows, tm.draw_fits(len(rows), mcfg, generator, rows.device, len(data.get_imus())))
     return apply_sensor_errors(data, x, cfg, generator), y, mask
 
 
@@ -255,14 +269,19 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--scirob-ft-dir', type = Path, default = REPO / 'data' / 'replay' / 'scirob_ft')
     parser.add_argument('--scirob-dir', type = Path, default = REPO / 'data' / 'replay' / 'scirob')
     parser.add_argument('--runs', type = Path, default = HERE / 'runs', help = 'where the B1 runs are and the new ones go')
+    parser.add_argument('--pretrained', default = None, help = 'D08: parent run name without _s<seed> (default B1, hip_thigh_aug)')
+    parser.add_argument('--scirob-data', type = Path, default = None, help = 'D08: jme_data.py Sci-Rob arrays')
+    parser.add_argument('--parent-runs', type = Path, default = None, help = 'where the parent runs are (default --runs)')
+    parser.add_argument('--prefix', default = '', help = 'D08 run-name prefix: <prefix>_<pretrained>_s<seed>')
     parser.add_argument('--device', default = None)
     parser.add_argument('--smoke', action = 'store_true')
     parser.add_argument('--force', action = 'store_true', help = 'retrain a run whose summary.json exists')
     a = parser.parse_args(argv)
     arm, tasks, seed = GRID[a.index] if a.index is not None else (a.arm, a.tasks, a.seed)
-    cfg = replace(FinetuneConfig(arm = arm, tasks = tasks, seed = seed, pretrained = f'hip_thigh_aug_s{seed}',
+    cfg = replace(FinetuneConfig(arm = arm, tasks = tasks, seed = seed, pretrained = f'{a.pretrained or "hip_thigh_aug"}_s{seed}',
                                  lr = ARMS[arm]['lr'], rehearsal = ARMS[arm]['rehearsal']), **(SMOKE if a.smoke else {}))
-    out = a.runs / f'{get_run_name(cfg)}{"_smoke" if a.smoke else ""}'
+    name = f'{a.prefix}_{cfg.pretrained}' if a.prefix else get_run_name(cfg)
+    out = a.runs / f'{name}{"_smoke" if a.smoke else ""}'
     if a.name_only:
         print(out.name)
         return
@@ -278,22 +297,28 @@ def main(argv: list[str] | None = None) -> None:
     device = tm.resolve_device(a.device)
     t0 = time.time()
 
-    ckpt = torch.load(a.runs / cfg.pretrained / 'best.pt', map_location = 'cpu', weights_only = True)
+    ckpt = torch.load((a.parent_runs or a.runs) / cfg.pretrained / 'best.pt', map_location = 'cpu', weights_only = True)
     mean, std = ckpt['mean'].numpy(), ckpt['std'].numpy()
     pre = ckpt['config']
-    mcfg = tm.MomentConfig(inputs = 'hip_thigh', augment = True, max_rotation_deg = pre['max_rotation_deg'],
+    mcfg = tm.MomentConfig(inputs = pre['inputs'], augment = pre['augment'], max_rotation_deg = pre['max_rotation_deg'],
                            lever_along_m = pre['lever_along_m'], lever_across_m = pre['lever_across_m'], seed = cfg.seed,
                            batch_size = cfg.batch_size, bf16_on_cuda = cfg.bf16_on_cuda, max_train_windows = cfg.max_train_windows)
     nature = tm.load_data(a.data_dir, mcfg, device, rng, stats = (mean, std))
     if nature.channels != ckpt['channels']:
         raise ValueError(f'Nature channels {nature.channels} differ from {cfg.pretrained}\'s {ckpt["channels"]}')
-    ft_files = sorted(a.scirob_ft_dir.glob('AB*.npz'))
-    dev_files = [f for f in sorted(a.scirob_dir.glob('AB*.npz')) if bool(np.load(f)['dev'])]
-    if len(ft_files) != 5 or len(dev_files) != 4:
-        raise FileNotFoundError(f'expected AB10-AB14 in {a.scirob_ft_dir} and the 4 dev participants in {a.scirob_dir}; '
-                                f'found {[f.stem for f in ft_files]} and {[f.stem for f in dev_files]}. Run deployment/scirob_replay.py.')
-    scirob = load_scirob(ft_files + dev_files, {f.stem for f in ft_files}, {f.stem for f in dev_files}, TASKS[cfg.tasks],
-                         nature.channels, mean, std, nature.window, device)
+    if a.scirob_data is not None:                                             # D08: jme_data.py's split, every mode
+        scirob = tm.load_data(a.scirob_data, mcfg, device, rng, stats = (mean, std))
+        split = json.loads((a.scirob_data / 'meta.json').read_text())['split']
+        ft_names, dev_names = split['train'], split['val']
+    else:
+        ft_files = sorted(a.scirob_ft_dir.glob('AB*.npz'))
+        dev_files = [f for f in sorted(a.scirob_dir.glob('AB*.npz')) if bool(np.load(f)['dev'])]
+        if len(ft_files) != 5 or len(dev_files) != 4:
+            raise FileNotFoundError(f'expected AB10-AB14 in {a.scirob_ft_dir} and the 4 dev participants in {a.scirob_dir}; '
+                                    f'found {[f.stem for f in ft_files]} and {[f.stem for f in dev_files]}. Run deployment/scirob_replay.py.')
+        scirob = load_scirob(ft_files + dev_files, {f.stem for f in ft_files}, {f.stem for f in dev_files}, TASKS[cfg.tasks],
+                             nature.channels, mean, std, nature.window, device)
+        ft_names, dev_names = [f.stem for f in ft_files], [f.stem for f in dev_files]
     if cfg.max_train_windows is not None:
         keep = torch.randperm(len(scirob.train), generator = generator)[:cfg.max_train_windows].to(device)
         scirob = replace(scirob, train = scirob.train[keep.sort().values], val = scirob.val[::50])
@@ -302,8 +327,8 @@ def main(argv: list[str] | None = None) -> None:
     model.load_state_dict(ckpt['model'])
     sign_r = check_sign(model, scirob, mcfg)
     provenance = {'git_sha': tm.get_git_sha(), 'nature_data_version': nature.data_version, 'scirob_data_version': scirob.data_version,
-                  'device': str(device), 'torch': torch.__version__, 'pretrained_epoch': ckpt['epoch'],
-                  'ft_subjects': [f.stem for f in ft_files], 'dev_subjects': [f.stem for f in dev_files],
+                  'device': str(device), 'torch': torch.__version__, 'pretrained_epoch': ckpt['epoch'], 'joints': ['hip'],
+                  'ft_subjects': ft_names, 'dev_subjects': dev_names, 'parent_inputs': pre['inputs'], 'parent_augment': pre['augment'],
                   'n_train': len(scirob.train), 'n_dev': len(scirob.val), 'n_nature_val': len(nature.val),
                   'trainable_params': sum(p.numel() for n, p in model.named_parameters()
                                           if ARMS[cfg.arm]['train'] is None or n.startswith(ARMS[cfg.arm]['train'])),

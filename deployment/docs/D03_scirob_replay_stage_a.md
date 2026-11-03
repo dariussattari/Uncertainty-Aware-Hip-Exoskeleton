@@ -143,23 +143,23 @@ with the dev-derived sign and the fixed lag-10 rule. 2,666,586 leg-samples where
 
 ## Conclusion
 
-- **The engine path is verified end to end on the device:** a converter from this lab's exo data, streaming at the
+- **The engine path is verified end to end on the device:** a converter from Sci-Rob exo data, streaming at the
   deployed cadence, reproduces the reference within 1.6e-3 N·m/kg at 2.4 ms per tick.
 - **Use the calibrated variant** (the E41 design) on the device. The bare axis map loses
   0.06 R² on a rolled IMU.
-- **Cross-device accuracy is the gap, not the engine.** On this exo B1 trails the Sci Robotics Estimator by 0.13–0.15
+- **Cross-device accuracy is the gap, not the engine.** On the Sci-Rob exo B1 trails the Sci Robotics Estimator by 0.13–0.15
   R², most on stairs. Candidate causes, testable next: the moment-timing offset (about 0.02 r), stair loading the thigh
   cannot see (E41's unseen-task finding), and the accelerometer scale errors on AB28 and AB29.
 - **For the real-time loop:** 3 in 800,000 steps missed a tick here; D04 traced and characterized this (Python GC and
   core pinning are not the cause).
-- **Held out, the result stands:** on 16 new people B1 reaches R² 0.70 on this exo against the Sci Robotics Estimator's
+- **Held out, the result stands:** on 16 new people B1 reaches R² 0.70 on the Sci-Rob exo against the Sci Robotics Estimator's
   0.84; the gap is largest on stairs and standing. These 16 have now been used once; later B1 variants need new held-out
   data (or the dev participants, already spent on decisions, for development).
 
 ## Next steps
 
 - **Close the cross-device gap** (a decision for the thesis):
-  - fine-tune or retrain B1 on this lab's exo data (the 34 Sci-Rob participants, with participants held out as here); or
+  - fine-tune or retrain B1 on the Sci-Rob exo data (the 34 Sci-Rob participants, with participants held out as here); or
   - use the Lab Model (`HipExoGPUCode`, offline R² about 0.81 per its validation) as the OOD-safe estimator, after
     rebuilding its engine on this Jetson and replaying it through this same pipeline for a like-for-like comparison.
 - **Cheap checks on the dev participants first** (post-processing, no retraining): an output low-pass filter (B1's output is

@@ -1,0 +1,58 @@
+{
+  "git_sha": "01813ef-dirty",
+  "nature_data_version": "5d2aedbd25d263e2",
+  "scirob_data_version": "be3dcd9dd906e9d0",
+  "device": "cuda",
+  "torch": "2.6.0+cu124",
+  "pretrained_epoch": 12,
+  "joints": [
+    "hip"
+  ],
+  "ft_subjects": [
+    "AB10",
+    "AB11",
+    "AB13",
+    "AB14",
+    "AB16",
+    "AB17",
+    "AB18",
+    "AB20",
+    "AB21",
+    "AB23",
+    "AB24"
+  ],
+  "dev_subjects": [
+    "AB12",
+    "AB15",
+    "AB19",
+    "AB22"
+  ],
+  "parent_inputs": "bilateral",
+  "parent_augment": true,
+  "n_train": 534173,
+  "n_dev": 188250,
+  "n_nature_val": 506645,
+  "trainable_params": 297441,
+  "sign_check_r": 0.8874211828108514,
+  "seed": 2,
+  "epochs_run": 35,
+  "best_epoch": 24,
+  "dev_mse": 0.021713094785809517,
+  "dev_hip_rmse": 0.1473536342382431,
+  "dev_hip_r2": 0.8768009543418884,
+  "nature_val_mse": 0.03308285400271416,
+  "nature_val_hip_rmse": 0.1818869262933731,
+  "nature_val_hip_r2": 0.8237847685813904,
+  "b1_dev_mse": 0.04443848505616188,
+  "b1_dev_hip_rmse": 0.21080437302589417,
+  "b1_dev_hip_r2": 0.7478582262992859,
+  "b1_nature_val_mse": 0.03335580974817276,
+  "b1_nature_val_hip_rmse": 0.18263572454452515,
+  "b1_nature_val_hip_r2": 0.8223308324813843,
+  "exported_windows": {
+    "preds_val.npz": 682770,
+    "preds_test.npz": 559835,
+    "preds_test_perturbed.npz": 559835
+  },
+  "minutes": 19.38
+}

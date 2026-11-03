@@ -1,0 +1,39 @@
+{
+  "arm": "head",
+  "tasks": "lg",
+  "seed": 0,
+  "pretrained": "hip_thigh_aug_s0",
+  "lr": 5e-05,
+  "rehearsal": 0.0,
+  "accel_scale": 0.1,
+  "encoder_offset_deg": 15.0,
+  "batch_size": 256,
+  "max_epochs": 100,
+  "patience": 10,
+  "bf16_on_cuda": true,
+  "max_train_windows": null,
+  "git_sha": "d418fc7-dirty",
+  "nature_data_version": "099eabcbd8356846",
+  "scirob_data_version": "bc092e3911cfbd0d",
+  "device": "cuda",
+  "torch": "2.6.0+cu124",
+  "pretrained_epoch": 11,
+  "ft_subjects": [
+    "AB10",
+    "AB11",
+    "AB12",
+    "AB13",
+    "AB14"
+  ],
+  "dev_subjects": [
+    "AB15",
+    "AB19",
+    "AB25",
+    "AB29"
+  ],
+  "n_train": 12123,
+  "n_dev": 234694,
+  "n_nature_val": 506645,
+  "trainable_params": 81,
+  "sign_check_r": 0.8748982856343825
+}

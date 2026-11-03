@@ -12,8 +12,8 @@ module load cudnn/9.10.2.21_cuda12-fasrc01 2>/dev/null || module load cudnn
 source "$HIPEXO_VENV/bin/activate"
 
 export PYTHONUNBUFFERED=1
-export OMP_NUM_THREADS=1                  # one thread per training process (CLAUDE.md, cluster rules)
-export MKL_NUM_THREADS=1
+export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-1}"   # threads follow the allocation (docs/CLAUDE.md rule 3)
+export MKL_NUM_THREADS="${SLURM_CPUS_PER_TASK:-1}"
 cd "$HIPEXO_REPO" || { echo "no $HIPEXO_REPO" >&2; exit 1; }
 echo "host $(hostname) | job ${SLURM_JOB_ID:-none} | cpus ${SLURM_CPUS_PER_TASK:-?} | $(command -v python)"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || echo "no GPU visible"

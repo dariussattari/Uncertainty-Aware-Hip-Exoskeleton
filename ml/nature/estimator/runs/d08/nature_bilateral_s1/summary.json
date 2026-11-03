@@ -1,0 +1,42 @@
+{
+  "git_sha": "01813ef-dirty",
+  "data_version": "5d2aedbd25d263e2",
+  "device": "cuda",
+  "torch": "2.6.0+cu124",
+  "channels": [
+    "hip_angle_<leg>",
+    "hip_angle_<leg> (causal derivative)",
+    "thigh_imu_<leg>_accel_x",
+    "thigh_imu_<leg>_accel_y",
+    "thigh_imu_<leg>_accel_z",
+    "thigh_imu_<leg>_gyro_x",
+    "thigh_imu_<leg>_gyro_y",
+    "thigh_imu_<leg>_gyro_z",
+    "hip_angle_<other>",
+    "hip_angle_<other> (causal derivative)",
+    "thigh_imu_<other>_accel_x",
+    "thigh_imu_<other>_accel_y",
+    "thigh_imu_<other>_accel_z",
+    "thigh_imu_<other>_gyro_x",
+    "thigh_imu_<other>_gyro_y",
+    "thigh_imu_<other>_gyro_z"
+  ],
+  "joints": [
+    "hip"
+  ],
+  "n_train": 1722409,
+  "n_val": 506645,
+  "params": 297441,
+  "seed": 1,
+  "epochs_run": 14,
+  "best_epoch": 3,
+  "val_mse": 0.034202251583337784,
+  "val_hip_rmse": 0.18493850529193878,
+  "val_hip_r2": 0.8178223371505737,
+  "exported_windows": {
+    "preds_val.npz": 682770,
+    "preds_test.npz": 559835,
+    "preds_test_perturbed.npz": 559835
+  },
+  "minutes": 20.08
+}

@@ -1,0 +1,35 @@
+# D08 cells, one python command line each (run by d08_jme.sbatch; line order = cell index, comments skipped).
+# 0-11 Nature from scratch, 12-20 Sci-Rob from scratch, 21-26 fine-tune B1 / B0, 27-32 fine-tune the new Nature parents (after 0-11).
+ml/nature/estimator/train_moment.py --prefix nature --inputs hip_thigh_pelvis --seed 0 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs hip_thigh_pelvis --seed 1 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs hip_thigh_pelvis --seed 2 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs hip_thigh_pelvis --augment --seed 0 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs hip_thigh_pelvis --augment --seed 1 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs hip_thigh_pelvis --augment --seed 2 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs bilateral --seed 0 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs bilateral --seed 1 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs bilateral --seed 2 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs bilateral --augment --seed 0 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs bilateral --augment --seed 1 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix nature --inputs bilateral --augment --seed 2 --data-dir $HIPEXO_JME_NATURE --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix scirob --inputs hip_thigh --seed 0 --data-dir $HIPEXO_JME_SCIROB --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix scirob --inputs hip_thigh --seed 1 --data-dir $HIPEXO_JME_SCIROB --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix scirob --inputs hip_thigh --seed 2 --data-dir $HIPEXO_JME_SCIROB --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix scirob --inputs hip_thigh_pelvis --seed 0 --data-dir $HIPEXO_JME_SCIROB --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix scirob --inputs hip_thigh_pelvis --seed 1 --data-dir $HIPEXO_JME_SCIROB --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix scirob --inputs hip_thigh_pelvis --seed 2 --data-dir $HIPEXO_JME_SCIROB --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix scirob --inputs bilateral --seed 0 --data-dir $HIPEXO_JME_SCIROB --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix scirob --inputs bilateral --seed 1 --data-dir $HIPEXO_JME_SCIROB --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/train_moment.py --prefix scirob --inputs bilateral --seed 2 --data-dir $HIPEXO_JME_SCIROB --out-root ml/nature/estimator/runs/d08
+ml/nature/estimator/finetune_moment.py --arm full --seed 0 --pretrained hip_thigh_aug --parent-runs ml/nature/estimator/runs --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 1 --pretrained hip_thigh_aug --parent-runs ml/nature/estimator/runs --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 2 --pretrained hip_thigh_aug --parent-runs ml/nature/estimator/runs --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 0 --pretrained hip_thigh --parent-runs ml/nature/estimator/runs --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 1 --pretrained hip_thigh --parent-runs ml/nature/estimator/runs --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 2 --pretrained hip_thigh --parent-runs ml/nature/estimator/runs --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 0 --pretrained nature_hip_thigh_pelvis_aug --parent-runs ml/nature/estimator/runs/d08 --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 1 --pretrained nature_hip_thigh_pelvis_aug --parent-runs ml/nature/estimator/runs/d08 --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 2 --pretrained nature_hip_thigh_pelvis_aug --parent-runs ml/nature/estimator/runs/d08 --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 0 --pretrained nature_bilateral_aug --parent-runs ml/nature/estimator/runs/d08 --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 1 --pretrained nature_bilateral_aug --parent-runs ml/nature/estimator/runs/d08 --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft
+ml/nature/estimator/finetune_moment.py --arm full --seed 2 --pretrained nature_bilateral_aug --parent-runs ml/nature/estimator/runs/d08 --scirob-data $HIPEXO_JME_SCIROB --data-dir $HIPEXO_JME_NATURE --runs ml/nature/estimator/runs/d08 --prefix ft

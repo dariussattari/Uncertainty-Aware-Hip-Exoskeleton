@@ -101,7 +101,7 @@ controller, and can we still operate" (E14).
   without LOF among its novelty scores (E42: F1 0.877, no on-device neighbour search).
 - **OOD-safe fallback estimator:** B1, the paper's TCN on hip encoder + thigh IMU, trained across IMU rotation and
   lever-arm perturbations (E41: Phase 3 hip R² 0.70, robust to a moved IMU). On the Jetson it is the trained model at
-  about 2 ms per call and beats the Nature Estimator (D02), but on this lab's exo data (Sci-Rob) it trails the Sci
+  about 2 ms per call and beats the Nature Estimator (D02), but on the Sci-Rob exo data it trails the Sci
   Robotics Estimator, R² 0.70 vs 0.84 on 16 held-out people (D03).
 - **Sensor health:** reconstruction error and disagreement for faults (E15), plus matched Kalman residuals for timing
   faults (E04).
@@ -111,7 +111,7 @@ controller, and can we still operate" (E14).
 
 **Open threads** (ordered as a deployment plan in [`deployability_status.md`](../deployment/deployability_status.md)):
 
-- Close B1's cross-device gap on this lab's exo: fine-tune or retrain on its data, or adopt the Lab Model (D03).
+- Close B1's cross-device gap on the Sci-Rob exo: fine-tune or retrain on its data, or adopt the Lab Model (D03).
 - Apply the E27 labelling rule to B1, the project's own hip-and-thigh estimator (E41).
 - Fit the torque ramp to the estimator's measured error.
 - Run a stair-descent LOTO holdout.

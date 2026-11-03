@@ -13,7 +13,9 @@ written before results are seen. The current deployment state and plan live in
 | [D03](D03_scirob_replay_stage_a.md) | Oct 27 | Stage A replay: B1 streamed on the Jetson over Sci-Rob exo recordings, vs Ground Truth and the Sci Robotics Estimator | Dev (4 people): Jetson = reference to 1.6e-3 N·m/kg; 2.36 ms per step (p99 2.83). B1 calibrated R² 0.707 vs the Sci Robotics Estimator 0.838; calibration +0.06 on the rolled left IMU; B1 fails on stair descent. **Final 16 (scored once): B1 0.698 vs Sci Robotics Estimator 0.843**, below it for every person and mode |
 | [D04](D04_device_timing_and_stability.md) | Oct 27 | Does the device keep time? Latency budget of the whole controller, jitter sources, fp16, 12 h soak at 100 Hz | 12 h at 100 Hz: no drift (p99 2.7 ms every hour, +3% memory, ≤ 45 °C, 3.4 W); device misses 1.4e-5 (96% of misses were the test harness's own file writes). GC freezing / core pinning don't change jitter. Awareness layer 20 ms per window: needs its own 50 ms loop. fp16 7% faster, same accuracy. **Update Oct 29, as deployed** (TensorRT TCN-VAE, no LOF, one GPU wait): 11.6–14.0 ms; both loops together for 60 s: 1 of 18,000 JME ticks started > 10 ms late, every awareness step in its 50 ms |
 | [D05](D05_encoder_tensorrt.md) | Oct 29 | Do the awareness encoders get faster as TensorRT engines? | TCN-VAE 10.97 → 2.09 ms (5.2×); LSTM-VAE 3.46 → 14.09 ms (4× slower: TensorRT loops the 600-step recurrence, PyTorch uses fused cuDNN). Mix them: awareness ≈ 11.7 ms per window |
+| [D06](D06_b1_finetune_on_scirob_exo.md) | Oct 29 | Does fine-tuning B1 on Sci-Rob exo data (AB10–AB14, never used) close its cross-device gap? | Chosen on dev: all weights + Nature rehearsal, all modes (dev 0.808 ± 0.004 vs B1 0.687). **Final 16 (second look): 0.776 ± 0.003 vs B1 0.678, Sci Robotics Estimator 0.843**; stairs SA 0.35 → 0.68, SD −0.03 → 0.41; better than B1 for 15 of 16 people. Nature test 0.698 → 0.652 (still above the Nature Estimator's 0.596). Without rehearsal it forgets Nature; level walking alone barely adapts |
 | [D07](D07_awareness_layer_on_jetson.md) | Oct 29 | Does the trained awareness layer (TCN-VAE engine, LSTM-VAE PyTorch, E42 bundle) run on the Jetson as the trained models? | Yes: **100% of per-window regimes match fp32 PyTorch** on 1,024 real validation windows, all 3 seeds; engines built `--noTF32` (TF32 made engine and PyTorch differ by 1e-3; without it 2e-6, no slower). Whole step 12.7–17.6 ms per window (not the estimated 6–7), fits the 50 ms cadence. The retrained JME deploys through `send_moment.sh` unchanged |
+| [D08](D08_jme_dataset_ablation.md) | Nov 3 | Which JME should the exo run? Training data (Nature / Sci-Rob / fine-tuned), sensors (hip + thigh, + pelvis, both legs), IMU-fit perturbation; every model scored on both datasets; the Lab Model (dev/lucien) as the undershooting baseline | **Done (offline):** device data dominates (Sci-Rob-trained 0.145 vs Nature-trained ≥ 0.210 val RMSE on Sci-Rob). `scirob_bilateral` equals the Sci Robotics Estimator on Sci-Rob test (0.147 vs 0.148, R² 0.866); `ft_nature_bilateral_aug` is best on both datasets. Pelvis IMU: no gain; both legs: gain mostly on level walking; IMU-fit randomization helps only without device data. Lab Model undershoots (LG gain 0.81 vs 0.93–1.01). Short list: both bilateral models; hardware stage next |
 
 **Names used in these experiments.** *B1*: this project's joint-moment estimator (E41). *Sci Robotics Estimator*: the
 estimate recorded live on the exo during the Science Robotics study, provided in that dataset (`trq_est`). *Nature
@@ -29,8 +31,11 @@ dataset. *Lab Model*: the lab's TCN in `HipExoGPUCode` (not run yet).
   seed 0 fastest; set by the GPU's dynamic clock): it fits its 50 ms cadence, not a 10 ms tick. Run together, the
   awareness thread costs each JME call 0.3–0.7 ms; 1 of 18,000 ticks started more than 10 ms late (D04).
 - **B1's accuracy depends on the device it was trained for.** On the Nature data it beats the Nature Estimator (R² 0.81
-  vs 0.72, D02); on this lab's exo data it trails the Sci Robotics Estimator (0.70 vs 0.84 on 16 held-out people,
+  vs 0.72, D02); on the Sci-Rob exo data (a device similar to the lab's; no lab-exo data exists yet) it trails the Sci Robotics Estimator (0.70 vs 0.84 on 16 held-out people,
   D03), most on stairs. Per-person IMU calibration recovers 0.06 on a badly rolled IMU.
+- **Fine-tuning closes most of that gap (D06).** B1 fine-tuned on five other people of the same exo (all weights, Nature
+  rehearsal) reaches 0.78 on the 16 (Sci Robotics Estimator 0.84), stairs most, and still beats the Nature Estimator on
+  Nature (0.65 vs 0.60). `ft_full_all_s2` is the JME candidate (fitted on Sci-Rob data); its TensorRT engine is on the Jetson and passes the real-data check (1.2e-4 N·m/kg vs PyTorch, 1.25 ms per call).
 - **Real-time hygiene:** no file writes inside the control loop (they caused 96% of missed ticks in the soak); the
   residual jitter (about 1 tick in 70,000) is not Python GC or core migration (D04).
 
@@ -38,9 +43,10 @@ dataset. *Lab Model*: the lab's TCN in `HipExoGPUCode` (not run yet).
 
 In rough priority; each links to the experiment that motivates it.
 
-1. **Decide the OOD-safe estimator for this exo** (D03): B1 fine-tuned on the lab's exo data is training (D06, in
-   progress); when it finishes, `deployment/send_moment.sh <run>` builds and checks its engine. The Lab Model
-   alternative needs its weights or ONNX first.
+1. **Stream the fine-tuned JME on the device** (D06): its engine is built and checked; replay Sci-Rob through it at
+   100 Hz as D03/D04 did for B1, then make it the default run. Standing and transitions stay weak (no such trials in the fine-tuning pool). The
+   16 final Sci-Rob participants are now spent twice: later JME variants need cross-validation or new data. The Lab
+   Model alternative still needs its weights or ONNX.
 2. **Cheap B1 checks on the dev participants** (D03): an output low-pass filter, and how much of the gap the 25–50 ms
    timing offset explains.
 3. **Live input pipeline** (D02, D03): a streaming converter from the exo's CAN data to B1's input conventions, with
@@ -49,8 +55,7 @@ In rough priority; each links to the experiment that motivates it.
    own thread (measured: it costs the JME tick up to 1.9 ms at p99 and 1 late tick in 18,000, D04 update; its own
    process removes GIL sharing if that matters); logging off the control path. Try `sudo jetson_clocks` (GPU pinned at
    918 MHz; it runs at 306–408 MHz by default) and re-time. When the retrained JME finishes: `deployment/send_moment.sh <run>`.
-5. **Lab Model engine** (D07): its weights or ONNX (the lab's Google Drive folder) are needed to rebuild
-   `current_best_tcn_new.trt` for this TensorRT.
+5. **Lab Model engine** (D07, D08): it runs as built under TensorRT 10.7 installed beside 10.3 (`~/venvs/lab107`). To run it in one process with our 10.3 engines, rebuild it for 10.3 from its weights (`current_best_TCN.pt`, confirmed the deployed model in D08; copy in `deployment/artifacts/lab_model/`) or rebuild ours on 10.7.
 6. **Real-time scheduling** (D04): with sudo, `chrt` priority and an isolated core; hold the last command on a late tick.
 7. **Before the real bus:** set the Jetson's CAN sample point to the STM32's 0.857 (it is 0.740 now).
 8. **Estimate to torque** (`deployability_status.md`, "From estimate to torque"; plan steps 13–15): nothing turns an

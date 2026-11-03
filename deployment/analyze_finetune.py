@@ -1,4 +1,4 @@
-"""Score fine-tuned B1 (D06) on this lab's exo data: pick the cell on dev, then score it once on the 16 final participants.
+"""Score fine-tuned B1 (D06) on Sci-Rob exo data: pick the cell on dev, then score it once on the 16 final participants.
 
     .venv/bin/python deployment/analyze_finetune.py                    # dev: every GRID cell vs B1, choose the cell
     .venv/bin/python deployment/analyze_finetune.py --final ft_head_all   # the chosen cell's 3 seeds and B1's on the final 16

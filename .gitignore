@@ -249,6 +249,7 @@ ml/sci_rob/awareness/slurm/logs/
 
 # Nature awareness: arrays, cluster runs, logs, code stamp; pulled runs keep only their JSON summaries in git
 data/processed_nature/
+data/processed_scirob/
 ml/nature/awareness/runs/
 ml/nature/awareness/slurm/logs/
 ml/nature/awareness/GIT_SHA

@@ -50,7 +50,7 @@
 - The first comparison against the Nature Estimator gave R² −3.1: its hip channel is extension-positive and it
   only exists for Phase 3. With `score_moment.py`'s handling the comparison agrees with E41 (B1 ahead).
 - Side finding: the lab's bundled engine (`HipExoGPUCode/online_deployed/model/current_best_tcn_new.trt`) does not load on
-  this Jetson (built by an older TensorRT); it must be rebuilt here from its ONNX.
+  this Jetson (its header records TensorRT 10.7.0.23; the Jetson has 10.3); it must be rebuilt here from its weights or ONNX.
 
 **B1 vs the Nature Estimator vs Ground Truth, all tasks** (`deployment/plot_nature.py`). B1's saved test predictions
 (the engine reproduces them, above) on the Phase 3 test participants BT19 and BT22, the only ones with the Nature
@@ -71,7 +71,7 @@ mostly tasks B1 never saw in training and where the foot carries the load (E41).
   reproduce its training run.
 - **On the Nature data B1 beats the Nature Estimator** (pooled R² 0.81 vs 0.72 on the Phase 3 test participants, 20 of
   26 tasks); it loses on foot-loaded tasks it never trained on (squats, lunges, step-ups, ball toss).
-- Not tested: live inputs. The engine expects Nature conventions (D03 tests a converter from this lab's exo data).
+- Not tested: live inputs. The engine expects Nature conventions (D03 tests a converter from Sci-Rob exo data).
 
 ## Next steps
 
