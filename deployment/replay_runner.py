@@ -9,6 +9,10 @@ call. The engine is the one ``moment_engine.py`` built and checked; channels, wi
 moment.json. Writes data/replay/scirob/predictions/jetson/<subject>.npz: ``pred_<variant>`` (n, 2) N m/kg (NaN where no
 prediction), and per call ``engine_ms`` (engine only) and ``step_ms`` (window assembly, copy in, engine, copy out).
 
+``--data`` streams another folder in the same format, e.g. a lab-exo recording converted by ``exo_sd_replay.py``
+(``--data data/exo_walk/2026-11-05/converted --subjects HIP011_recovered --variants calibrated``); predictions then go
+to ``<data>/predictions/<out>/``.
+
 Options for the device tests: ``--variants``, ``--out`` (another predictions folder), ``--gc-freeze`` (collect, freeze
 and disable Python's garbage collector before streaming), ``--cpu N`` (pin the process to one core). Participants whose
 output file exists are skipped, so an interrupted run resumes.
@@ -59,8 +63,8 @@ class LegBuffers:
         return self.data[self.pos:self.pos + self.window].transpose(1, 2, 0)
 
 
-def get_subjects(choice: str) -> list[str]:
-    files = sorted(f.stem for f in DATA.glob('AB*.npz'))
+def get_subjects(choice: str, data: Path = DATA) -> list[str]:
+    files = sorted(f.stem for f in data.glob('AB*.npz'))
     groups = {'dev': [s for s in files if s in DEV], 'final': [s for s in files if s not in DEV], 'all': files}
     return groups.get(choice, choice.split(','))
 
@@ -75,6 +79,7 @@ def main() -> None:
     parser.add_argument('--out', default = 'jetson', help = 'folder under data/replay/scirob/predictions/')
     parser.add_argument('--gc-freeze', action = 'store_true', help = "freeze and disable Python's garbage collector")
     parser.add_argument('--cpu', type = int, default = None, help = 'pin the process to this core')
+    parser.add_argument('--data', type = Path, default = DATA, help = 'folder of replay files (default: the Sci-Rob replay)')
     args = parser.parse_args()
     variants = args.variants.split(',')
     if not set(variants) <= set(VARIANTS):
@@ -87,7 +92,7 @@ def main() -> None:
     if sign.ravel().tolist() != [-1.0 if c in spec['input']['left_leg_negate'] else 1.0 for c in channels]:
         raise ValueError('mirroring rule disagrees with moment.json')
     runner = me.EngineRunner(args.run / args.engine)
-    out = DATA / 'predictions' / args.out
+    out = args.data / 'predictions' / args.out
     out.mkdir(parents = True, exist_ok = True)
     if args.cpu is not None:
         os.sched_setaffinity(0, {args.cpu})
@@ -96,14 +101,16 @@ def main() -> None:
         gc.freeze()
         gc.disable()
     print(f'variants {variants}, out {out.name}, gc frozen {args.gc_freeze}, cpu {args.cpu}', flush = True)
-    for subject in [s for s in get_subjects(args.subjects) if not (out / f'{s}.npz').exists()]:
-        data = np.load(DATA / f'{subject}.npz')
-        if [str(c) for c in data['channels']] != channels:
-            raise ValueError(f'{subject}: replay channels {data["channels"]} do not match the engine {channels}')
+    for subject in [s for s in get_subjects(args.subjects, args.data) if not (out / f'{s}.npz').exists()]:
+        data = np.load(args.data / f'{subject}.npz')
+        have = [str(c) for c in data['channels']]
+        if not set(channels) <= set(have):
+            raise ValueError(f'{subject}: engine channels {channels} are not all in the replay channels {have}')
+        cols = [have.index(c) for c in channels]                                 # e.g. own leg only (8 of 16)
         result, engine_ms, step_ms = {}, [], []
         t0 = time.perf_counter()
         for variant in variants:
-            x_all = data[f'x_{variant}']                                         # (N, 2, C), legs unmirrored
+            x_all = data[f'x_{variant}'][..., cols]                              # (N, 2, C), legs unmirrored
             pred = np.full((len(x_all), 2), np.nan, np.float32)
             for start, length in list(zip(data['start'], data['length']))[:args.limit_trials]:
                 buffers = LegBuffers(window, len(channels))
