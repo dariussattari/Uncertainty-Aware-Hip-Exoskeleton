@@ -522,6 +522,15 @@ deployment/
   analyze_device.py     D04's numbers and figures from the battery's outputs (soak stalls by cause, jitter, fp16, budget, thermals)
   encoder_engine_test.py  on the Jetson: VAE encoders as TensorRT engines vs PyTorch, stand-in weights (D05)
   sync_exo_code.sh      commits exo-code edits made on the Jetson and syncs them with ../HipExoGPUCode (branch uncertainty-aware-hip-exo)
+data_processing/
+  matlab/               the lab's MATLAB .bin -> .mat scripts (reference for the field names)
+  python/               lab-exo recordings (.bin SD log or Jae's .csv) through the candidate JMEs and the awareness layer
+    plot_model_output.py  entry point: --path, --models jme|awareness|jme+awareness, --middle/--span, --strides; figures
+    exo_log.py          read + check a .bin/.csv (firmware names and units), gap-free grid, still/walking bouts (--check)
+    nature_frame.py     per-session calibration into the Nature frame (angle zero, thigh and pelvis IMU rotations), 200 Hz
+    estimators.py       the candidate JMEs: what goes into each, run as deployed (one window per 100 Hz tick); Lab Model
+    awareness_replay.py the deployed awareness layer on a recording (3 s windows every 50 ms, u, regime)
+    strides.py          D10's stride metrics against the Sci-Rob reference curve
 data/
   science-robotics/     supplementary figure data (MATLAB tables) — in git
   molinaro-raw/         34 subject folders of raw 200 Hz CSVs — gitignored, 6.1 GB

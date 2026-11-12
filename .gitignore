@@ -274,3 +274,8 @@ deployment/bundle/
 deployment/artifacts/
 # Replay streams and Jetson replay outputs (deployment/scirob_replay.py, replay_runner.py)
 data/replay/
+
+# lab-exo SD recordings (raw, read-only) and their conversions
+data/exo_walk/
+data/model_output/
+data/offline_from_jae/

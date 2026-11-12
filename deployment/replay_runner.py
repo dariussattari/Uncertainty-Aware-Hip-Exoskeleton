@@ -9,7 +9,7 @@ call. The engine is the one ``moment_engine.py`` built and checked; channels, wi
 moment.json. Writes data/replay/scirob/predictions/jetson/<subject>.npz: ``pred_<variant>`` (n, 2) N m/kg (NaN where no
 prediction), and per call ``engine_ms`` (engine only) and ``step_ms`` (window assembly, copy in, engine, copy out).
 
-``--data`` streams another folder in the same format, e.g. a lab-exo recording converted by ``exo_sd_replay.py``
+``--data`` streams another folder in the same format, e.g. a lab-exo recording converted by ``exo_sd_replay.py convert`` (D10; commit c8f0999)
 (``--data data/exo_walk/2026-11-05/converted --subjects HIP011_recovered --variants calibrated``); predictions then go
 to ``<data>/predictions/<out>/``.
 
