@@ -265,6 +265,11 @@ ml/nature/estimator/runs/**/*.pt
 # Training-class ablation runs: keep JSON summaries only, like runs/
 notebooks/nature/model_exploration/runs_train_class/**/*.npz
 notebooks/nature/model_exploration/runs_train_class/**/*.pt
+# Leave-task-out sweep (E43, loto.py): cluster runs stay on the cluster; pulled folds keep JSON summaries and the
+# small neighbour CSVs in git, not the fit_s*.npz (508 MB; rebuilt by `loto.py fit`)
+ml/nature/awareness/runs_loto/
+notebooks/nature/model_exploration/runs_loto/**/*.npz
+notebooks/nature/model_exploration/runs_loto/**/*.pt
 # Reference papers (copyrighted PDFs; public repo)
 docs/papers/
 

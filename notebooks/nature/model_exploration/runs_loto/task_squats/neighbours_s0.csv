@@ -1,0 +1,16 @@
+fold,seed,task,neighbour,share
+task_squats,0,squats,lift_weight,0.5547176889889327
+task_squats,0,squats,sit_to_stand,0.3055711873944851
+task_squats,0,squats,ball_toss,0.05698743200150066
+task_squats,0,squats,lunges,0.0268992684299381
+task_squats,0,squats,jump,0.01778277996623523
+task_squats,0,squats,poses,0.017595197899080848
+task_squats,0,squats,tug_of_war,0.009941849559182142
+task_squats,0,squats,twister,0.004802100919152129
+task_squats,0,squats,push,0.0019133370849746764
+task_squats,0,squats,turn_and_step,0.0014256237103732884
+task_squats,0,squats,meander,0.0010129431626336523
+task_squats,0,squats,start_stop,0.0005627462014631402
+task_squats,0,squats,side_shuffle,0.0005252297880322641
+task_squats,0,squats,step_ups,0.00018758206715438003
+task_squats,0,squats,curb_down,7.503282686175201e-05

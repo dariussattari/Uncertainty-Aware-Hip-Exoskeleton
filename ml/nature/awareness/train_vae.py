@@ -86,6 +86,7 @@ class VaeConfig:
     pool: tuple[int, int] = (5, 5)               # the encoder's pooling for that window (train_ae.INPUTS)
     latent: str = '4x8'                          # latent filters x time steps, for the notebooks' unit labels
     train_class: str = 'ID-safe'                 # controller classes trained on ('+'-joined; train_ae.TRAIN_CLASSES)
+    exclude_tasks: str = ''                      # tasks never trained on ('+'-joined; the leave-task-out sweep, loto.py)
     lr: float = DEFAULT_LR                       # 0.003
     batch_size: int = BATCH_SIZE                 # 1,024
     max_epochs: int = 200
@@ -233,7 +234,7 @@ def encode_rows(model: ConvVAE, data: AeData, rows: npt.NDArray[np.int64], cfg: 
 def export_latents(model: ConvVAE, data: AeData, cfg: VaeConfig, rng: np.random.Generator, out: Path) -> dict[str, int]:
     """latents.npz (test participants and a training sample) and latents_val.npz (validation participants)."""
     test_rows = get_set_rows(data.windows, 'test', None)
-    train_rows = get_set_rows(data.windows, 'train', cfg.train_class)
+    train_rows = get_set_rows(data.windows, 'train', cfg.train_class, cfg.exclude_tasks)
     train_rows = np.sort(rng.choice(train_rows, min(cfg.export_train_windows, len(train_rows)), replace = False))
     val_rows = get_set_rows(data.windows, 'val', None)
     counts = {}
@@ -265,6 +266,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--inputs', choices = sorted(INPUTS), default = 'raw_1s')
     parser.add_argument('--arch', choices = sorted(ARCHS), default = 'conv')
     parser.add_argument('--train-class', choices = TRAIN_CLASSES, default = 'ID-safe', help = 'controller classes to train on')
+    parser.add_argument('--exclude-tasks', default = '', help = "tasks never trained on, '+'-joined (loto.py)")
     parser.add_argument('--list', action = 'store_true', help = 'print the grid and exit')
     parser.add_argument('--data-dir', type = Path,
                         default = Path(os.environ.get('HIPEXO_NATURE_AE_DATA', HERE.parents[2] / 'data' / 'processed_nature' / 'ae')))
@@ -281,6 +283,7 @@ def main(argv: list[str] | None = None) -> None:
     beta, variance, seed = get_grid_cell(a.index, a.inputs, a.arch) if a.index is not None else (a.beta, a.decoder_variance, a.seed)
     cfg = replace(VaeConfig(beta = beta, decoder_variance = variance, seed = seed, inputs = a.inputs, arch = a.arch,
                             pool = INPUTS[a.inputs]['pool'], bf16_on_cuda = a.arch != 'lstm', train_class = a.train_class,
+                            exclude_tasks = a.exclude_tasks,
                             # TCN-VAE: memory-bound BatchNorm and elementwise kernels dominate its step; compiling fuses
                             # them, 299 -> 164 ms per step on an A100 (23 x 600 windows, batch 1,024; slurm/profile_tcn.py)
                             compile_on_cuda = a.arch == 'tcn'),

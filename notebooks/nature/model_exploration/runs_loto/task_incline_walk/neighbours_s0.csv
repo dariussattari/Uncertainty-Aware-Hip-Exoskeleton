@@ -1,0 +1,15 @@
+fold,seed,task,neighbour,share
+task_incline_walk,0,incline_walk,normal_walk,0.6625777777777778
+task_incline_walk,0,incline_walk,obstacle_walk,0.1686888888888889
+task_incline_walk,0,incline_walk,weighted_walk,0.09415555555555556
+task_incline_walk,0,incline_walk,dynamic_walk,0.039066666666666666
+task_incline_walk,0,incline_walk,walk_backward,0.019222222222222224
+task_incline_walk,0,incline_walk,start_stop,0.008933333333333333
+task_incline_walk,0,incline_walk,curb_up,0.005644444444444444
+task_incline_walk,0,incline_walk,stairs,0.0004888888888888889
+task_incline_walk,0,incline_walk,tire_run,0.00044444444444444447
+task_incline_walk,0,incline_walk,cutting,0.0004222222222222222
+task_incline_walk,0,incline_walk,side_shuffle,0.00017777777777777779
+task_incline_walk,0,incline_walk,turn_and_step,8.888888888888889e-05
+task_incline_walk,0,incline_walk,push,6.666666666666667e-05
+task_incline_walk,0,incline_walk,curb_down,2.2222222222222223e-05

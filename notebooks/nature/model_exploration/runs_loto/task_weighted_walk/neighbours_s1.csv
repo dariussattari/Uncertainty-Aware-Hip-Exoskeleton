@@ -1,0 +1,7 @@
+fold,seed,task,neighbour,share
+task_weighted_walk,1,weighted_walk,obstacle_walk,0.4247
+task_weighted_walk,1,weighted_walk,normal_walk,0.35026666666666667
+task_weighted_walk,1,weighted_walk,incline_walk,0.20486666666666667
+task_weighted_walk,1,weighted_walk,start_stop,0.0178
+task_weighted_walk,1,weighted_walk,curb_up,0.0019666666666666665
+task_weighted_walk,1,weighted_walk,cutting,0.0004

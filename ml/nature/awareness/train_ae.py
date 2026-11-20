@@ -86,6 +86,7 @@ class AeConfig:
     patience: int = 5
     seed: int = 0
     train_class: str = 'ID-safe'                 # controller classes the AE learns ('+'-joined; TRAIN_CLASSES)
+    exclude_tasks: str = ''                      # tasks never trained on ('+'-joined; the leave-task-out sweep, loto.py)
     inputs: str = 'raw_1s'                       # input setting (ae_data.INPUTS); set with INPUTS below
     latent: str = '4x8'                          # latent filters x time steps (LATENTS); both shapes hold 32 values
     latent_filters: int = 4
@@ -151,12 +152,14 @@ def get_batch(data: AeData, rows: torch.Tensor) -> torch.Tensor:
     return x
 
 
-def get_set_rows(windows: pd.DataFrame, split: str, train_class: str | None) -> npt.NDArray[np.int64]:
+def get_set_rows(windows: pd.DataFrame, split: str, train_class: str | None, exclude_tasks: str = '') -> npt.NDArray[np.int64]:
     """Rows of in-task windows of one participant split, optionally only some controller classes ('+'-joined, e.g.
-    'ID-safe+OOD-safe')."""
+    'ID-safe+OOD-safe') and without some tasks ('+'-joined; the leave-task-out sweep, ``loto.py``)."""
     keep = (windows['split'] == split) & windows['in_task']
     if train_class is not None:
         keep &= windows['controller_class'].isin(train_class.split('+'))
+    if exclude_tasks:
+        keep &= ~windows['task'].astype(str).isin(exclude_tasks.split('+'))
     return np.flatnonzero(keep.to_numpy())
 
 
@@ -170,8 +173,8 @@ def load_data(data_dir: Path, cfg: AeConfig, device: torch.device, rng: np.rando
     if raw.dtype != np.float32 or raw.shape != (meta['n_samples'], len(meta['channels'])):
         raise ValueError(f'{data_dir}/signals.npy is {raw.dtype} {raw.shape}; meta.json expects float32 '
                          f'({meta["n_samples"]}, {len(meta["channels"])}). Rebuild with ae_data.py.')
-    train_rows = get_set_rows(windows, 'train', cfg.train_class)
-    val_rows = get_set_rows(windows, 'val', cfg.train_class)
+    train_rows = get_set_rows(windows, 'train', cfg.train_class, cfg.exclude_tasks)
+    val_rows = get_set_rows(windows, 'val', cfg.train_class, cfg.exclude_tasks)
     if cfg.max_train_windows is not None:
         train_rows = rng.choice(train_rows, min(cfg.max_train_windows, len(train_rows)), replace = False)
         val_rows = rng.choice(val_rows, min(cfg.max_train_windows, len(val_rows)), replace = False)
@@ -385,7 +388,7 @@ def export_latents(model: ConvAutoencoder, data: AeData, cfg: AeConfig, rng: np.
     """latents.npz: every in-task test-participant window (all tasks) and a sample of training windows;
     latents_val.npz: every in-task validation-participant window (all tasks)."""
     test_rows = get_set_rows(data.windows, 'test', None)
-    train_rows = get_set_rows(data.windows, 'train', cfg.train_class)
+    train_rows = get_set_rows(data.windows, 'train', cfg.train_class, cfg.exclude_tasks)
     train_rows = np.sort(rng.choice(train_rows, min(cfg.export_train_windows, len(train_rows)), replace = False))
     val_rows = get_set_rows(data.windows, 'val', None)
     counts = {}

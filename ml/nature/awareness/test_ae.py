@@ -50,6 +50,8 @@ def check() -> None:
     picked = {c: ta.get_set_rows(table, 'train', c).tolist() for c in ta.TRAIN_CLASSES}
     assert picked == {'ID-safe': [0, 4], 'ID-safe+OOD-safe': [0, 1, 4], 'OOD-safe': [1]}, picked
     assert ta.get_set_rows(table, 'train', None).tolist() == [0, 1, 2, 4]
+    table['task'] = ['a', 'b', 'c', 'b', 'd', 'b']                       # leave-task-out: '+' joins excluded tasks
+    assert ta.get_set_rows(table, 'train', 'ID-safe+OOD-safe', 'b+d').tolist() == [0], ta.get_set_rows(table, 'train', 'ID-safe+OOD-safe', 'b+d')
     # run names record only what differs from the defaults
     names = [ta.get_run_name(ta.AeConfig(variant = v, seed = 1, inputs = i, sparsity_weight = w, latent = l))
              for v, i, w, l in (('vanilla', 'raw_1s', 0.0, '4x8'), ('sparse', 'raw_3s_spectral', ta.SPARSITY_WEIGHT, '4x8'),

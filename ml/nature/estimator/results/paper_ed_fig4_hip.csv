@@ -1,0 +1,33 @@
+# Molinaro, Scherpereel et al., Nature 2024, Extended Data Fig. 4a/c/e: hip R2, RMSE (Nm/kg) and normalized MAE (% of the moment's peak-to-peak range) of 'Our Approach' (blue bars),
+# online, inter-subject mean of 10 subjects (Run: 9). Digitized 2026-11-19 from the PDF at 2.5x (bar tops against the axis ticks; about +-0.01).
+# Exact values are in the paper's Supplementary Data 1. dataset_task maps paper names to Nature recording folders (moment_data.PAPER_TASKS notes;
+# '+' = one paper bar covers both folders). Tasks with two bars (incline_walk, stairs, jump) are averaged by the reader.
+paper_task,dataset_task,hip_r2,hip_rmse,hip_nmae_pct
+Level Ground Walk,normal_walk,0.884,0.123,4.46
+25lb Loaded Walk,weighted_walk,0.777,0.172,10.26
+Backward Walk,walk_backward,0.756,0.114,7.28
+Toe & Heel Walk,dynamic_walk,0.661,0.134,10.05
+Inclined Walk,incline_walk,0.923,0.142,5.49
+Declined Walk,incline_walk,0.89,0.112,5.18
+Stair Ascent,stairs,0.754,0.163,8.21
+Stair Descent,stairs,0.553,0.198,9.38
+Run,tire_run,0.951,0.189,4.92
+Standing Poses,poses,0.725,0.125,6.26
+Sit & Stand,sit_to_stand,0.802,0.145,6.1
+Squat,squats,0.869,0.205,7.44
+Lunge,lunges,0.89,0.3,7.18
+Tug of War,tug_of_war,0.687,0.195,11.59
+Lift Weight,lift_weight,0.908,0.191,4.51
+Step Up,step_ups,0.818,0.242,6.92
+Medicine Ball Toss,ball_toss,0.782,0.314,10.82
+Jump In Place,jump,0.789,0.192,4.72
+Jump Across,jump,0.836,0.182,5.08
+Start & Stop,start_stop,0.849,0.109,5.33
+Curb,curb_up+curb_down,0.838,0.168,5.54
+Step Over,obstacle_walk,0.797,0.138,5.79
+Turn,turn_and_step,0.843,0.135,5.85
+Meander,meander,0.694,0.117,7.49
+Twister,twister,0.741,0.114,4.82
+Push & Pull Recovery,push,0.795,0.127,5.59
+Calisthenics,side_shuffle,0.792,0.198,5.23
+Cut,cutting,0.849,0.272,5.33
