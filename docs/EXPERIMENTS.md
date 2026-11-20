@@ -90,8 +90,13 @@ controller, and can we still operate" (E14).
 | [E40](experiments/E40_nature_moment_estimator_reproduction.md) | Oct 24 | The paper's joint moment estimator, retrained as published (Model A) | Test (Phase 3) hip R² 0.745 ± 0.006, knee 0.771; beats the deployed estimator at the hip (0.596). Unseen tasks no worse than trained. BT07 hip bias |
 | [E41](experiments/E41_nature_moment_estimator_deployment_sensors.md) | Oct 24 | The estimator on hip encoder + thigh IMU (B0), trained across IMU fits (B1) | B0 matches A on trained tasks, loses 0.16 R² on unseen ones (stair ascent 0.08). Moving the IMU costs B0 0.075, B1 0.013. **B1 is the deployment candidate** (Phase 3 hip R² 0.70) |
 | [E42](experiments/E42_nature_classifier_without_lof.md) | Oct 29 | Regime classifier without LOF | Test F1 0.877 (0.875 with LOF), 0% dangerous at JME 1.0, 2.4% safe off. **LOF dropped**: no on-device neighbour search |
+| [E43](experiments/E43_nature_leave_task_out_full_pipeline.md) | Nov 19 | Leave-task-out of the whole pipeline (31 folds) | Unseen dangerous ≤0.5% at JME 1.0 but only 35% off (83% seen). Unseen tasks land next to their natural neighbours (overlap 0.93) |
+| [E44](experiments/E44_nature_regime_labels_from_paper_jme_performance.md) | Nov 19 | **WIP.** Regime labels against the JME paper's per-task results (ED Fig. 4, digitized) | E18's quoted R² do not match the paper (sit-to-stand 0.57 vs 0.80). *u* does not follow the paper's R²/nMAE. By paper nMAE only tug of war and ball toss are dangerous. Metric and ID definition pending |
 
 ## Where things stand (as of 2026-10-29)
+
+- **Open (2026-11-19):** the regime labels are being re-derived from the JME paper's reported per-task performance
+  (E44, work in progress); E43's leave-task-out sweep used the old labels.
 
 - **Unfamiliar-movement alarm:** LSTM-VAE (β 1, fixed variance) on 3 s raw windows, LOF or Mahalanobis on its latent
   (E31).
