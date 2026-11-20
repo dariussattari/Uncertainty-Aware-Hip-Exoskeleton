@@ -41,11 +41,13 @@ import torch
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'deployment'))
 import moment_model as mm  # noqa: E402
+from models.moment_tcn import get_receptive_field  # noqa: E402  (ml/common, put on the path by moment_model)
 import nature_frame as nf  # noqa: E402
 
 RUNS = REPO / 'ml' / 'nature' / 'estimator' / 'runs' / 'd08'
 SEEDS = (0, 1, 2)
 TICK = 2                                                  # 200 Hz samples per 100 Hz control tick
+WINDOW = get_receptive_field()                            # our JMEs' window: 249 samples (1.245 s)
 LAB_REPO = REPO.parent / 'HipExoGPUCode'
 LAB_WEIGHTS = REPO / 'deployment' / 'artifacts' / 'lab_model' / 'current_best_TCN.pt'
 LAB_SEQ = 186                                             # interleaved rows: 93 samples of each leg

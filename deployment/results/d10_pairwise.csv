@@ -1,0 +1,19 @@
+part,a,b,rms
+walk 1,ft_nature_bilateral_aug,scirob_bilateral,0.0877
+walk 1,ft_nature_bilateral_aug,scirob_hip_thigh,0.0973
+walk 1,ft_nature_bilateral_aug,nature_bilateral_aug,0.0560
+walk 1,scirob_bilateral,scirob_hip_thigh,0.0925
+walk 1,scirob_bilateral,nature_bilateral_aug,0.0849
+walk 1,scirob_hip_thigh,nature_bilateral_aug,0.1359
+walk 2,ft_nature_bilateral_aug,scirob_bilateral,0.0644
+walk 2,ft_nature_bilateral_aug,scirob_hip_thigh,0.1105
+walk 2,ft_nature_bilateral_aug,nature_bilateral_aug,0.0740
+walk 2,scirob_bilateral,scirob_hip_thigh,0.1309
+walk 2,scirob_bilateral,nature_bilateral_aug,0.1060
+walk 2,scirob_hip_thigh,nature_bilateral_aug,0.1762
+walk 3,ft_nature_bilateral_aug,scirob_bilateral,0.1554
+walk 3,ft_nature_bilateral_aug,scirob_hip_thigh,0.0750
+walk 3,ft_nature_bilateral_aug,nature_bilateral_aug,0.0804
+walk 3,scirob_bilateral,scirob_hip_thigh,0.1649
+walk 3,scirob_bilateral,nature_bilateral_aug,0.1219
+walk 3,scirob_hip_thigh,nature_bilateral_aug,0.1148

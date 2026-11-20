@@ -527,6 +527,7 @@ data_processing/
   python/               lab-exo recordings (.bin SD log or Jae's .csv) through the candidate JMEs and the awareness layer
     plot_model_output.py  entry point: --path, --models jme|awareness|jme+awareness, --middle/--span, --strides; figures
     exo_log.py          read + check a .bin/.csv (firmware names and units), gap-free grid, still/walking bouts (--check)
+    analysis_span.py    the analysed span (nearest gap-free one of the asked length); --interactive: draw still, walk, span
     nature_frame.py     per-session calibration into the Nature frame (angle zero, thigh and pelvis IMU rotations), 200 Hz
     estimators.py       the candidate JMEs: what goes into each, run as deployed (one window per 100 Hz tick); Lab Model
     awareness_replay.py the deployed awareness layer on a recording (3 s windows every 50 ms, u, regime)

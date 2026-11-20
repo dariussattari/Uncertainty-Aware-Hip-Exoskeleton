@@ -76,15 +76,18 @@ def predict_awareness(inputs: nf.NatureInputs, span: npt.NDArray[np.bool_]) -> d
             tcn_mu, _ = encoder(w, torch.from_numpy(np.nan_to_num(features[batch])))        # (B, 32)
             latents.append((mu.numpy(), logvar.numpy(), tcn_mu.numpy()))
         mu, logvar, tcn_mu = (np.concatenate(z) for z in zip(*latents))                    # (T, 32) each
-        novelty = aw.score_novelty(bundle.novelty, mu[ok], logvar[ok])                       # (T_ok, 2)
-        proba = aw.get_proba(bundle.trees, aw.get_features(tcn_mu[ok], novelty, features[ok]))   # (T_ok, 3)
-        smoother = aw.CausalMedian()
-        smoothed = np.stack([smoother.push(int(e), p) for e, p in zip(ends[ok], proba)])     # (T_ok, 3)
-        u[i, ok] = aw.get_uncertainty(smoothed)
-        regime[i, ok] = np.searchsorted(np.asarray(bundle.cutoffs), u[i, ok], side = 'right')
+        if ok.any():
+            novelty = aw.score_novelty(bundle.novelty, mu[ok], logvar[ok])                   # (T_ok, 2)
+            proba = aw.get_proba(bundle.trees, aw.get_features(tcn_mu[ok], novelty, features[ok]))   # (T_ok, 3)
+            smoother = aw.CausalMedian()
+            smoothed = np.stack([smoother.push(int(e), p) for e, p in zip(ends[ok], proba)]) # (T_ok, 3)
+            u[i, ok] = aw.get_uncertainty(smoothed)
+            regime[i, ok] = np.searchsorted(np.asarray(bundle.cutoffs), u[i, ok], side = 'right')
+            print(f'  awareness seed {seed}: ' + ', '.join(f'{r} {np.mean(regime[i, ok] == k):.0%}'
+                                                          for k, r in enumerate(aw.REGIMES)))
         cutoffs.append(bundle.cutoffs)
-        print(f'  awareness seed {seed}: ' + ', '.join(f'{r} {np.mean(regime[i, ok] == k):.0%}'
-                                                      for k, r in enumerate(aw.REGIMES)))
     if not ok.all():
-        print(f'  {np.sum(~ok)} of {len(ends)} windows have no rhythm features (flat or missing signal): no u there')
+        undefined = [name for name, bad in zip(aw.RHYTHM, np.isnan(features).all(axis = 0)) if bad]
+        print(f'  {np.sum(~ok)} of {len(ends)} windows have no rhythm features (flat or missing signal'
+              + (f'; never defined: {", ".join(undefined)}' if undefined else '') + '): no u there')
     return {'u': u, 'regime': regime, 'cutoffs': np.array(cutoffs), 'ends': ends}

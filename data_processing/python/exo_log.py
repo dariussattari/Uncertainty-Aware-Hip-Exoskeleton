@@ -139,6 +139,13 @@ def has_pelvis(records: npt.NDArray[np.void]) -> bool:
 
 # ----------------------------------------------------------------------------- checks and export
 
+def get_dead_legs(records: npt.NDArray[np.void], min_range_deg: float = 0.5) -> list[str]:
+    """Legs whose motor position never moves over the recording (no CAN from that motor, e.g. HIP014 and Jae's HIP009
+    right). Every model that reads that hip angle (the bilateral JMEs, the Lab Model, the awareness layer) and that
+    leg's own estimate are then meaningless; only the other leg's single-leg models are not."""
+    return [side for s, side in (('l', 'left'), ('r', 'right')) if np.ptp(records[f'{s}_motor_pos']) < min_range_deg]
+
+
 def summarize_log(records: npt.NDArray[np.void], n_dropped: int) -> dict[str, float]:
     """Checks that matter before replay: sync, timing gaps, non-finite values, frozen sensors."""
     t_ms = records['time_ms'].astype(np.float64)
@@ -209,17 +216,15 @@ def get_bouts(t_s: npt.NDArray, angle_deg: npt.NDArray) -> list[tuple[str, float
     return bouts
 
 
-def get_calibration_windows(bouts: list[tuple[str, float, float]]) -> dict[str, list[float]]:
+def get_calibration_windows(bouts: list[tuple[str, float, float]]) -> dict[str, tuple[float, float] | None]:
     """The calibration windows (s): the first still bout, 1 s in and at most 4 s long (standing at the start of a
-    recording: angle zero and gravity "up"), and the first ``CALIB_WALK_S`` of the first walk (the rotation about
-    gravity, which standing cannot fix)."""
-    walks = [b for b in bouts if b[0] == 'walk']
-    stands = [b for b in bouts if b[0] == 'stand']
-    if not walks or not stands:
-        raise ValueError(f'found {len(walks)} walking and {len(stands)} still bouts: pass --stand and --walk')
-    (_, wa, wb), (_, sa, sb) = walks[0], stands[0]
-    return {'stand': [round(sa + 1.0, 1), round(min(sb - 0.5, sa + 5.0), 1)],
-            'walk': [round(wa, 1), round(min(wa + CALIB_WALK_S, wb), 1)]}
+    recording: the IMUs' gravity "up"), and the first ``CALIB_WALK_S`` of the first walk (the rotation about
+    gravity, which standing cannot fix). None where no such bout was found (e.g. a recording shorter than a 20 s walk)."""
+    stands = [(a, b) for label, a, b in bouts if label == 'stand']
+    walks = [(a, b) for label, a, b in bouts if label == 'walk']
+    stand = (round(stands[0][0] + 1.0, 1), round(min(stands[0][1] - 0.5, stands[0][0] + 5.0), 1)) if stands else None
+    walk = (round(walks[0][0], 1), round(min(walks[0][0] + CALIB_WALK_S, walks[0][1]), 1)) if walks else None
+    return {'stand': stand, 'walk': walk}
 
 
 # ----------------------------------------------------------------------------- self-test and CLI

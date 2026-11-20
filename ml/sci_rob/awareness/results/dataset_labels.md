@@ -15,7 +15,7 @@ measured on 12 sampled trials per mode plus every standing and transition trial
 Trial names encode the condition: `RD_Cn12p5_S0p88_UC_1` = ramp descent, −12.5°, 0.88 m/s;
 `SA_C15p2_S0p0_UC_1_7` = stair ascent with a 15.2 cm riser, one short walk (about 5 s). Ramps
 span 5–15°, level ground 0.6–1.9 m/s, stairs four riser heights; all trials are the
-unassisted controller condition (`UC`).
+unified joint moment controller (`UC`): the exo was powered, assisting about 20% of the estimated hip moment.
 
 ## Coverage (share of samples with a valid value; per mode, sampled trials)
 

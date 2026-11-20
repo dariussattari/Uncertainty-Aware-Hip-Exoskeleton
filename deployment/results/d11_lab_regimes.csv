@@ -1,0 +1,61 @@
+recording,angle,source,seed,ID-safe,OOD-safe,OOD-dangerous,refused,n_windows,git_sha
+HIP001,as recorded,data/offline_from_jae/HIP001.csv,0,0.13725490196078433,0.8627450980392157,0.0,0.0,357,b7f0736-dirty
+HIP001,as recorded,data/offline_from_jae/HIP001.csv,1,0.9635854341736695,0.036414565826330535,0.0,0.0,357,b7f0736-dirty
+HIP001,as recorded,data/offline_from_jae/HIP001.csv,2,0.47058823529411764,0.5294117647058824,0.0,0.0,357,b7f0736-dirty
+HIP001,zeroed,data/offline_from_jae/HIP001.csv,0,0.742296918767507,0.25770308123249297,0.0,0.0,357,b7f0736-dirty
+HIP001,zeroed,data/offline_from_jae/HIP001.csv,1,0.5546218487394958,0.44537815126050423,0.0,0.0,357,b7f0736-dirty
+HIP001,zeroed,data/offline_from_jae/HIP001.csv,2,0.9551820728291317,0.04481792717086835,0.0,0.0,357,b7f0736-dirty
+HIP002,as recorded,data/offline_from_jae/HIP002.csv,0,0.8746081504702194,0.12539184952978055,0.0,0.0,319,b7f0736-dirty
+HIP002,as recorded,data/offline_from_jae/HIP002.csv,1,1.0,0.0,0.0,0.0,319,b7f0736-dirty
+HIP002,as recorded,data/offline_from_jae/HIP002.csv,2,1.0,0.0,0.0,0.0,319,b7f0736-dirty
+HIP002,zeroed,data/offline_from_jae/HIP002.csv,0,0.8746081504702194,0.12539184952978055,0.0,0.0,319,b7f0736-dirty
+HIP002,zeroed,data/offline_from_jae/HIP002.csv,1,1.0,0.0,0.0,0.0,319,b7f0736-dirty
+HIP002,zeroed,data/offline_from_jae/HIP002.csv,2,1.0,0.0,0.0,0.0,319,b7f0736-dirty
+HIP006,as recorded,data/offline_from_jae/HIP006.csv,0,1.0,0.0,0.0,0.0,402,b7f0736-dirty
+HIP006,as recorded,data/offline_from_jae/HIP006.csv,1,1.0,0.0,0.0,0.0,402,b7f0736-dirty
+HIP006,as recorded,data/offline_from_jae/HIP006.csv,2,1.0,0.0,0.0,0.0,402,b7f0736-dirty
+HIP006,zeroed,data/offline_from_jae/HIP006.csv,0,1.0,0.0,0.0,0.0,402,b7f0736-dirty
+HIP006,zeroed,data/offline_from_jae/HIP006.csv,1,1.0,0.0,0.0,0.0,402,b7f0736-dirty
+HIP006,zeroed,data/offline_from_jae/HIP006.csv,2,1.0,0.0,0.0,0.0,402,b7f0736-dirty
+HIP007,as recorded,data/offline_from_jae/HIP007.csv,0,0.8936170212765957,0.10638297872340426,0.0,0.0,423,b7f0736-dirty
+HIP007,as recorded,data/offline_from_jae/HIP007.csv,1,0.7139479905437353,0.2860520094562648,0.0,0.0,423,b7f0736-dirty
+HIP007,as recorded,data/offline_from_jae/HIP007.csv,2,0.8439716312056738,0.15602836879432624,0.0,0.0,423,b7f0736-dirty
+HIP007,zeroed,data/offline_from_jae/HIP007.csv,0,0.8321513002364066,0.16784869976359337,0.0,0.0,423,b7f0736-dirty
+HIP007,zeroed,data/offline_from_jae/HIP007.csv,1,0.6808510638297872,0.3191489361702128,0.0,0.0,423,b7f0736-dirty
+HIP007,zeroed,data/offline_from_jae/HIP007.csv,2,0.8014184397163121,0.19858156028368795,0.0,0.0,423,b7f0736-dirty
+HIP008,as recorded,data/offline_from_jae/HIP008.csv,0,,,,1.0,158,b7f0736-dirty
+HIP008,as recorded,data/offline_from_jae/HIP008.csv,1,,,,1.0,158,b7f0736-dirty
+HIP008,as recorded,data/offline_from_jae/HIP008.csv,2,,,,1.0,158,b7f0736-dirty
+HIP008,zeroed,data/offline_from_jae/HIP008.csv,0,,,,1.0,158,b7f0736-dirty
+HIP008,zeroed,data/offline_from_jae/HIP008.csv,1,,,,1.0,158,b7f0736-dirty
+HIP008,zeroed,data/offline_from_jae/HIP008.csv,2,,,,1.0,158,b7f0736-dirty
+HIP009,as recorded,data/offline_from_jae/HIP009.csv,0,,,,1.0,187,b7f0736-dirty
+HIP009,as recorded,data/offline_from_jae/HIP009.csv,1,,,,1.0,187,b7f0736-dirty
+HIP009,as recorded,data/offline_from_jae/HIP009.csv,2,,,,1.0,187,b7f0736-dirty
+HIP009,zeroed,data/offline_from_jae/HIP009.csv,0,,,,1.0,187,b7f0736-dirty
+HIP009,zeroed,data/offline_from_jae/HIP009.csv,1,,,,1.0,187,b7f0736-dirty
+HIP009,zeroed,data/offline_from_jae/HIP009.csv,2,,,,1.0,187,b7f0736-dirty
+HIP010,as recorded,data/offline_from_jae/HIP010.csv,0,0.47560975609756095,0.524390243902439,0.0,0.0,410,b7f0736-dirty
+HIP010,as recorded,data/offline_from_jae/HIP010.csv,1,0.2804878048780488,0.7195121951219512,0.0,0.0,410,b7f0736-dirty
+HIP010,as recorded,data/offline_from_jae/HIP010.csv,2,0.34146341463414637,0.6585365853658537,0.0,0.0,410,b7f0736-dirty
+HIP010,zeroed,data/offline_from_jae/HIP010.csv,0,0.4634146341463415,0.5365853658536586,0.0,0.0,410,b7f0736-dirty
+HIP010,zeroed,data/offline_from_jae/HIP010.csv,1,0.25609756097560976,0.7439024390243902,0.0,0.0,410,b7f0736-dirty
+HIP010,zeroed,data/offline_from_jae/HIP010.csv,2,0.3,0.7,0.0,0.0,410,b7f0736-dirty
+HIP011,as recorded,data/offline_from_jae/HIP011.csv,0,0.952914798206278,0.04708520179372197,0.0,0.0,446,b7f0736-dirty
+HIP011,as recorded,data/offline_from_jae/HIP011.csv,1,0.9439461883408071,0.05605381165919283,0.0,0.0,446,b7f0736-dirty
+HIP011,as recorded,data/offline_from_jae/HIP011.csv,2,0.968609865470852,0.03139013452914798,0.0,0.0,446,b7f0736-dirty
+HIP011,zeroed,data/offline_from_jae/HIP011.csv,0,0.9551569506726457,0.04484304932735426,0.0,0.0,446,b7f0736-dirty
+HIP011,zeroed,data/offline_from_jae/HIP011.csv,1,0.9551569506726457,0.04484304932735426,0.0,0.0,446,b7f0736-dirty
+HIP011,zeroed,data/offline_from_jae/HIP011.csv,2,0.9730941704035875,0.026905829596412557,0.0,0.0,446,b7f0736-dirty
+HIP012,as recorded,/Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/data/exo_walk/2026-11-05_treadmill/raw/HIP012.bin,0,0.9933938893476466,0.006606110652353427,0.0,0.0,1211,b7f0736-dirty
+HIP012,as recorded,/Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/data/exo_walk/2026-11-05_treadmill/raw/HIP012.bin,1,1.0,0.0,0.0,0.0,1211,b7f0736-dirty
+HIP012,as recorded,/Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/data/exo_walk/2026-11-05_treadmill/raw/HIP012.bin,2,0.9900908340214699,0.00990916597853014,0.0,0.0,1211,b7f0736-dirty
+HIP014,as recorded,/Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/data/exo_walk/2026-11-05_pelvis/raw/HIP014.bin,0,,,,1.0,1211,b7f0736-dirty
+HIP014,as recorded,/Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/data/exo_walk/2026-11-05_pelvis/raw/HIP014.bin,1,,,,1.0,1211,b7f0736-dirty
+HIP014,as recorded,/Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/data/exo_walk/2026-11-05_pelvis/raw/HIP014.bin,2,,,,1.0,1211,b7f0736-dirty
+Squat_Test,as recorded,data/exo_walk/2026-11-05/raw/HIP011_recovered.bin,0,0.0,1.0,0.0,0.023529411764705882,510,b7f0736-dirty
+Squat_Test,as recorded,data/exo_walk/2026-11-05/raw/HIP011_recovered.bin,1,0.0,0.8634538152610441,0.13654618473895583,0.023529411764705882,510,b7f0736-dirty
+Squat_Test,as recorded,data/exo_walk/2026-11-05/raw/HIP011_recovered.bin,2,0.024096385542168676,0.7228915662650602,0.25301204819277107,0.023529411764705882,510,b7f0736-dirty
+Squat_Test,zeroed,data/exo_walk/2026-11-05/raw/HIP011_recovered.bin,0,0.0,0.9249492900608519,0.07505070993914807,0.019880715705765408,503,b7f0736-dirty
+Squat_Test,zeroed,data/exo_walk/2026-11-05/raw/HIP011_recovered.bin,1,0.0,0.6977687626774848,0.3022312373225152,0.019880715705765408,503,b7f0736-dirty
+Squat_Test,zeroed,data/exo_walk/2026-11-05/raw/HIP011_recovered.bin,2,0.016227180527383367,0.6227180527383367,0.36105476673427994,0.019880715705765408,503,b7f0736-dirty

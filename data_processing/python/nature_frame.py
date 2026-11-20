@@ -4,8 +4,9 @@ candidate that does NOT go through here: it reads the raw sensor frames (``estim
 
 Per wearer and session (the calibration agreed for deployment, E41 / D08):
 1. **Hip angle**: deg, made flexion-negative as the contract (the 51-float firmware logs it flexion-positive:
-   ``get_angle_sign``, checked on the walk by ``check_angle_sign``), zeroed on the mean over the still bout at the
-   start of the recording (standing reads ~0 deg in Sci-Rob).
+   ``get_angle_sign``, checked on the walk by ``check_angle_sign``). Otherwise as recorded by default: the still bout
+   does not shift it (its mean is logged as ``standing_angle_deg``). With ``zero_angle`` (``--zero-angle``) that mean
+   is subtracted per leg, as D09/D10 did (Sci-Rob reads ~0 deg standing).
 2. **Gravity "up"** per thigh IMU: the mean accelerometer reading over the same still bout.
 3. **Rotation about gravity** per thigh: standing cannot fix it, so it comes from walking: the gyro axis that tracks
    the hip encoder velocity is the mediolateral axis (``signals.solve_imu_frame``), made orthogonal to "up".
@@ -50,7 +51,7 @@ class NatureInputs:
     x: npt.NDArray[np.float32]                    # (N, 2, 16) per leg (left, right): CHANNELS, unmirrored
     pelvis: npt.NDArray[np.float32] | None        # (N, 6) PELVIS, or None without a pelvis IMU
     filled: npt.NDArray[np.bool_]                 # (N,) interpolated over a recording gap
-    calibration: dict                             # windows, zero, rotations, checks
+    calibration: dict                             # windows, standing angle (logged only), rotations, checks
 
 
 def upsample(t_s: npt.NDArray, x: npt.NDArray) -> tuple[npt.NDArray, npt.NDArray]:
@@ -70,7 +71,7 @@ def get_angle_sign(records: npt.NDArray[np.void]) -> float:
 
 
 def check_angle_sign(walk_deg: npt.NDArray, label: str) -> None:
-    """Fail if the walking hip angle (n, 2), zeroed on standing, looks flexion-positive: walking flexes the hip
+    """Fail if the walking hip angle (n, 2), relative to standing, looks flexion-positive: walking flexes the hip
     further from standing (~30 deg) than it extends (~10 deg), so in the contract's sign the minimum is the larger
     excursion. The IMU heading is signed from
     the encoder, so a wrong angle sign also turns the thigh IMU ~180 deg about vertical without tripping
@@ -97,15 +98,16 @@ def get_pelvis_rotation(pacc: npt.NDArray, pgyr: npt.NDArray, legs: npt.NDArray,
 
 
 def calibrate(records: npt.NDArray[np.void], stand_s: list[float], walk_s: list[float], label: str,
-              n_dropped: int = 0) -> NatureInputs:
-    """One recording -> NatureInputs (see module docstring). ``stand_s`` / ``walk_s``: (start, end) s."""
+              n_dropped: int = 0, zero_angle: bool = False) -> NatureInputs:
+    """One recording -> NatureInputs (see module docstring). ``stand_s`` / ``walk_s``: (start, end) s; ``zero_angle``
+    subtracts each leg's standing hip angle."""
     t_s, f, filled = exo_log.get_uniform(records)
     stand = (t_s >= stand_s[0]) & (t_s < stand_s[1])
     sign = get_angle_sign(records)
     motor = sign * np.column_stack([f[f'{s}_motor_pos'] for s in exo_log.SIDES])                # (n, 2) flexion-negative
-    zero_deg = motor[stand].mean(axis = 0)                                                       # (2,) step 1
-    check_angle_sign(motor[(t_s >= walk_s[0]) & (t_s < walk_s[1])] - zero_deg, label)
-    angle = np.deg2rad(motor - zero_deg)
+    standing_deg = motor[stand].mean(axis = 0)                          # (2,) the sign check, the log, and --zero-angle
+    check_angle_sign(motor[(t_s >= walk_s[0]) & (t_s < walk_s[1])] - standing_deg, label)
+    angle = np.deg2rad(motor - standing_deg if zero_angle else motor)                            # step 1
     acc = np.stack([np.column_stack([f[f'{s}_imu_acc_{a}'] for a in 'xyz']) for s in exo_log.SIDES], axis = 1)   # (n, 2, 3)
     gyr = np.stack([np.column_stack([f[f'{s}_imu_gyro_{a}'] for a in 'xyz']) for s in exo_log.SIDES], axis = 1)  # rad/s
     t2, angle = upsample(t_s, angle)                                                             # (N, 2)  step 5
@@ -128,7 +130,7 @@ def calibrate(records: npt.NDArray[np.void], stand_s: list[float], walk_s: list[
                   np.concatenate([legs[1], legs[0]], axis = 1)], axis = 1)                      # (N, 2, 16)
     if not np.isfinite(x).all():
         raise FloatingPointError(f'{label}: non-finite converted inputs')
-    calibration = {'stand_s': list(stand_s), 'walk_s': list(walk_s), 'zero_deg': zero_deg.tolist(),
+    calibration = {'stand_s': list(stand_s), 'walk_s': list(walk_s), 'standing_angle_deg': standing_deg.tolist(), 'angle_zeroed': zero_angle,
                    'thigh_rotations': {s: r.tolist() for s, r in rotations.items()},
                    'walk_gravity_to_nature_up_deg': walk_tilt, 'warnings': warnings,
                    'dropped_unframed_records': n_dropped, 'filled_fraction_100hz': float(filled.mean())}
@@ -141,8 +143,8 @@ def calibrate(records: npt.NDArray[np.void], stand_s: list[float], walk_s: list[
             warnings.append(f'{label} pelvis: mediolateral axis poorly determined (corr {corr:.2f} < {jd.MIN_PELVIS_CORR})')
         pelvis = np.column_stack([pacc @ rotation.T, pgyr @ rotation.T]).astype(np.float32)   # (N, 6)
         calibration.update(pelvis_rotation = rotation.tolist(), pelvis_ml_corr = corr)
-    print(f'{label}: {len(x):,} samples at {RATE_HZ} Hz, {t2[0]:.2f}-{t2[-1]:.2f} s; angle zero {np.round(zero_deg, 2)} deg '
-          f'on {stand_s} s; heading on {walk_s} s; walking gravity vs Nature up '
+    print(f'{label}: {len(x):,} samples at {RATE_HZ} Hz, {t2[0]:.2f}-{t2[-1]:.2f} s; hip angle as recorded (standing '
+          f'{np.round(standing_deg, 2)} deg, {"subtracted" if zero_angle else "not subtracted"}); up on {stand_s} s; heading on {walk_s} s; walking gravity vs Nature up '
           f'{ {k: round(v, 1) for k, v in walk_tilt.items()} } deg; pelvis {"calibrated" if pelvis is not None else "not logged"}; '
           f'{filled.mean():.1%} of 100 Hz samples filled; {warnings or "no warnings"}')
     return NatureInputs(t2, x.astype(np.float32), pelvis, filled2, json.loads(json.dumps(calibration)))
