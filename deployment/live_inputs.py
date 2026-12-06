@@ -1,0 +1,298 @@
+"""The lab exo's live CAN stream -> the Nature-frame inputs of our JMEs and the awareness layer (deployment plan step 12).
+
+On the device this replaces the offline ``data_processing/python/nature_frame.py`` (D09-D11), which needs the dataset
+modules and pyarrow; only ``ml/common`` is imported here. The recipe is the same, and ``check_live_inputs.py`` (laptop)
+fails unless a recorded walk streamed through here matches ``nature_frame.calibrate`` on the same recording:
+
+1. Hip angle: deg, flexion-negative (the models' contract). The current firmware sends the motor position flexion-
+   positive (``nature_frame.get_angle_sign`` for the 51-float layout), so it is negated; ``check_angle_sign`` refuses
+   the calibration walk if that is wrong. Not zeroed at standing (``nature_frame``'s default).
+2-3. Per thigh IMU, "up" from a still bout and the mediolateral axis from a walking bout (``signals.solve_imu_frame``),
+   rotated into the average Nature thigh frame (``artifacts/nature_thigh_frames.npz``, computed on the laptop by
+   ``scirob_replay.get_nature_frames``, which needs the Nature training data).
+5. 100 Hz -> 200 Hz by linear interpolation: each new sample emits the midpoint to the previous one, then itself.
+
+Per leg (``LEG8``): hip angle deg, its causal derivative deg/s (``features.get_causal_velocity``'s 10 Hz Butterworth,
+run as a streaming filter), thigh accel m/s^2 and gyro deg/s in the Nature frame. Firmware units in: motor position
+deg, thigh accel m/s^2, gyro rad/s (exo_log.py, checked on D09).
+"""
+from dataclasses import asdict, dataclass
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import numpy.typing as npt
+from scipy.signal import butter, lfilter
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'ml' / 'common'))
+import features as ft  # noqa: E402
+import signals as sg  # noqa: E402
+
+RATE_HZ = 200
+SIDES = ('l', 'r')                                       # left, right: the order of every (.., 2) leg axis
+ANGLE_SIGN = -1.0                                        # firmware flexion-positive -> contract flexion-negative
+VELOCITY_CUTOFF_HZ = 10.0                                # features.get_causal_velocity's default
+LEG8 = ['hip_angle_<leg>', 'hip_angle_<leg> (causal derivative)', *[f'thigh_imu_<leg>_{k}_{a}' for k in ('accel', 'gyro')
+                                                                    for a in 'xyz']]
+PELVIS6 = [f'pelvis_imu_{k}_{a}' for k in ('accel', 'gyro') for a in 'xyz']   # jme_data.PELVIS, Nature pelvis frame
+CHANNELS = LEG8 + [c.replace('<leg>', '<other>') for c in LEG8] + PELVIS6  # own leg, the other, the pelvis (22)
+STAND_S, WALK_S = 4.0, 30.0                              # exo_log.get_calibration_windows: <= 4 s still, 30 s walking
+AWARENESS_WINDOW = 600                                   # encoder_model.WINDOW: 3 s at 200 Hz
+LEG_TO_SIGNALS = [3, 4, 2, 6, 7, 5, 0, 1]                # LEG8 -> ae_data order (awareness_replay.LEG_TO_SIGNALS)
+
+
+@dataclass(frozen = True)
+class Calibration:
+    """One wearer's donning calibration: per leg (left, right) the IMU -> Nature-frame rotation."""
+    rotations: list                                      # (2, 3, 3) as nested lists (JSON)
+    standing_deg: list                                   # (2,) contract sign, logged only
+    warnings: list
+    created: str                                         # ISO time on the laptop that asked for it (Jetson clock unset)
+    pelvis_rotation: list | None = None                  # (3, 3) pelvis IMU -> Nature pelvis frame; None: no pelvis IMU
+
+
+def build_nature_pelvis_frame(path: Path) -> npt.NDArray[np.float64]:
+    """The average Nature pelvis frame (3, 3), rows (up, mediolateral, anterior) (``jme_data.get_nature_pelvis_frame``)."""
+    frame = np.load(path)['pelvis'].astype(np.float64)
+    if frame.shape != (3, 3) or not np.allclose(frame @ frame.T, np.eye(3), atol = 1e-9):
+        raise ValueError(f'{path}: expected an orthonormal 3 x 3 pelvis frame, got shape {frame.shape}')
+    return frame
+
+
+def build_nature_frames(path: Path) -> npt.NDArray[np.float64]:
+    """The average Nature thigh frames, (2, 3, 3) left, right; rows (up, mediolateral, anterior)."""
+    data = np.load(path)
+    frames = np.stack([data[s] for s in SIDES]).astype(np.float64)
+    if frames.shape != (2, 3, 3) or not np.allclose(frames @ frames.transpose(0, 2, 1), np.eye(3), atol = 1e-9):
+        raise ValueError(f'{path}: expected two orthonormal 3 x 3 frames, got shape {frames.shape}')
+    return frames
+
+
+def upsample(x: npt.NDArray) -> npt.NDArray:
+    """100 Hz -> 200 Hz along axis 0 by linear interpolation: (n, ...) -> (2n - 1, ...), as ``nature_frame.upsample``."""
+    out = np.empty((2 * len(x) - 1,) + x.shape[1:], dtype = np.float64)
+    out[0::2] = x
+    out[1::2] = 0.5 * (x[:-1] + x[1:])
+    return out
+
+
+def convert_leg(angle_deg: npt.NDArray, acc: npt.NDArray, gyr: npt.NDArray, rotation: npt.NDArray) -> npt.NDArray[np.float64]:
+    """One leg, whole arrays: (n,) deg contract sign, (n, 3) m/s^2, (n, 3) rad/s -> (n, 8) LEG8 (scirob_replay.convert_leg)."""
+    return np.column_stack([angle_deg, ft.get_causal_velocity(angle_deg), acc @ rotation.T, np.rad2deg(gyr) @ rotation.T])
+
+
+def check_angle_sign(walk_deg: npt.NDArray) -> None:
+    """Fail if the walking hip angle (n, 2) relative to standing swings further positive than negative: walking flexes
+    the hip further than it extends, so in the contract's flexion-negative sign the minimum is the larger excursion
+    (``nature_frame.check_angle_sign``). Legs that do not move are skipped."""
+    for leg, s in enumerate(SIDES):
+        lo, hi = np.percentile(walk_deg[:, leg], [1, 99])
+        if hi - lo > 10 and -lo < hi:
+            raise ValueError(f'{s}: the walking hip angle swings further positive ({hi:+.0f} deg) than negative '
+                             f'({lo:+.0f} deg). The models expect flexion-negative: check ANGLE_SIGN for this firmware')
+
+
+def check_converted(x: npt.NDArray, side: str) -> list[str]:
+    """A converted walking bout (n, 8) must look like Nature's (``scirob_replay.check_converted``, nominal): the sagittal
+    gyro moves against the encoder velocity and gravity is mostly on +y. Raises if not; warns on gravity magnitude."""
+    g = x[:, 2:5].mean(axis = 0)                                                 # mean accel, Nature (x, y, z)
+    r = sg.get_corr(x[:, 7], x[:, 1])
+    problems = ([f'sagittal gyro vs encoder velocity r = {r:.2f}'] if r > -0.5 else []) + \
+               ([f'gravity only {g[1]:.2f} m/s^2 on +y'] if g[1] < 0.6 * np.linalg.norm(g) else [])
+    if problems:
+        raise ValueError(f'{side}: converted signals do not match the Nature conventions: ' + '; '.join(problems))
+    norm = float(np.linalg.norm(g))
+    return [f'{side}: mean gravity {norm:.2f} m/s^2 (accelerometer scale?)'] if abs(norm - 9.81) > 0.05 * 9.81 else []
+
+
+def build_calibration(angle_deg: npt.NDArray, acc: npt.NDArray, gyr: npt.NDArray, stand: npt.NDArray[np.bool_],
+                      walk: npt.NDArray[np.bool_], nature_frames: npt.NDArray, created: str,
+                      strict: bool = True) -> Calibration:
+    """100 Hz samples of one stand-then-walk bout -> Calibration (``nature_frame.calibrate`` steps 1-3, 5).
+    angle_deg (n, 2) firmware sign, acc (n, 2, 3) m/s^2, gyr (n, 2, 3) rad/s; stand / walk (n,) masks. With
+    ``strict`` False the angle-sign and Nature-convention checks become warnings (bench use, legs moved by hand)."""
+    n = len(angle_deg)
+    if acc.shape != (n, 2, 3) or gyr.shape != (n, 2, 3) or angle_deg.shape != (n, 2):
+        raise ValueError(f'shapes: angle {angle_deg.shape}, acc {acc.shape}, gyr {gyr.shape}; expected (n, 2), (n, 2, 3)')
+    if not (np.isfinite(angle_deg).all() and np.isfinite(acc).all() and np.isfinite(gyr).all()):
+        raise FloatingPointError('non-finite calibration samples')
+    motor = ANGLE_SIGN * angle_deg                                                        # (n, 2) flexion-negative
+    standing = motor[stand].mean(axis = 0)                                               # (2,)
+    rotations, warnings = [], []
+    checks = [lambda: check_angle_sign(motor[walk] - standing)]
+    angle, acc2, gyr2 = upsample(motor), upsample(acc), upsample(gyr)                     # (N, 2), (N, 2, 3) x 2
+    quiet, walking = upsample(stand.astype(float)) == 1.0, upsample(walk.astype(float)) == 1.0   # both ends inside
+    for i, s in enumerate(SIDES):
+        frame = sg.solve_imu_frame(acc2[:, i], gyr2[:, i], ft.get_causal_velocity(np.deg2rad(angle[:, i])), quiet, walking)
+        rotation = nature_frames[i].T @ frame                                            # (3, 3) IMU -> Nature
+        x = convert_leg(angle[walking, i], acc2[walking, i], gyr2[walking, i], rotation)
+        checks.append(lambda x = x, s = s: check_converted(x, s))
+        rotations.append(rotation)
+    for check in checks:
+        try:
+            warnings += check() or []
+        except ValueError as error:
+            if strict:
+                raise
+            warnings.append(f'NOT ENFORCED: {error}')
+    return Calibration(np.stack(rotations).tolist(), standing.tolist(), warnings, created)
+
+
+def get_standing_rotation(acc: npt.NDArray, mount_frame: npt.NDArray, nature_frame: npt.NDArray, label: str
+                          ) -> tuple[npt.NDArray[np.float64], float]:
+    """One IMU's standing accel (n, 3) -> its IMU -> Nature rotation (3, 3) and its up axis's angle (deg) from the
+    mount's: up from gravity; the mediolateral axis from ``mount_frame`` (rows up, ML, anterior in IMU coordinates)
+    made orthogonal to the new up, as ``signals.solve_imu_frame`` does with the walking gyro axis."""
+    g = acc.mean(axis = 0)                                                                # (3,) gravity reaction
+    norm = float(np.linalg.norm(g))
+    if abs(norm - 9.81) > 0.15 * 9.81:
+        raise ValueError(f'{label}: mean standing accel {norm:.2f} m/s^2: not still, or the IMU is not reporting')
+    up = g / norm
+    ml = mount_frame[1] - (mount_frame[1] @ up) * up
+    tilt = float(np.degrees(np.arccos(np.clip(up @ mount_frame[0], -1, 1))))
+    if np.linalg.norm(ml) < 0.5:
+        raise ValueError(f"{label}: standing up axis is {tilt:.0f} deg from the mount's: IMU remounted? redo the mount")
+    ml = ml / np.linalg.norm(ml)
+    return nature_frame.T @ np.vstack([up, ml, np.cross(up, ml)]), tilt
+
+
+def build_standing_calibration(angle_deg: npt.NDArray, acc: npt.NDArray, stand: npt.NDArray[np.bool_],
+                               mount: Calibration, nature_frames: npt.NDArray, created: str,
+                               pelvis_acc: npt.NDArray | None = None,
+                               nature_pelvis: npt.NDArray | None = None) -> Calibration:
+    """Stand-only calibration: per IMU (both thighs, and the pelvis when it reports and the mount has one), "up" from
+    gravity while standing still; the mediolateral axis (rotation about vertical, which gravity cannot see) from
+    ``mount``, a walking calibration of the same exo: the IMUs are fixed to the cuffs and belt, so that axis follows
+    the hardware, not the wearer. angle_deg (n, 2) firmware sign, acc (n, 2, 3) m/s^2, pelvis_acc (n, 3) m/s^2;
+    stand (n,) mask."""
+    n = len(angle_deg)
+    if acc.shape != (n, 2, 3) or angle_deg.shape != (n, 2) or stand.shape != (n,) or stand.sum() < 50:
+        raise ValueError(f'shapes: angle {angle_deg.shape}, acc {acc.shape}, stand {stand.shape} ({stand.sum()} still)')
+    if not (np.isfinite(angle_deg[stand]).all() and np.isfinite(acc[stand]).all()):
+        raise FloatingPointError('non-finite calibration samples')
+    mount_frames = nature_frames @ np.asarray(mount.rotations)                           # (2, 3, 3) IMU frame rows
+    rotations, warnings = [], [f'stand-only; mediolateral axis from mount {mount.created}']
+    for i, s in enumerate(SIDES):
+        rotation, tilt = get_standing_rotation(acc[stand, i], mount_frames[i], nature_frames[i], s)
+        rotations.append(rotation)
+        warnings += [f'{s}: up {tilt:.0f} deg from the mount reference'] if tilt > 20 else []
+    pelvis_rotation = None
+    has_pelvis = pelvis_acc is not None and float(np.linalg.norm(pelvis_acc[stand].mean(axis = 0))) > 5.0
+    if has_pelvis and mount.pelvis_rotation is not None and nature_pelvis is not None:
+        rotation, tilt = get_standing_rotation(pelvis_acc[stand], nature_pelvis @ np.asarray(mount.pelvis_rotation),
+                                               nature_pelvis, 'pelvis')
+        pelvis_rotation = rotation.tolist()
+        warnings += [f'pelvis: up {tilt:.0f} deg from the mount reference'] if tilt > 20 else []
+    else:
+        warnings.append('no pelvis calibration (no pelvis IMU, or the mount has none): pelvis models stay at 0')
+    standing = (ANGLE_SIGN * angle_deg[stand]).mean(axis = 0)
+    return Calibration(np.stack(rotations).tolist(), standing.tolist(), warnings, created, pelvis_rotation)
+
+
+def save_calibration(calibration: Calibration, path: Path) -> None:
+    """Atomically, so a crash never leaves half a file."""
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(asdict(calibration), indent = 1))
+    tmp.replace(path)
+
+
+def load_calibration(path: Path) -> Calibration:
+    calibration = Calibration(**json.loads(path.read_text()))
+    if np.asarray(calibration.rotations).shape != (2, 3, 3):
+        raise ValueError(f'{path}: rotations must be (2, 3, 3)')
+    return calibration
+
+
+class LiveConverter:
+    """Streaming ``convert_leg`` for both legs: one 100 Hz sample in, the 200 Hz LEG8 rows out. Owns the previous
+    sample and the velocity filter's state; ``reset`` when the stream restarts (the offline filter starts from zero)."""
+
+    def __init__(self, calibration: Calibration) -> None:
+        self.rotations = np.asarray(calibration.rotations, dtype = np.float64)          # (2, 3, 3)
+        self.pelvis_rotation = (None if calibration.pelvis_rotation is None
+                                else np.asarray(calibration.pelvis_rotation, dtype = np.float64))   # (3, 3) or None
+        self.b, self.a = butter(2, VELOCITY_CUTOFF_HZ, fs = RATE_HZ)
+        self.reset()
+
+    def reset(self) -> None:
+        self.previous = None                                                            # last raw sample (angle, acc, gyr)
+        self.previous_pelvis = None                                                     # last raw pelvis (6,)
+        self.zi = np.zeros((2, max(len(self.a), len(self.b)) - 1))                      # (legs, filter order)
+        self.last_angle = None                                                          # (2,) last 200 Hz angle, deg
+
+    def push(self, angle_deg: npt.NDArray, acc: npt.NDArray, gyr: npt.NDArray) -> npt.NDArray[np.float64]:
+        """(2,) firmware deg, (2, 3) m/s^2, (2, 3) rad/s -> (k, 2, 8) LEG8 per leg (left, right), k = 1 first, else 2."""
+        sample = (ANGLE_SIGN * np.asarray(angle_deg, np.float64), np.asarray(acc, np.float64), np.asarray(gyr, np.float64))
+        if self.previous is None:
+            raws = [sample]
+        else:
+            raws = [tuple(0.5 * (p + c) for p, c in zip(self.previous, sample)), sample]          # midpoint, then new
+        self.previous = sample
+        rows = np.empty((len(raws), 2, 8))
+        for k, (angle, a, g) in enumerate(raws):
+            step = np.zeros(2) if self.last_angle is None else (angle - self.last_angle) * RATE_HZ  # (2,) deg/s
+            self.last_angle = angle
+            for leg in range(2):
+                velocity, self.zi[leg] = lfilter(self.b, self.a, step[leg:leg + 1], zi = self.zi[leg])
+                rows[k, leg] = np.r_[angle[leg], velocity[0], self.rotations[leg] @ a[leg],
+                                     self.rotations[leg] @ np.rad2deg(g[leg])]
+        return rows
+
+    def push_pelvis(self, pelvis: npt.NDArray) -> npt.NDArray[np.float64]:
+        """Pelvis (6,) accel m/s^2 then gyro rad/s -> (k, 6) PELVIS6 in the Nature pelvis frame at 200 Hz, k as
+        ``push`` (call both every sample). Zeros without a pelvis calibration: the pelvis models are gated off then."""
+        sample = np.asarray(pelvis, np.float64)
+        raws = [sample] if self.previous_pelvis is None else [0.5 * (self.previous_pelvis + sample), sample]
+        self.previous_pelvis = sample
+        rows = np.zeros((len(raws), 6))
+        if self.pelvis_rotation is not None:
+            for k, raw in enumerate(raws):
+                rows[k] = np.r_[self.pelvis_rotation @ raw[:3], self.pelvis_rotation @ np.rad2deg(raw[3:])]
+        return rows
+
+
+def to_bilateral(legs: npt.NDArray, pelvis: npt.NDArray | None = None) -> npt.NDArray:
+    """(N, 2, 8) per leg and (N, 6) pelvis -> (N, 2, 22) CHANNELS: each leg's own 8, the other leg's, then the pelvis
+    (unmirrored here; ``run_jme`` mirrors the left leg). No pelvis: zeros."""
+    pelvis = np.zeros((len(legs), 6)) if pelvis is None else pelvis
+    return np.concatenate([legs, legs[:, ::-1], np.repeat(pelvis[:, None], 2, axis = 1)], axis = 2)
+
+
+def build_awareness_inputs(window: npt.NDArray) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float32]]:
+    """The last 3 s (600, 2, 16) -> the awareness layer's 16 signals (1, 16, 600) and 7 rhythm features (1, 7), as
+    ``awareness_replay.get_inputs`` at one window end: per leg, left first, unmirrored, ae_data order; the features
+    from ``features.get_spectral_features`` on each hip angle and ``get_step_regularity`` on the thighs' long axis.
+    NaN features (flat or missing signal) mean the window gets no u (``awareness.get_features`` refuses it)."""
+    if window.shape != (AWARENESS_WINDOW, 2, len(CHANNELS)):
+        raise ValueError(f'expected ({AWARENESS_WINDOW}, 2, {len(CHANNELS)}), got {window.shape}')
+    legs = [window[:, i, :8].astype(np.float64) for i in range(2)]                        # (600, 8) own leg
+    signals = np.concatenate([legs[0][:, LEG_TO_SIGNALS], legs[1][:, LEG_TO_SIGNALS]], axis = 1)   # (600, 16)
+    ends = np.array([AWARENESS_WINDOW - 1])
+    spec = [ft.get_spectral_features(leg[:, 0], ends) for leg in legs]
+    step = ft.get_step_regularity(legs[0][:, 3], legs[1][:, 3], spec[0]['stride_lag'], ends)   # long axis: Nature y
+    step = np.where(np.isfinite(spec[0]['stride_regularity']), step, np.nan)
+    features = np.column_stack([spec[0]['dominant_hz'], spec[1]['dominant_hz'], spec[0]['spectral_entropy'],
+                                spec[1]['spectral_entropy'], spec[0]['stride_regularity'], spec[1]['stride_regularity'],
+                                step])                                                     # (1, 7), awareness.RHYTHM order
+    return signals.T[None].astype(np.float32), features.astype(np.float32)               # (600, 16) -> (1, 16, 600)
+
+
+class RingBuffer:
+    """The last ``capacity`` 200 Hz rows (2, 16); ``latest(n)`` returns them oldest first, (n, 2, 16)."""
+
+    def __init__(self, capacity: int) -> None:
+        self.data = np.zeros((2 * capacity, 2, len(CHANNELS)), np.float32)                # doubled: contiguous reads
+        self.capacity, self.head, self.count = capacity, 0, 0
+
+    def push(self, rows: npt.NDArray) -> None:
+        for row in rows:
+            self.data[self.head] = self.data[self.head + self.capacity] = row
+            self.head = (self.head + 1) % self.capacity
+            self.count = min(self.count + 1, self.capacity)
+
+    def latest(self, n: int) -> npt.NDArray[np.float32]:
+        if n > self.count:
+            raise ValueError(f'asked for {n} rows, {self.count} buffered')
+        end = self.head + self.capacity
+        return self.data[end - n:end]

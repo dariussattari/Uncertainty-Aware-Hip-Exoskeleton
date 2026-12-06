@@ -1,0 +1,82 @@
+{
+  "can_channel": "can1",
+  "jmes": [
+    {
+      "name": "ft_nature_bilateral_aug",
+      "run": "ml/nature/estimator/runs/d08/ft_nature_bilateral_aug_s2",
+      "label": "Nature (perturbed IMU) -> FT Sci-Rob | bilateral"
+    },
+    {
+      "name": "scirob_bilateral",
+      "run": "ml/nature/estimator/runs/d08/scirob_bilateral_s2",
+      "label": "Sci-Rob only | bilateral"
+    },
+    {
+      "name": "scirob_hip_thigh",
+      "run": "ml/nature/estimator/runs/d08/scirob_hip_thigh_s2",
+      "label": "Sci-Rob only | single leg"
+    },
+    {
+      "name": "nature_bilateral_aug",
+      "run": "ml/nature/estimator/runs/d08/nature_bilateral_aug_s2",
+      "label": "Nature only (perturbed IMU) | bilateral"
+    },
+    {
+      "name": "lab_model",
+      "kind": "lab",
+      "code": "lab/models.py",
+      "weights": "deployment/artifacts/lab_model/current_best_TCN.pt",
+      "scaler": "deployment/artifacts/lab_model/fixed_scaler.npz",
+      "label": "Lab Model (HipExoGPU TCN) | single leg + pelvis",
+      "group": "pelvis"
+    },
+    {
+      "name": "ft_hip_thigh",
+      "run": "ml/nature/estimator/runs/d08/ft_hip_thigh_s2",
+      "label": "Nature -> FT Sci-Rob | single leg"
+    },
+    {
+      "name": "ft_hip_thigh_aug",
+      "run": "ml/nature/estimator/runs/d08/ft_hip_thigh_aug_s2",
+      "label": "Nature (perturbed IMU) -> FT Sci-Rob | single leg"
+    },
+    {
+      "name": "scirob_hip_thigh_pelvis",
+      "run": "ml/nature/estimator/runs/d08/scirob_hip_thigh_pelvis_s2",
+      "group": "pelvis",
+      "label": "Sci-Rob only | single leg + pelvis"
+    },
+    {
+      "name": "ft_nature_hip_thigh_pelvis_aug",
+      "run": "ml/nature/estimator/runs/d08/ft_nature_hip_thigh_pelvis_aug_s2",
+      "group": "pelvis",
+      "label": "Nature (perturbed IMU) -> FT Sci-Rob | single leg + pelvis"
+    },
+    {
+      "name": "nature_hip_thigh_pelvis_aug",
+      "run": "ml/nature/estimator/runs/d08/nature_hip_thigh_pelvis_aug_s2",
+      "group": "pelvis",
+      "label": "Nature only (perturbed IMU) | single leg + pelvis"
+    },
+    {
+      "name": "nature_hip_thigh_pelvis",
+      "run": "ml/nature/estimator/runs/d08/nature_hip_thigh_pelvis_s2",
+      "group": "pelvis",
+      "label": "Nature only | single leg + pelvis"
+    }
+  ],
+  "default_jme": 0,
+  "awareness_seed": 2,
+  "output_sign": -1.0,
+  "lowpass_hz": 10.0,
+  "decision_max_age_ms": 150,
+  "input_max_age_ticks": 3,
+  "cutoff_regime": "OOD-dangerous",
+  "calibration_file": "deployment/artifacts/live_calibration.json",
+  "nature_frames": "deployment/artifacts/nature_thigh_frames.npz",
+  "status_every_ticks": 10,
+  "link": "tcp",
+  "tcp_host": "192.168.55.1",
+  "tcp_port": 5765,
+  "mount_reference": "deployment/artifacts/imu_mount_reference.json"
+}

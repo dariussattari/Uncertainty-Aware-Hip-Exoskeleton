@@ -1,0 +1,15 @@
+[Unit]
+Description=Hip exo: keep hci0 LE-connectable so the live runtime's BLE GUI link can connect
+After=bluetooth.service
+Requires=bluetooth.service
+PartOf=bluetooth.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# bluetoothd needs a moment to power the adapter before mgmt settings stick
+ExecStartPre=/bin/sleep 3
+ExecStart=/usr/bin/btmgmt --index 0 connectable on
+
+[Install]
+WantedBy=bluetooth.service
