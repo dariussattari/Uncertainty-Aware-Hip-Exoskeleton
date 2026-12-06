@@ -30,6 +30,7 @@ import argparse
 from dataclasses import dataclass, field
 import datetime
 import json
+import itertools
 import logging
 from pathlib import Path
 import queue
@@ -64,6 +65,7 @@ THIGH_BASES = (0x310, 0x510)                              # left, right; frames 
 PELVIS_IDS = (0x213, 0x214, 0x215)                       # [accX accY] [accZ gyroX] [gyroY gyroZ]
 INPUT_IDS = ENCODER_IDS + PELVIS_IDS + tuple(b + k for b in THIGH_BASES for k in range(3, 7))
 TICK_ID = 0x516
+REOPEN_STALE_TICKS = 2 * TICK_HZ                         # 2 s of stale inputs -> fresh CAN socket
 OUTPUT_IDS = (0x615, 0x616)
 STAND_TICKS, STAND_SKIP_TICKS = int((li.STAND_S + 1) * TICK_HZ), TICK_HZ   # 5 s still, the first 1 s dropped
 CALIB_STAND, CALIB_WALK = 1, 2                           # ble_protocol.STATES indices
@@ -231,6 +233,7 @@ class Control:
     lab: lm.LabStream | None = None
     sample: int = 0
     late: int = 0
+    calib_ticks: int = 0                                 # ticks since Calibrate (progress log)
 
 
 def offer_window(windows: queue.Queue, item: object) -> None:
@@ -297,12 +300,16 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared) -> N
     if reset:
         reset_control(control)
     if recalibrate:
-        control.state, control.calib = CALIB_STAND, []
+        control.state, control.calib, control.calib_ticks = CALIB_STAND, [], 0
         log.info('calibration: stand still %.0f s', STAND_TICKS / TICK_HZ)
 
     if control.state in (CALIB_STAND, CALIB_WALK):
         if sample_in is not None:
             control.calib.append(sample_in)
+        control.calib_ticks += 1
+        if control.calib_ticks % TICK_HZ == 0:
+            log.info('calibration: %d of %d still samples after %d ticks', len(control.calib), STAND_TICKS,
+                     control.calib_ticks)
         if len(control.calib) >= STAND_TICKS:                                       # stand only: no walk bout
             finish_calibration(control)
     elif control.converter is not None:
@@ -385,24 +392,40 @@ def main() -> None:
     seen_tick: dict[int, int] = {}
     tick, t0 = 0, time.monotonic()
     filters = [{'can_id': i, 'can_mask': 0x7FF, 'extended': False} for i in INPUT_IDS]
-    with can.Bus(channel = config['can_channel'], interface = 'socketcan', can_filters = filters) as bus:
-        log.info('listening on %s', config['can_channel'])
-        for msg in bus:                                                             # the service loop: one CAN frame each
-            latest[msg.arbitration_id] = bytes(msg.data)
-            seen_tick[msg.arbitration_id] = tick
-            if msg.arbitration_id == TICK_ID:
-                start = time.perf_counter()
-                tick += 1
-                fresh = (len(seen_tick) == len(INPUT_IDS)
-                         and min(seen_tick.values()) >= tick - 1 - config['input_max_age_ticks'])
-                on_tick(control, get_sample(latest) if fresh else None, shared)
-                if control.converter is not None or control.state in (CALIB_STAND, CALIB_WALK):
-                    send_moments(bus, config['output_sign'] * control.sent)
-                control.late += time.perf_counter() - start > 1.0 / TICK_HZ
-                if tick % config['status_every_ticks'] == 0:
-                    peripheral.publish(bp.pack_status(build_status(t0, shared, control.state, control.raw, control.sent,
-                                                                   control.late)))
-
+    stale_ticks = 0
+    for attempt in itertools.count():                                               # reopen CAN when inputs go stale
+        try:
+            with can.Bus(channel = config['can_channel'], interface = 'socketcan', can_filters = filters) as bus:
+                log.info('listening on %s (open %d)', config['can_channel'], attempt)
+                for msg in bus:                                                     # the service loop: one CAN frame each
+                    latest[msg.arbitration_id] = bytes(msg.data)
+                    seen_tick[msg.arbitration_id] = tick
+                    if msg.arbitration_id == TICK_ID:
+                        start = time.perf_counter()
+                        tick += 1
+                        fresh = (len(seen_tick) == len(INPUT_IDS)
+                                 and min(seen_tick.values()) >= tick - 1 - config['input_max_age_ticks'])
+                        stale_ticks = 0 if fresh else stale_ticks + 1
+                        if stale_ticks and stale_ticks % TICK_HZ == 0:                  # once a second while stale
+                            log.warning('stale inputs (ticks since seen): %s',
+                                        {hex(i): tick - seen_tick.get(i, -1) for i in INPUT_IDS
+                                         if seen_tick.get(i, -1) < tick - 1 - config['input_max_age_ticks']})
+                        on_tick(control, get_sample(latest) if fresh else None, shared)
+                        if control.converter is not None or control.state in (CALIB_STAND, CALIB_WALK):
+                            send_moments(bus, config['output_sign'] * control.sent)
+                        control.late += time.perf_counter() - start > 1.0 / TICK_HZ
+                        if tick % config['status_every_ticks'] == 0:
+                            peripheral.publish(bp.pack_status(build_status(t0, shared, control.state, control.raw,
+                                                                           control.sent, control.late)))
+                        if stale_ticks >= REOPEN_STALE_TICKS:
+                            break
+        except (can.CanError, OSError) as error:                                    # can1 gone (adapter replug)
+            log.warning('CAN error (%s); retrying in 1 s', error)
+            time.sleep(1.0)
+        log.warning('reopening %s; inputs forgotten', config['can_channel'])
+        latest.clear()
+        seen_tick.clear()
+        stale_ticks = 0
 
 if __name__ == '__main__':
     main()
