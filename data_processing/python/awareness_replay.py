@@ -31,6 +31,7 @@ import awareness as aw  # noqa: E402
 from encoder_model import FEATURES, SIGNALS, WINDOW, load_encoder  # noqa: E402
 import nature_frame as nf  # noqa: E402  (puts ml/common on the path)
 import features as ft  # noqa: E402
+import live_inputs as li  # noqa: E402
 
 SEEDS = (0, 1, 2)
 STRIDE = 10                                               # samples between windows (50 ms)
@@ -54,6 +55,7 @@ def get_inputs(x: npt.NDArray[np.float32], span: npt.NDArray[np.bool_]
     features = np.column_stack([spec[0]['dominant_hz'], spec[1]['dominant_hz'], spec[0]['spectral_entropy'],
                                 spec[1]['spectral_entropy'], spec[0]['stride_regularity'], spec[1]['stride_regularity'],
                                 step]).astype(np.float32)                                  # (T, 7), aw.RHYTHM order
+    features[li.get_frozen(legs, ends)] = np.nan                                           # frozen encoder: no u, as live
     return signals, ends, features
 
 

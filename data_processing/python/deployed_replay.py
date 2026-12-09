@@ -278,6 +278,20 @@ def check_flat_window() -> None:
     print('check_flat_window: OK')
 
 
+def check_still_calibration() -> None:
+    """Calibrate while walking (a hip swinging 40 deg) is refused before anything else is built."""
+    n = 500
+    walking = np.column_stack([20 * np.sin(np.linspace(0, 8 * np.pi, n)), np.zeros(n)])   # (n, 2) deg
+    acc = np.tile([0.0, 0.0, 9.81], (n, 2, 1))                                               # (n, 2, 3)
+    try:
+        li.build_standing_calibration(walking, acc, np.ones(n, bool), None, None, 'check', angle_sign = 1.0)
+        refused = False
+    except ValueError as error:
+        refused = 'not standing still' in str(error)
+    assert refused, 'a walking calibration was accepted'
+    print('check_still_calibration: OK')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description = __doc__, formatter_class = argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--path', type = Path, required = True, help = '.bin SD log or .csv export')
@@ -305,6 +319,7 @@ def main() -> None:
         check_set_mode()
         check_window_due()
         check_flat_window()
+        check_still_calibration()
         check_exo_switch(records, list(args.stand), args.path.stem, config)
         check_deployed(records, list(args.stand), args.path.stem, config, trace, args.angle_sign)
 

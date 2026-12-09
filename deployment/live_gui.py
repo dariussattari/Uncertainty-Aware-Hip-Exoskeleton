@@ -326,7 +326,8 @@ class LiveGui:
             a.clear()
         self.ax_angle.yaxis.tick_right()                                            # clear() moves a twin to the left
         self.ax_angle.yaxis.set_label_position('right')
-        values = np.concatenate([get_series(rows, f'{k}_{s}') for k in ('jme_raw', 'cmd') for s in 'lr'])
+        values = np.concatenate([get_series(rows, f'jme_raw_{s}') for s in 'lr']
+                                + [get_series(rows, f'cmd_{s}') / mass for s in 'lr'])   # as plotted: per kg
         bound = max(0.2, 1.1 * np.nanmax(np.abs(values), initial = 0.0))      # one scale for both legs, so they compare
         for ax, s, side in ((self.ax_l, 'l', 'left'), (self.ax_r, 'r', 'right')):
             ax.plot(t, get_series(rows, f'jme_raw_{s}'), color = e.color if e else '#2a78d6', lw = 1.2,

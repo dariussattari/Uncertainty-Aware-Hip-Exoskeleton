@@ -51,6 +51,7 @@ LEG_TO_SIGNALS = [3, 4, 2, 6, 7, 5, 0, 1]                # LEG8 -> ae_data order
 CONFIG = Path(__file__).resolve().parent / 'live_config.json'
 SIGN_CHECKS = ('pending', 'ok', 'angle sign wrong', 'IMU mount flipped')   # check_motion results, trace codes 0..3
 MOVING_DEG_S = 20.0                                      # a leg is moving when its velocity std exceeds this
+STILL_RANGE_DEG = 10.0                                   # calibration: a hip angle range above this is not standing
 MAX_TILT_DEG = 20.0                                      # standing up vs the mount's up
 SIGN_CORR = 0.5                                          # |corr(sagittal gyro, encoder velocity)| needed to decide
 
@@ -197,13 +198,18 @@ def build_standing_calibration(angle_deg: npt.NDArray, acc: npt.NDArray, stand: 
     one), "up" from gravity while standing still; the mediolateral axis (rotation about vertical, which gravity cannot
     see) from ``mount``: the IMUs are fixed to the cuffs and belt, so that axis follows the hardware, not the wearer.
     angle_deg (n, 2) firmware sign, acc (n, 2, 3) m/s^2, pelvis_acc (n, 3) m/s^2; stand (n,) mask. Refuses a standing
-    hip angle (contract sign) outside ``standing_range_deg``: the encoder zero is the posture at motor power-on.
+    hip angle (contract sign) outside ``standing_range_deg`` (the encoder zero is the posture at motor power-on), and
+    a hip that moved more than ``STILL_RANGE_DEG`` over the still samples (Calibrate pressed while walking, 2026-12-09).
     ``zero_angle``: the standing angle becomes ``angle_zero_deg`` (subtracted by ``convert_legs`` / ``LiveConverter``)."""
     n = len(angle_deg)
     if acc.shape != (n, 2, 3) or angle_deg.shape != (n, 2) or stand.shape != (n,) or stand.sum() < 50:
         raise ValueError(f'shapes: angle {angle_deg.shape}, acc {acc.shape}, stand {stand.shape} ({stand.sum()} still)')
     if not (np.isfinite(angle_deg[stand]).all() and np.isfinite(acc[stand]).all()):
         raise FloatingPointError('non-finite calibration samples')
+    moved = np.ptp(angle_deg[stand], axis = 0)                                          # (2,) deg
+    if (moved > STILL_RANGE_DEG).any():
+        raise ValueError(f'not standing still: the hip angles moved {np.round(moved, 1)} deg (more than '
+                         f'{STILL_RANGE_DEG:g}) during calibration; stand still and calibrate again')
     standing = (angle_sign * angle_deg[stand]).mean(axis = 0)                           # (2,) contract sign, deg
     lo, hi = standing_range_deg
     if not ((standing >= lo) & (standing <= hi)).all():
@@ -356,6 +362,19 @@ def to_bilateral(legs: npt.NDArray, pelvis: npt.NDArray | None = None) -> npt.ND
     return np.concatenate([legs, legs[:, ::-1], np.repeat(pelvis[:, None], 2, axis = 1)], axis = 2)
 
 
+def get_frozen(legs: list[npt.NDArray], ends: npt.NDArray[np.int64]) -> npt.NDArray[np.bool_]:
+    """(T,) per 3 s window ending at ``ends``: a frozen encoder, some leg's hip angle (channel 0) dead flat while its
+    thigh gyro (channel 7) moves (std above ``MOVING_DEG_S``); such a window gets no u. A flat angle on a still thigh
+    is standing and does get u. ``legs``: per leg (N, >= 8) LEG8 rows. HIP014's right encoder reads 0 throughout."""
+    frozen = np.zeros(len(ends), bool)
+    starts = np.asarray(ends) - (AWARENESS_WINDOW - 1)
+    for leg in legs:
+        angle = np.lib.stride_tricks.sliding_window_view(leg[:, 0], AWARENESS_WINDOW)[starts]   # (T, 600) view
+        gyro = np.lib.stride_tricks.sliding_window_view(leg[:, 7], AWARENESS_WINDOW)[starts]
+        frozen |= (np.ptp(angle, axis = 1) == 0) & (gyro.std(axis = 1) > MOVING_DEG_S)
+    return frozen
+
+
 def build_awareness_inputs(window: npt.NDArray) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float32]]:
     """The last 3 s (600, 2, 16) -> the awareness layer's 16 signals (1, 16, 600) and 7 rhythm features (1, 7), as
     ``awareness_replay.get_inputs`` at one window end: per leg, left first, unmirrored, ae_data order; the features
@@ -365,8 +384,7 @@ def build_awareness_inputs(window: npt.NDArray) -> tuple[npt.NDArray[np.float32]
     if window.shape != (AWARENESS_WINDOW, 2, len(CHANNELS)):
         raise ValueError(f'expected ({AWARENESS_WINDOW}, 2, {len(CHANNELS)}), got {window.shape}')
     legs = [window[:, i, :8].astype(np.float64) for i in range(2)]                        # (600, 8) own leg
-    # ponytail: live-only fault guard (awareness_replay has none); port it there if a recording has a frozen encoder
-    frozen = any(np.ptp(leg[:, 0]) == 0 and np.std(leg[:, 7]) > MOVING_DEG_S for leg in legs)   # angle 0, gyro 7
+    frozen = get_frozen(legs, np.array([AWARENESS_WINDOW - 1]))[0]                      # as awareness_replay
     signals = np.concatenate([legs[0][:, LEG_TO_SIGNALS], legs[1][:, LEG_TO_SIGNALS]], axis = 1)   # (600, 16)
     ends = np.array([AWARENESS_WINDOW - 1])
     spec = [ft.get_spectral_features(leg[:, 0], ends) for leg in legs]
