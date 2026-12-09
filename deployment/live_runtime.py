@@ -35,7 +35,7 @@ walking confirm the hip angle sign and the IMU heading since the last calibratio
 still: undefined rhythm features) therefore means 0.
 
 Calibration (UI): stand still 5 s (``live_inputs.build_standing_calibration``: up from gravity, heading from the IMU
-mount reference; no walking bout); saved and reloaded at start unless its ``angle_sign`` differs from the config's.
+mount reference; no walking bout); saved and reloaded at start, deleted once 0x218 shows the other exo (``angle_sign``).
 
 Every tick leaves one ``ble_protocol.TRACE_FIELDS`` row: to the session CSV (writer thread, ``session_dir``) and, 10 at
 a time, to the GUI as a 0x22 frame. ``data_processing/python/deployed_replay.py`` runs ``on_tick`` on an SD log and
@@ -154,8 +154,10 @@ def load_config(path: Path) -> dict:
         raise ValueError(f'{path}: link must be "tcp" (USB-C network) or "ble"')
     if 'output_sign' in config:
         raise ValueError(f'{path}: output_sign is derived from firmware_mode (1: -1, 2: +1); remove it')
-    if config['firmware_mode'] not in OUTPUT_SIGN or config['angle_sign'] not in (-1.0, 1.0):
-        raise ValueError(f'{path}: firmware_mode must be 1 or 2 and angle_sign -1 or 1')
+    signs = config['angle_sign']
+    if (config['firmware_mode'] not in OUTPUT_SIGN or not isinstance(signs, dict) or set(signs) != set(li.MOTOR_ID_SETS)
+            or any(v not in (-1.0, 1.0) for v in signs.values())):
+        raise ValueError(f'{path}: firmware_mode must be 1 or 2 and angle_sign {{"1,2": +-1, "0,1": +-1}} (per exo)')
     if config['control_law'] not in CONTROL_LAWS:
         raise ValueError(f'{path}: control_law must be one of {CONTROL_LAWS}')
     bad = [j['name'] for j in config['jmes'] if j.get('moment_label') not in MOMENT_LABELS]
@@ -328,6 +330,7 @@ class Control:
     jme_index: int = -1                                  # the JME of the previous tick: a switch resets the outputs
     jme_raw: npt.NDArray = field(default_factory = lambda: np.full(2, np.nan))   # this tick's JME, unfiltered; NaN: none
     bio: npt.NDArray = field(default_factory = lambda: np.full(2, np.nan))       # mode 2: N m into the scale
+    motor_ids: str | None = None                         # the exo the firmware detected (li.get_motor_ids), sets angle_sign
     gain: float = 0.0                                    # the assistance share actually applied this tick
     u: float = np.nan                                    # the fresh decision's u, NaN when none
     regime: float = bp.NO_REGIME
@@ -396,7 +399,7 @@ def finish_calibration(control: Control, shared: Shared) -> None:
         calibration = li.build_standing_calibration(
             angle, acc, stand, mount, control.frames, datetime.datetime.now().isoformat(timespec = 'seconds'), pelvis_acc,
             li.build_nature_pelvis_frame(REPO / control.config['nature_frames']),
-            angle_sign = li.get_angle_sign(None, control.config),
+            angle_sign = li.get_angle_sign(None, control.config, motor_ids = control.motor_ids),
             standing_range_deg = tuple(control.config['standing_angle_range_deg']),
             zero_angle = control.config['zero_hip_angle'])
     except (ValueError, FloatingPointError, np.linalg.LinAlgError, OSError) as error:
@@ -423,7 +426,13 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feed
             shared.output_on = output_on = False                                    # re-enable by hand after calibrating
         # the firmware reports its torqueSourceMode in bits 24-31 of 0x218's status word: it must match ours, and
         # mode 2 needs it (frames alone do not tell the modes apart: the draft firmware sends them in mode 1 too)
-        reported = int(feedback.status) >> 24 if feedback is not None and np.isfinite(feedback.status) else None
+        reported = ((int(feedback.status) >> 24) & 0xF if feedback is not None and np.isfinite(feedback.status)
+                    else None)
+        ids = li.get_motor_ids(feedback.status) if feedback is not None else None
+        exo_changed = ids is not None and ids != control.motor_ids and control.calibration is not None \
+            and control.calibration.angle_sign != li.get_angle_sign(None, control.config, motor_ids = ids)
+        if exo_changed:
+            shared.output_on = output_on = False                                    # a calibration of the other exo
         refused = output_on and (reported != mode if (mode == 2 or reported is not None) else False)
         if refused:
             shared.output_on = output_on = False
@@ -432,6 +441,12 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feed
     if refused:
         log.error('output refused: firmware mode mismatch (configured %d, firmware reports %s)', mode, reported)
     control.feedback, control.sign_check = feedback, sign_check
+    if ids is not None and ids != control.motor_ids:
+        log.info('exo: motor IDs %s, angle_sign %+.0f', ids, li.get_angle_sign(None, control.config, motor_ids = ids))
+        control.motor_ids = ids
+    if exo_changed:
+        log.warning('the calibration was made with the other angle_sign (other exo): deleted, calibrate again')
+        reset_control(control, shared)
     control.config['control_law'] = law or control.config['control_law']
     if reset:
         reset_control(control, shared)
@@ -607,10 +622,6 @@ def main() -> None:
     runtime = ar.load_runtime(REPO, config['awareness_seed'])
     calibration_path = REPO / config['calibration_file']
     calibration = li.load_calibration(calibration_path) if calibration_path.exists() else None
-    if calibration is not None and calibration.angle_sign != li.get_angle_sign(None, config):
-        log.warning('saved calibration %s has angle_sign %s, the config %s: ignored, calibrate again',
-                    calibration.created, calibration.angle_sign, config['angle_sign'])
-        calibration = None
     expected_zero = calibration is not None and np.allclose(
         li.get_angle_zero(calibration), calibration.standing_deg if config['zero_hip_angle'] else 0.0)
     if calibration is not None and (calibration.angle_zero_deg is None or not expected_zero):

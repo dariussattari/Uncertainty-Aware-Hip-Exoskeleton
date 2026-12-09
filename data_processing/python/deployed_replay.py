@@ -19,6 +19,7 @@ import argparse
 import importlib.util
 from pathlib import Path
 import queue
+import tempfile
 import sys
 import types
 
@@ -127,23 +128,32 @@ def get_samples(raw: dict, mode: int) -> tuple[list[lr.LiveSample], list[lr.Feed
     return samples, feedbacks
 
 
+def build_control(records: npt.NDArray[np.void], stand_s: list[float], label: str, config: dict, name: str,
+                  runtime: 'CpuAwareness', angle_sign: float | None = None) -> lr.Control:
+    """The live control state, READY on the recording's own standing calibration (CPU JME)."""
+    calibration = nf.build_calibration(records, stand_s, label, config, angle_sign)
+    names = [j['name'] for j in config['jmes']]
+    jme = load_jme_cpu(config['jmes'][names.index(name)])
+    b, a, _ = lr.cl.build_law(config)
+    control = lr.Control(config, [jme], li.build_nature_frames(REPO / config['nature_frames']), Path('/dev/null'),
+                         queue.Queue(maxsize = 1), li.LiveConverter(calibration),
+                         li.RingBuffer(max(li.AWARENESS_WINDOW + 1, jme.window)), b, a, lr.READY, device = 'cpu',
+                         calibration = calibration, cutoffs = tuple(runtime.bundle.cutoffs))
+    lr.reset_outputs(control)
+    return control
+
+
 def replay(records: npt.NDArray[np.void], stand_s: list[float], label: str, config: dict, jme_name: str | None = None,
            angle_sign: float | None = None) -> pd.DataFrame:
     """Every record through ``live_runtime.on_tick`` -> one TRACE_FIELDS row per tick, plus ``t_s``."""
     raw = nf.get_raw(records)
-    calibration = nf.build_calibration(records, stand_s, label, config, angle_sign)
     names = [j['name'] for j in config['jmes']]
     name = jme_name or names[config['default_jme']]
-    jme = load_jme_cpu(config['jmes'][names.index(name)])
     runtime = CpuAwareness(config['awareness_seed'])
-    windows: queue.Queue = queue.Queue(maxsize = 1)
     clock = lr.SimClock()
     shared = lr.Shared(jme = 0, output_on = True, now = clock)
-    b, a, _ = lr.cl.build_law(config)
-    control = lr.Control(config, [jme], li.build_nature_frames(REPO / config['nature_frames']), Path('/dev/null'),
-                         windows, li.LiveConverter(calibration), li.RingBuffer(max(li.AWARENESS_WINDOW + 1, jme.window)),
-                         b, a, lr.READY, device = 'cpu', calibration = calibration, cutoffs = tuple(runtime.bundle.cutoffs))
-    lr.reset_outputs(control)
+    control = build_control(records, stand_s, label, config, name, runtime, angle_sign)
+    jme = control.jmes[0]
     samples, feedbacks = get_samples(raw, config['firmware_mode'])
     rows, _ = lr.run_recorded(control, shared, clock, runtime, samples, feedbacks)
     rows = [{**row, 't_s': float(t)} for row, t in zip(rows, raw['t_s'])]
@@ -208,6 +218,25 @@ def check_set_law() -> None:
     print('check_set_law: OK')
 
 
+def check_exo_switch(records: npt.NDArray[np.void], stand_s: list[float], label: str, config: dict) -> None:
+    """0x218 naming the other exo (other angle_sign) deletes the calibration and turns the output off; the same exo
+    keeps both; an unresolved word changes nothing."""
+    names = [j['name'] for j in config['jmes']]
+    runtime = CpuAwareness(config['awareness_seed'])
+    word = lambda ids: float((config['firmware_mode'] << 24) | {None: 0, '1,2': li.MOTOR_IDS_KNOWN,  # noqa: E731
+                                                                '0,1': li.MOTOR_IDS_KNOWN | li.MOTOR_IDS_01}[ids])
+    assert [li.get_motor_ids(word(i)) for i in (None, '1,2', '0,1')] + [li.get_motor_ids(np.nan)] == [None, '1,2',
+                                                                                                    '0,1', None]
+    for ids, kept in ((None, True), ('1,2', True), ('0,1', False)):
+        control = build_control(records, stand_s, label, config, names[config['default_jme']], runtime)
+        control.calibration_path = Path(tempfile.mkdtemp()) / 'calibration.json'      # reset_control unlinks it
+        shared = lr.Shared(jme = 0, output_on = True, now = lr.SimClock())
+        lr.on_tick(control, None, shared, lr.Feedback(np.zeros(2), np.zeros(2), 0.0, word(ids)))
+        assert (control.calibration is not None) == kept and shared.output_on == kept, (ids, kept)
+        assert control.motor_ids == ids, (control.motor_ids, ids)
+    print('check_exo_switch: OK')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description = __doc__, formatter_class = argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--path', type = Path, required = True, help = '.bin SD log or .csv export')
@@ -232,6 +261,7 @@ def main() -> None:
     print(out)
     if args.check:
         check_set_law()
+        check_exo_switch(records, list(args.stand), args.path.stem, config)
         check_deployed(records, list(args.stand), args.path.stem, config, trace, args.angle_sign)
 
 

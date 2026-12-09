@@ -79,7 +79,7 @@
   "default_jme": 0,
   "awareness_seed": 2,
   "firmware_mode": 1,
-  "angle_sign": 1.0,
+  "angle_sign": {"1,2": 1.0, "0,1": -1.0},
   "body_mass_kg": null,
   "assist_scale": 0.2,
   "control_law": "nature",
@@ -105,7 +105,7 @@
   "mount_reference": "deployment/artifacts/imu_mount_reference.json",
   "session_dir": "data/replay/live_sessions",
   "_notes": {
-    "angle_sign": "factor that makes the firmware Position flexion-negative (the models' contract). +1: the actuators since HipExoController e4c4686 (2026-11-19, motor IDs 1/2) log and send it flexion-negative (HIP389 walks -53..+2 deg). Logs from the older actuators (51-float HIP014) need -1 (live_inputs.get_angle_sign applies that rule to legacy layouts). Bench-confirm by flexing each hip by hand.",
+    "angle_sign": "per exo, keyed by the motor IDs (right, left) the firmware reports in 0x218 (bits 28-29); the runtime picks it before calibrating. {0, 1} exo: -1, bench 2026-12-09 (flexing each link by hand reads positive; +3 N m firmware torque flexes both links). Factor that makes the firmware Position flexion-negative (the models' contract). {1, 2}: +1: the actuators since HipExoController e4c4686 (2026-11-19, motor IDs 1/2) log and send it flexion-negative (HIP389 walks -53..+2 deg). Logs from the older actuators (51-float HIP014) need -1 (live_inputs.get_angle_sign applies that rule to legacy layouts). Bench-confirm by flexing each hip by hand.",
     "firmware_mode": "1: the lab mapping in moment_control.c (stride-peak normalization, sign flip, scale*weight): the Jetson sends the 10 Hz low-passed JME in N m/kg, output_sign -1. 2: Jetson torque passthrough (not in the firmware yet): the Jetson sends N m from control_law.py, output_sign +1. output_sign is derived from this, never set here.",
     "control_law": "mode 2 only. nature: bio = total JME - measured torque (previous loop) / mass, then scale (Nature 2024 Methods). scirob: scale the total JME as is, no subtraction (Molinaro 2024 Sci. Robot.: 'a percentage of the total estimated moment'). Both then delay, 10 Hz filter, clamp. Switch here, no reflash: the firmware only passes the Jetson N m through.",
     "moment_label": "per JME: what its training label is. total: the Nature total hip moment (moment_data.py, Joint_Moments_Filt), so control_law subtracts the measured actuator torque in mode 2. bio / unknown: no subtraction. Sci-Rob labels are total too (Molinaro 2024 Sci. Robot. Methods: labels 'were the sum of both the biological hip moment and the exoskeleton torque'), so the scirob_* and ft_* runs (Nature-total parents, fine-tuned on Sci-Rob total + Nature total rehearsal) are total. lab_model stays unknown.",

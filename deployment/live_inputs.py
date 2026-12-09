@@ -83,14 +83,31 @@ def read_config(path: Path = CONFIG) -> dict:
     return json.loads(path.read_text())
 
 
-def get_angle_sign(names: tuple[str, ...] | None, config: dict, override: float | None = None) -> float:
-    """The factor that makes the firmware Position flexion-negative. It follows the actuators: ``config['angle_sign']``
-    for the live stream (``names`` None) and current logs; legacy layouts by their firmware: the 51-float SD layout
-    (pelvis IMU, no status word) was only logged on the pre-2026-11-19 actuators, flexion-positive (-1); the 39-float
-    layout logged flexion-negative (+1). ``override`` for a recording that breaks the rule (52-float logs from the old
-    actuators, if any)."""
+MOTOR_ID_SETS = ('1,2', '0,1')                          # the two exos, by their (right, left) motor IDs
+MOTOR_IDS_KNOWN, MOTOR_IDS_01 = 1 << 28, 1 << 29          # 0x218 status bits (HipExoController globals.h)
+
+
+def get_motor_ids(status: float) -> str | None:
+    """The exo the firmware detected, from 0x218's status word: '1,2', '0,1', or None (not resolved, no frame)."""
+    word = int(status) if np.isfinite(status) else 0
+    ids = None
+    if word & MOTOR_IDS_KNOWN:
+        ids = '0,1' if word & MOTOR_IDS_01 else '1,2'
+    return ids
+
+
+def get_angle_sign(names: tuple[str, ...] | None, config: dict, override: float | None = None,
+                   motor_ids: str | None = '1,2') -> float:
+    """The factor that makes the firmware Position flexion-negative. It follows the actuators:
+    ``config['angle_sign'][motor_ids]`` for the live stream (``names`` None; ``motor_ids`` from ``get_motor_ids``) and
+    current logs (all logged on the {1, 2} exo so far, hence the default); legacy layouts by their firmware: the
+    51-float SD layout (pelvis IMU, no status word) was only logged on the pre-2026-11-19 actuators, flexion-positive
+    (-1); the 39-float layout logged flexion-negative (+1). ``override`` for a recording that breaks the rule (52-float
+    logs from the old actuators, if any; logs from the {0, 1} exo)."""
     legacy = names is not None and ('status' not in names)
-    rule = (-1.0 if 'pelvis_acc_x' in names else 1.0) if legacy else float(config['angle_sign'])
+    if not legacy and override is None and motor_ids not in MOTOR_ID_SETS:
+        raise ValueError('exo not identified yet (no motor status frame resolved the motor IDs): angle_sign unknown')
+    rule = (-1.0 if 'pelvis_acc_x' in names else 1.0) if legacy else float(config['angle_sign'].get(motor_ids, 0.0))
     sign = rule if override is None else float(override)
     if sign not in (-1.0, 1.0):
         raise ValueError(f'angle_sign must be -1 or +1, got {sign}')
