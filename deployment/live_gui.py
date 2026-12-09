@@ -227,8 +227,8 @@ class LiveGui:
                   command = lambda: self.send(bp.CALIBRATE)).pack(side = tk.RIGHT, padx = 4)
         if self.sim:
             self.build_sim_bar()
-        modes = tk.LabelFrame(self.root, text = 'Firmware mode and control law (a switch turns the output off; '
-                                                'mode 2 needs the board on torque source 2: lab app, header 8)')
+        modes = tk.LabelFrame(self.root, text = 'Firmware mode and control law (a switch turns the output off; the '
+                                                'board follows the mode over CAN while its control switch is OFF)')
         modes.pack(side = tk.TOP, fill = tk.X, padx = 4)
         self.mode_var = tk.IntVar(value = self.config['firmware_mode'])
         for mode, text in ((1, 'mode 1: JME N m/kg -> firmware lab mapping'), (2, 'mode 2: Jetson torque (N m)')):
@@ -403,10 +403,14 @@ class LiveGui:
         text = 'sign monitor / calibration: n/a (status only)'
         if from_trace:
             check = li.SIGN_CHECKS[int(r['sign_check'])]
+            source, mode = r.get('board_source', np.nan), int(r['firmware_mode'])
+            board = ('board source: n/a' if not np.isfinite(source) else f'board source {source:.0f} (matches)'
+                     if source == mode else f'BOARD ON SOURCE {source:.0f}: switch control OFF so it takes mode {mode}')
             text = (f'sign monitor: {check}{" (walk to confirm; output stays 0 until ok)" if check == "pending" else ""}  |  '
-                    f'standing angle L {r["standing_l"]:+.1f} R {r["standing_r"]:+.1f} deg  |  '
+                    f'{board}  |  standing angle L {r["standing_l"]:+.1f} R {r["standing_r"]:+.1f} deg  |  '
                     f'|g| L {r["g_l"]:.2f} R {r["g_r"]:.2f} m/s^2')
-        bad = from_trace and li.SIGN_CHECKS[int(r['sign_check'])] not in ('ok', 'pending')
+        bad = from_trace and (li.SIGN_CHECKS[int(r['sign_check'])] not in ('ok', 'pending')
+                              or 'BOARD ON' in text)
         self.checks.config(text = text, fg = '#d64545' if bad else 'black')
 
     def show_status(self, s: dict) -> None:

@@ -88,6 +88,8 @@ LISTEN_IDS = INPUT_IDS + FEEDBACK_IDS + (CLOCK_ID,)      # feedback is optional:
 TICK_ID = 0x516
 REOPEN_STALE_TICKS = 2 * TICK_HZ                         # 2 s of stale inputs -> fresh CAN socket
 OUTPUT_IDS = (0x615, 0x616)
+SOURCE_ID = 0x617                                        # uint8 torque source for the board: the GUI's firmware mode
+SOURCE_EVERY_TICKS = 10                                  # resend at 10 Hz while the board reports another source
 STAND_TICKS, STAND_SKIP_TICKS = int((li.STAND_S + 1) * TICK_HZ), TICK_HZ   # 5 s still, the first 1 s dropped
 CALIB_STAND, CALIB_WALK = 1, 2                           # ble_protocol.STATES indices
 NOT_CALIBRATED, READY, OUTPUT_ON, ERROR = 0, 3, 4, 5
@@ -239,6 +241,12 @@ def send_moments(bus: can.BusABC, moments: npt.NDArray) -> None:
         bus.send(can.Message(arbitration_id = can_id, data = struct.pack('>f', float(m)), is_extended_id = False), timeout = 0.005)
 
 
+def send_source(bus: can.BusABC, mode: int) -> None:
+    """The firmware mode as the board's torque source (0x617, firmware JETSON_SOURCE_ID): applied only while the
+    board's control is off (switch and lab-app remote), as BLE header 8; 0x218 bits 24-27 confirm it."""
+    bus.send(can.Message(arbitration_id = SOURCE_ID, data = bytes([mode]), is_extended_id = False), timeout = 0.005)
+
+
 def update_sign_check(previous: str, result: str) -> str:
     """The sign monitor's state: a failure sticks until recalibration; 'pending' keeps the previous state."""
     failed = previous not in ('pending', 'ok')
@@ -342,6 +350,7 @@ class Control:
     law_zi: npt.NDArray | None = None                    # control_law filter state (order, 2)
     law_delay: npt.NDArray | None = None                 # control_law delay line (delay_ticks, 2)
     feedback: Feedback | None = None
+    board_source: float = np.nan                         # the torque source the firmware reports (0x218), NaN: none
 
 
 def is_window_due(sample: int, n_new: int) -> bool:
@@ -468,6 +477,7 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feed
     if refused:
         log.error('output refused: firmware mode mismatch (configured %d, firmware reports %s)', mode, reported)
     control.feedback, control.sign_check = feedback, sign_check
+    control.board_source = float(reported) if reported is not None else np.nan
     if ids is not None and ids != control.motor_ids:
         log.info('exo: motor IDs %s, angle_sign %+.0f', ids, li.get_angle_sign(None, control.config, motor_ids = ids))
         control.motor_ids = ids
@@ -568,7 +578,7 @@ def build_trace_row(tick: int, control: Control, sample_in: LiveSample | None) -
               'jme': control.jme_index, 'u': control.u, 'regime': control.regime,
               'decision_end': control.decision_end if control.decision_end >= 0 else np.nan, 'gain': control.gain,
               'sign_check': li.SIGN_CHECKS.index(control.sign_check), 'firmware_mode': control.config['firmware_mode'],
-              'control_law': CONTROL_LAWS.index(control.config['control_law'])}
+              'control_law': CONTROL_LAWS.index(control.config['control_law']), 'board_source': control.board_source}
     pairs = {'angle_fw': angle, 'hip_flex': -sign * angle, 'jme_raw': control.jme_raw, 'cmd': control.sent,
              'applied': fb.applied if fb is not None else nan2, 'measured': fb.measured if fb is not None else nan2,
              'bio': control.bio, 'standing': np.asarray(cal.standing_deg) if cal is not None else nan2,
@@ -711,6 +721,12 @@ def main() -> None:
                                 get_feedback(latest, seen_tick, tick, config['input_max_age_ticks']))
                         if control.converter is not None or control.state in (CALIB_STAND, CALIB_WALK):
                             send_moments(bus, config['output_sign'] * control.sent)
+                        mismatch = np.isfinite(control.board_source) and control.board_source != config['firmware_mode']
+                        if mismatch and tick % SOURCE_EVERY_TICKS == 0:                  # until the board confirms
+                            send_source(bus, config['firmware_mode'])
+                        if mismatch and tick % (10 * TICK_HZ) == 0:
+                            log.warning('board on torque source %.0f, asking for %d: it switches only with the '
+                                        'control switch off', control.board_source, config['firmware_mode'])
                         row = build_trace_row(tick, control, sample_in)
                         try:
                             trace_rows.put_nowait(row)
