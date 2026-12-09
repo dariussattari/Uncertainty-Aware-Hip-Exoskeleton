@@ -9,9 +9,10 @@ as deployed (one window per control tick), and plot the raw outputs in screen-si
 
 Pipeline, one module per step:
 1. ``exo_log``         read the .bin SD log or .csv export (firmware names and units), check it, 100 Hz grid, bouts.
-2. ``nature_frame``    calibrate into the Nature frame: IMU gravity "up" from the still bout (the hip angle as recorded,
-                       or shifted to read 0 there with --zero-angle),
-                       the rotation about gravity from walking, pelvis too when logged; 100 -> 200 Hz.
+2. ``nature_frame``    calibrate into the Nature frame with the live runtime's own stand-only calibration
+                       (``live_inputs``): IMU gravity "up" from the still bout, the rotation about gravity from the IMU
+                       mount reference, the configured hip angle sign, the hip angle shifted to read 0 in the
+                       still bout (``zero_hip_angle``; --no-zero-angle keeps it as recorded); pelvis too when logged; 100 -> 200 Hz. ``--walk`` only validates.
 3. ``estimators``      the JMEs (``--models jme``): our D08 short list on the Nature-frame inputs, 3 seeds each; with a
                        pelvis IMU in the file also ``scirob_hip_thigh_pelvis`` and the Lab Model (raw sensor frames,
                        its own pipeline); without one, those are left out. One window per 100 Hz tick.
@@ -24,6 +25,12 @@ then moved to the nearest stretch of the same length without recording gaps, its
 ``--allow-gaps`` keeps it as asked). ``--interactive`` first shows the whole recording (hip angles, thigh rotation
 speed, gaps) and lets you draw the still bout, the walk and the span (keys 1 / 2 / 3), starting from the detected ones:
 the way through recordings the detector cannot calibrate (too short, no 20 s walk, no still bout).
+
+Views (``--view``): ``research`` (default) the candidate JMEs as means over 3 seeds and the awareness layer over 3
+seeds (u mean, seed range); ``deployed`` what the Jetson computes on this walk, from ``deployed_replay`` (the live
+runtime's ``on_tick``: the selected JME's seed s2, awareness seed 2, the command after the hard cutoff, the gain and
+the sign monitor), drawn as the GUI draws it; ``--live-log`` overlays a Jetson session trace CSV (aligned on the SD clock
+when it has ``stm_time_ms``, else on matching ``angle_fw`` samples).
 
 Plots show the raw model output at the time each model gives it: no output filter, no 50 ms delay shift (the stride
 metrics apply D10's 6 Hz filter and delay shift). Writes into ``--output`` (default ``data/model_output/<stem>``):
@@ -45,6 +52,7 @@ import exo_log  # noqa: E402
 import nature_frame as nf  # noqa: E402
 import estimators as est  # noqa: E402
 import awareness_replay as ar  # noqa: E402
+import deployed_replay as dr  # noqa: E402
 import strides as st  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -74,7 +82,7 @@ def choose_windows(records: npt.NDArray[np.void], t100: npt.NDArray, f: dict[str
     requested = asp.get_requested_span(t100, args.middle, args.span)
     if args.interactive:
         motor = np.column_stack([f[f'{s}_motor_pos'] for s in exo_log.SIDES])               # (n, 2) firmware sign
-        flexion = -nf.get_angle_sign(records) * motor                                        # flexion up, as recorded
+        flexion = -nf.li.get_angle_sign(records.dtype.names, nf.li.read_config()) * motor   # flexion up, as recorded
         gyro = np.stack([np.linalg.norm(np.rad2deg(np.column_stack([f[f'{s}_imu_gyro_{a}'] for a in 'xyz'])), axis = 1)
                          for s in exo_log.SIDES], axis = 1)                                  # (n, 2) deg/s
         mid = t100[len(t100) // 2]
@@ -84,10 +92,9 @@ def choose_windows(records: npt.NDArray[np.void], t100: npt.NDArray, f: dict[str
         plt.switch_backend('Agg')                                                           # the pages render off-screen
         stand, walk, requested = ((round(float(a), 2), round(float(b), 2)) for a, b in (chosen[k] for k in ('stand', 'walk', 'span')))
         print('drawn: ' + ', '.join(f'{k} {a:.1f}-{b:.1f} s' for k, (a, b) in chosen.items()))
-    elif stand is None or walk is None:
-        missing = ' and no '.join(k for k, w in (('still bout (--stand)', stand), ('20 s walk (--walk)', walk)) if w is None)
-        raise SystemExit(f'{args.path.name}: found no {missing} automatically. Pass --stand A B --walk A B, or use '
-                         '--interactive to draw them (a shorter walk works: it only sets the thigh IMU heading)')
+    elif stand is None:
+        raise SystemExit(f'{args.path.name}: found no still bout (--stand) automatically. Pass --stand A B, or use '
+                         '--interactive to draw it (the walk is optional: it only validates the calibration)')
     return stand, walk, requested
 
 
@@ -239,6 +246,110 @@ def plot_pages(t: npt.NDArray, jme: dict, aware: dict | None, filled: npt.NDArra
     return pages
 
 
+def get_regime_labels(mode: int) -> dict[str, str]:
+    """Regime legend text of the deployed view: what each regime does to the command in this firmware mode."""
+    return {ar.aw.ID: 'ID-safe: JME at 1.0', ar.aw.SAFE: ('OOD-safe: gain ramp (placeholder floor)' if mode == 2
+                                                         else 'OOD-safe: JME at 1.0 (no ramp in mode 1)'),
+            ar.aw.DANGEROUS: 'OOD-dangerous: exo off'}
+
+
+def load_live_trace(path: Path, trace: pd.DataFrame) -> pd.DataFrame:
+    """A Jetson session trace CSV on the replay's SD clock (``t_s``): by ``stm_time_ms`` when the firmware sent it,
+    else by the tick offset at which the live ``angle_fw`` float32 samples equal the SD's (the firmware relays the
+    logged Position bit for bit)."""
+    live = pd.read_csv(path)
+    if live['stm_time_ms'].notna().any():
+        live['t_s'] = live['stm_time_ms'] / 1e3
+    else:
+        key = lambda d: list(zip(d['angle_fw_l'].astype(np.float32), d['angle_fw_r'].astype(np.float32)))   # noqa: E731
+        sd = {k: tick for k, tick in zip(key(trace), trace['tick']) if np.isfinite(k).all()}
+        offsets = [tick - sd[k] for k, tick in zip(key(live), live['tick']) if k in sd]
+        if len(offsets) < 100:
+            raise ValueError(f'{path.name}: only {len(offsets)} live angle samples match the SD log: not the same walk?')
+        offset = int(np.median(offsets))
+        live['t_s'] = (live['tick'] - offset) / 100 + trace['t_s'].iloc[0] - trace['tick'].iloc[0] / 100
+        print(f'{path.name}: aligned on {len(offsets)} matching angle samples (tick offset {offset})')
+    return live
+
+
+def plot_deployed(trace: pd.DataFrame, live: pd.DataFrame | None, config: dict, leg: str, name: str, chunk_s: float,
+                  rows: int, out_stem: Path) -> list[Path]:
+    """The deployed view, as the GUI draws it: per chunk, (1) the selected leg's raw JME (the p01 quantity, one seed)
+    and what is actually commanded (plus, with feedback, applied and measured torque / mass), (2) u at each window end
+    with the seed's cutoffs, the regime strip, the applied gain and both hip angles. ``live`` (a session trace) is
+    overlaid as dots."""
+    mode = int(config['firmware_mode'])
+    mass = config['body_mass_kg'] if mode == 2 else 1.0                                      # mode 1 cmd is N m/kg
+    s = 'lr'[LEGS[leg]]
+    entry = config['jmes'][int(trace['jme'].iloc[-1])]
+    e = STYLE.get(entry['name'])
+    t = trace['t_s'].to_numpy()
+    t_u = t - (trace['sample'] - trace['decision_end']).to_numpy() / nf.RATE_HZ               # window end, SD clock
+    cutoffs = dr.aw.load_bundle(REPO / 'deployment' / 'artifacts' / f'awareness_s{config["awareness_seed"]}.npz').cutoffs
+    labels = get_regime_labels(mode)
+    chunk_s = min(chunk_s, t[-1] - t[0])
+    starts = np.arange(t[0], t[-1], chunk_s)
+    pages = []
+    for page in range(-(-len(starts) // rows)):
+        chunk = starts[page * rows:(page + 1) * rows]
+        fig, axes = plt.subplots(2 * len(chunk), 1, figsize = (14, 4.2 * len(chunk) + 1), squeeze = False,
+                                 gridspec_kw = {'height_ratios': [2.6, 1.4] * len(chunk), 'hspace': 0.55})
+        for k, a in enumerate(chunk):
+            ax, ax_u = axes[2 * k, 0], axes[2 * k + 1, 0]
+            b = a + chunk_s
+            ax.plot(t, trace[f'jme_raw_{s}'], color = e.color if e else '#2a78d6', lw = 1.2,
+                    label = f'JME raw output: {entry.get("label", entry["name"])} (seed s2)')
+            ax.plot(t, trace[f'cmd_{s}'] / mass, color = INK, lw = 2.0,
+                    label = 'command (lab mapping downstream, N m/kg)' if mode == 1 else 'command / body mass')
+            for key, ls, lw in (('applied', ':', 1.4), ('measured', '-', 0.7)):
+                if trace[f'{key}_{s}'].notna().any():
+                    ax.plot(t, trace[f'{key}_{s}'] / mass, color = INK, ls = ls, lw = lw, label = f'{key} torque / mass')
+            if live is not None:
+                ax.plot(live['t_s'], live[f'jme_raw_{s}'], '.', color = e.color if e else '#2a78d6', ms = 3,
+                        label = 'live: JME raw')
+                ax.plot(live['t_s'], live[f'cmd_{s}'] / mass, '.', color = INK, ms = 3, label = 'live: command')
+            ax.axhline(0, color = MUTED, lw = 0.8)
+            ax.set_ylabel(f'{leg} hip (N·m/kg)\nflexion positive', color = INK, fontsize = 9)
+            ax.set_title(f'{a:.0f}–{b:.0f} s', loc = 'left', color = INK, fontsize = 10)
+            ax_u.plot(t_u, trace['u'], color = INK, lw = 1.2, label = f'u (seed {config["awareness_seed"]}), at its window end')
+            for c, regime in zip(cutoffs, ar.aw.REGIMES[1:]):
+                ax_u.axhline(c, color = REGIME_STYLE[regime][0], ls = '--', lw = 0.9)
+            for r, regime in enumerate(ar.aw.REGIMES):
+                ax_u.fill_between(t, 1.03, 1.12, where = trace['regime'].to_numpy() == r, color = REGIME_STYLE[regime][0],
+                                  lw = 0, label = labels[regime])
+            ax_u.step(t, trace['gain'], where = 'post', color = '#2a78d6', lw = 1.0, label = 'gain applied (0 = cut off)')
+            if live is not None:
+                ax_u.plot(live['t_s'], live['u'], '.', color = INK, ms = 3, label = 'live: u')
+            ax_u.set_ylim(0, 1.12)
+            ax_u.set_ylabel('u, gain', color = INK, fontsize = 9)
+            angle_ax = ax_u.twinx()
+            for i, (side, color) in enumerate((('left', HIP_COLORS[0]), ('right', HIP_COLORS[1]))):
+                angle_ax.plot(t, trace[f'hip_flex_{"lr"[i]}'], color = color, lw = 0.9, alpha = 0.8)
+                ax_u.plot([], [], color = color, lw = 0.9, label = f'{side} hip flexion (deg, right axis)')
+            angle_ax.set_ylabel('hip flexion (deg)', color = MUTED, fontsize = 9)
+            angle_ax.tick_params(colors = MUTED, labelsize = 9)
+            ax_u.set_zorder(angle_ax.get_zorder() + 1)
+            ax_u.patch.set_visible(False)
+            for x in (ax, ax_u):
+                x.set_xlim(a, b)
+                style(x)
+        axes[-1, 0].set_xlabel('time (s, SD recording clock)', color = INK, fontsize = 9)
+        handles = {}
+        for x in axes.ravel():
+            handles.update({label: h for h, label in zip(*x.get_legend_handles_labels())})
+        fig.legend(list(handles.values()), list(handles), frameon = False, fontsize = 8.5, ncols = 3, loc = 'lower left',
+                   bbox_to_anchor = (0.01, 1.0))
+        check = dr.li.SIGN_CHECKS[int(trace['sign_check'].iloc[-1])]
+        fig.suptitle(f'{name}: deployed view (live_runtime.on_tick replayed, firmware mode {mode}, sign monitor {check})'
+                     f'  (page {page + 1})', color = INK, fontsize = 11, x = 0.01, y = 1.0 + 0.9 / fig.get_figheight(),
+                     ha = 'left', va = 'bottom')
+        out = out_stem.with_name(f'{out_stem.name}_p{page + 1:02d}.png')
+        fig.savefig(out, dpi = 130, facecolor = 'white', bbox_inches = 'tight')
+        plt.close(fig)
+        pages.append(out)
+    return pages
+
+
 def plot_strides(curves: dict, parts: list[dict], ref: dict, models: list[str], title: str, out: Path) -> Path:
     """Stride-averaged curves per walking bout: each model (mean over seeds; thin: seeds) and the matched reference."""
     fig, axes = plt.subplots(1, len(parts), figsize = (4.2 * len(parts), 3.8), sharey = True, squeeze = False)
@@ -349,7 +460,7 @@ def build_output_table(t100: npt.NDArray, f: dict[str, npt.NDArray], inputs: nf.
 def run_strides(inputs: nf.NatureInputs, jme: dict, bouts: list, span: npt.NDArray, title: str, out_stem: Path) -> None:
     """D10's stride metrics and figures (``strides``); the IMU calibration walk is not compared."""
     ref = st.load_reference()
-    ca, cb = inputs.calibration['walk_s']
+    ca, cb = inputs.calibration['walk_s'] or (np.inf, -np.inf)                             # no walk given: keep all
     usable = ~inputs.filled & ~((inputs.t_s >= ca) & (inputs.t_s < cb))
     parts = st.get_parts(inputs.t_s, inputs.x[:, :, 0].astype(np.float64), usable, bouts, span, ref)
     if not parts:
@@ -375,10 +486,14 @@ def main() -> None:
     parser.add_argument('--output', type = Path, help = 'output folder (default data/model_output/<file stem>)')
     parser.add_argument('--device', choices = ('laptop', 'jetson'), default = 'laptop',
                         help = 'where the models run (laptop: PyTorch fp32 on the CPU)')
-    parser.add_argument('--stand', type = float, nargs = 2, metavar = ('A', 'B'), help = 'still bout (s): IMU gravity "up" (and, with --zero-angle, the hip angle zero)')
-    parser.add_argument('--zero-angle', action = 'store_true',
-                        help = "subtract each leg's standing hip angle (D09/D10); default: the angle as recorded")
-    parser.add_argument('--walk', type = float, nargs = 2, metavar = ('A', 'B'), help = 'walking bout (s) for the IMU heading')
+    parser.add_argument('--stand', type = float, nargs = 2, metavar = ('A', 'B'), help = 'still bout (s): IMU gravity "up" and the hip angle zero')
+    parser.add_argument('--zero-angle', action = argparse.BooleanOptionalAction,
+                        help = "subtract each leg's standing hip angle (default: live_config.json zero_hip_angle)")
+    parser.add_argument('--walk', type = float, nargs = 2, metavar = ('A', 'B'),
+                        help = 'walking bout (s): validation only (angle sign, Nature conventions, walk vs mount heading)')
+    parser.add_argument('--view', choices = ('research', 'deployed'), default = 'research',
+                        help = 'research: all candidates, 3-seed means; deployed: the live tick replayed (one JME, one seed)')
+    parser.add_argument('--live-log', type = Path, help = '--view deployed: a Jetson session trace CSV to overlay')
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--middle', type = float, metavar = 'S', help = 'analyse only the middle S seconds (same ticks for every model)')
     group.add_argument('--span', type = float, nargs = 2, metavar = ('A', 'B'), help = 'analyse only A-B s')
@@ -419,7 +534,16 @@ def main() -> None:
     stand, walk, requested = choose_windows(records, t100, f, filled100, bouts, args)
 
     # 2. Nature frame
-    inputs = nf.calibrate(records, list(stand), list(walk), args.path.stem, n_dropped, args.zero_angle)
+    if args.view == 'deployed':
+        config = dr.build_replay_config(dr.li.CONFIG, None, None)
+        trace = dr.replay(records, list(stand), args.path.stem, config)
+        trace.to_csv(f'{out_stem}_deployed.csv', index = False, float_format = '%.9g')
+        live = load_live_trace(args.live_log, trace) if args.live_log else None
+        print('\n'.join(str(p) for p in plot_deployed(trace, live, config, args.leg, args.path.name, args.chunk_s,
+                                                       args.rows, out_dir / f'{args.path.stem}_deployed')))
+        return
+    inputs = nf.calibrate(records, list(stand), args.path.stem, n_dropped, args.zero_angle,
+                          None if walk is None else list(walk))
     span = resolve_span(inputs, requested, args.allow_gaps, get_lookback_s(args.models))
     print(f'analysing {inputs.t_s[span][0]:.1f}-{inputs.t_s[span][-1]:.1f} s')
 
@@ -428,7 +552,8 @@ def main() -> None:
     if 'jme' in args.models:
         for e in est.get_available(inputs.pelvis is not None):
             print(f'  {e.label} ({e.name}: {e.inputs})')
-            jme[e.name] = est.predict_lab(t100, f, e, span) if e.lab else est.predict_jme(inputs, e, span)   # (S, N, 2)
+            jme[e.name] = (est.predict_lab(t100, f, e, span, inputs.calibration['angle_sign']) if e.lab
+                           else est.predict_jme(inputs, e, span))                               # (S, N, 2)
         skipped = [e.name for e in est.ESTIMATORS if e.name not in jme]
         if skipped:
             print(f'  left out, no pelvis IMU in the file: {", ".join(est.LABELS[m] for m in skipped)}')
@@ -441,8 +566,8 @@ def main() -> None:
              calibration = json.dumps(inputs.calibration), **saved)
     build_output_table(t100, f, inputs, jme, aware, span).to_csv(f'{out_stem}_outputs.csv', index = False, float_format = '%.6g')
     what = {'jme': 'candidate JMEs', 'awareness': 'awareness layer', 'jme+awareness': 'candidate JMEs and awareness layer'}
-    title = (f'{args.path.name}: {what[args.models]} (laptop, PyTorch fp32, as deployed'
-             + ('; JMEs: mean over seeds, raw output)' if jme else ')'))
+    title = (f'{args.path.name}: {what[args.models]} (research view: laptop, PyTorch fp32, one window per tick'
+             + ('; JMEs: mean over 3 seeds, raw output; live runs one seed: --view deployed)' if jme else ')'))
     pages = plot_pages(inputs.t_s, jme, aware, inputs.filled, span, args.leg, title, args.chunk_s, args.rows,
                        out_dir / f'{args.path.stem}_{args.models.replace("+", "_")}', dead,
                        -inputs.x[:, :, 0])                                                   # hip angles, flexion up

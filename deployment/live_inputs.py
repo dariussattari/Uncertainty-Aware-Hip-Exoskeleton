@@ -1,20 +1,29 @@
 """The lab exo's live CAN stream -> the Nature-frame inputs of our JMEs and the awareness layer (deployment plan step 12).
 
-On the device this replaces the offline ``data_processing/python/nature_frame.py`` (D09-D11), which needs the dataset
-modules and pyarrow; only ``ml/common`` is imported here. The recipe is the same, and ``check_live_inputs.py`` (laptop)
-fails unless a recorded walk streamed through here matches ``nature_frame.calibrate`` on the same recording:
+The same functions run offline: ``data_processing/python/nature_frame.calibrate`` calls ``build_standing_calibration``
+and ``convert_legs`` (the vectorized twin of ``LiveConverter.push``), so an SD log replayed offline and the live stream
+go through one calibration and one conversion; ``check_live_inputs.py`` (laptop) fails unless they agree to 1e-9.
 
-1. Hip angle: deg, flexion-negative (the models' contract). The current firmware sends the motor position flexion-
-   positive (``nature_frame.get_angle_sign`` for the 51-float layout), so it is negated; ``check_angle_sign`` refuses
-   the calibration walk if that is wrong. Not zeroed at standing (``nature_frame``'s default).
-2-3. Per thigh IMU, "up" from a still bout and the mediolateral axis from a walking bout (``signals.solve_imu_frame``),
-   rotated into the average Nature thigh frame (``artifacts/nature_thigh_frames.npz``, computed on the laptop by
-   ``scirob_replay.get_nature_frames``, which needs the Nature training data).
+Calibration only maps the sensors into the frame the Nature-trained networks expect; nothing adapts to the gait:
+
+1. Hip angle: deg, flexion-negative (the models' contract): ``angle_sign`` x firmware Position. The sign follows the
+   actuators, not the log layout: +1 since HipExoController e4c4686 (2026-11-19), -1 on the older actuators (51-float
+   logs). One source: ``get_angle_sign`` (``live_config.json`` ``angle_sign``). The standing angle must lie in
+   ``standing_angle_range_deg`` (the encoder zero is the posture at motor power-on); with ``zero_hip_angle`` it is
+   also subtracted per leg (``Calibration.angle_zero_deg``), so the angle reads 0 in the calibration stance.
+2. Per IMU, "up" from gravity over a still bout (|g| within 15%, up within 20 deg of the mount reference).
+3. The rotation about vertical (gravity cannot see it) from the IMU's fixed mount on the cuff
+   (``artifacts/imu_mount_reference.json``), made orthogonal to up; rows (up, mediolateral, anterior) form the IMU's
+   anatomical frame F, and ``R = N_leg.T @ F`` rotates it into the average Nature thigh frame
+   (``artifacts/nature_thigh_frames.npz``). The pelvis the same way (when it reports).
+4. Gyro rad/s -> deg/s; both IMU vectors rotated by R.
 5. 100 Hz -> 200 Hz by linear interpolation: each new sample emits the midpoint to the previous one, then itself.
+6. Velocity: causal 2nd-order 10 Hz Butterworth on the backward difference x 200, from zero state
+   (``features.get_causal_velocity``).
 
-Per leg (``LEG8``): hip angle deg, its causal derivative deg/s (``features.get_causal_velocity``'s 10 Hz Butterworth,
-run as a streaming filter), thigh accel m/s^2 and gyro deg/s in the Nature frame. Firmware units in: motor position
-deg, thigh accel m/s^2, gyro rad/s (exo_log.py, checked on D09).
+Per leg (``LEG8``): hip angle deg, its causal derivative deg/s, thigh accel m/s^2 and gyro deg/s in the Nature frame.
+Firmware units in: motor position deg, thigh accel m/s^2, gyro rad/s (exo_log.py, checked on D09). A runtime check
+(``check_motion``) gates assistance until walking confirms the angle sign and the IMU heading.
 """
 from dataclasses import asdict, dataclass
 import json
@@ -31,7 +40,6 @@ import signals as sg  # noqa: E402
 
 RATE_HZ = 200
 SIDES = ('l', 'r')                                       # left, right: the order of every (.., 2) leg axis
-ANGLE_SIGN = -1.0                                        # firmware flexion-positive -> contract flexion-negative
 VELOCITY_CUTOFF_HZ = 10.0                                # features.get_causal_velocity's default
 LEG8 = ['hip_angle_<leg>', 'hip_angle_<leg> (causal derivative)', *[f'thigh_imu_<leg>_{k}_{a}' for k in ('accel', 'gyro')
                                                                     for a in 'xyz']]
@@ -40,6 +48,11 @@ CHANNELS = LEG8 + [c.replace('<leg>', '<other>') for c in LEG8] + PELVIS6  # own
 STAND_S, WALK_S = 4.0, 30.0                              # exo_log.get_calibration_windows: <= 4 s still, 30 s walking
 AWARENESS_WINDOW = 600                                   # encoder_model.WINDOW: 3 s at 200 Hz
 LEG_TO_SIGNALS = [3, 4, 2, 6, 7, 5, 0, 1]                # LEG8 -> ae_data order (awareness_replay.LEG_TO_SIGNALS)
+CONFIG = Path(__file__).resolve().parent / 'live_config.json'
+SIGN_CHECKS = ('pending', 'ok', 'angle sign wrong', 'IMU mount flipped')   # check_motion results, trace codes 0..3
+MOVING_DEG_S = 20.0                                      # a leg is moving when its velocity std exceeds this
+MAX_TILT_DEG = 20.0                                      # standing up vs the mount's up
+SIGN_CORR = 0.5                                          # |corr(sagittal gyro, encoder velocity)| needed to decide
 
 
 @dataclass(frozen = True)
@@ -50,6 +63,38 @@ class Calibration:
     warnings: list
     created: str                                         # ISO time on the laptop that asked for it (Jetson clock unset)
     pelvis_rotation: list | None = None                  # (3, 3) pelvis IMU -> Nature pelvis frame; None: no pelvis IMU
+    angle_sign: float | None = None                      # firmware Position -> flexion-negative; None: a mount reference
+    gravity_norm: list | None = None                     # (2,) |mean standing accel| per thigh, m/s^2, logged only
+    angle_zero_deg: list | None = None                   # (2,) contract sign, subtracted from the hip angle; [0, 0]: not
+                                                         # zeroed; None: made before zeroing existed (recalibrate)
+
+
+def get_angle_zero(calibration: Calibration) -> npt.NDArray[np.float64]:
+    """(2,) deg subtracted from the contract-sign hip angle."""
+    return np.asarray(calibration.angle_zero_deg if calibration.angle_zero_deg is not None else [0.0, 0.0], np.float64)
+
+
+def get_row_standing(calibration: Calibration) -> npt.NDArray[np.float64]:
+    """(2,) the standing angle as it appears in converted rows (0 when zeroed): ``check_motion``'s reference."""
+    return np.asarray(calibration.standing_deg, np.float64) - get_angle_zero(calibration)
+
+
+def read_config(path: Path = CONFIG) -> dict:
+    return json.loads(path.read_text())
+
+
+def get_angle_sign(names: tuple[str, ...] | None, config: dict, override: float | None = None) -> float:
+    """The factor that makes the firmware Position flexion-negative. It follows the actuators: ``config['angle_sign']``
+    for the live stream (``names`` None) and current logs; legacy layouts by their firmware: the 51-float SD layout
+    (pelvis IMU, no status word) was only logged on the pre-2026-11-19 actuators, flexion-positive (-1); the 39-float
+    layout logged flexion-negative (+1). ``override`` for a recording that breaks the rule (52-float logs from the old
+    actuators, if any)."""
+    legacy = names is not None and ('status' not in names)
+    rule = (-1.0 if 'pelvis_acc_x' in names else 1.0) if legacy else float(config['angle_sign'])
+    sign = rule if override is None else float(override)
+    if sign not in (-1.0, 1.0):
+        raise ValueError(f'angle_sign must be -1 or +1, got {sign}')
+    return sign
 
 
 def build_nature_pelvis_frame(path: Path) -> npt.NDArray[np.float64]:
@@ -90,7 +135,7 @@ def check_angle_sign(walk_deg: npt.NDArray) -> None:
         lo, hi = np.percentile(walk_deg[:, leg], [1, 99])
         if hi - lo > 10 and -lo < hi:
             raise ValueError(f'{s}: the walking hip angle swings further positive ({hi:+.0f} deg) than negative '
-                             f'({lo:+.0f} deg). The models expect flexion-negative: check ANGLE_SIGN for this firmware')
+                             f'({lo:+.0f} deg). The models expect flexion-negative: check angle_sign (live_config.json) for these actuators')
 
 
 def check_converted(x: npt.NDArray, side: str) -> list[str]:
@@ -106,88 +151,68 @@ def check_converted(x: npt.NDArray, side: str) -> list[str]:
     return [f'{side}: mean gravity {norm:.2f} m/s^2 (accelerometer scale?)'] if abs(norm - 9.81) > 0.05 * 9.81 else []
 
 
-def build_calibration(angle_deg: npt.NDArray, acc: npt.NDArray, gyr: npt.NDArray, stand: npt.NDArray[np.bool_],
-                      walk: npt.NDArray[np.bool_], nature_frames: npt.NDArray, created: str,
-                      strict: bool = True) -> Calibration:
-    """100 Hz samples of one stand-then-walk bout -> Calibration (``nature_frame.calibrate`` steps 1-3, 5).
-    angle_deg (n, 2) firmware sign, acc (n, 2, 3) m/s^2, gyr (n, 2, 3) rad/s; stand / walk (n,) masks. With
-    ``strict`` False the angle-sign and Nature-convention checks become warnings (bench use, legs moved by hand)."""
-    n = len(angle_deg)
-    if acc.shape != (n, 2, 3) or gyr.shape != (n, 2, 3) or angle_deg.shape != (n, 2):
-        raise ValueError(f'shapes: angle {angle_deg.shape}, acc {acc.shape}, gyr {gyr.shape}; expected (n, 2), (n, 2, 3)')
-    if not (np.isfinite(angle_deg).all() and np.isfinite(acc).all() and np.isfinite(gyr).all()):
-        raise FloatingPointError('non-finite calibration samples')
-    motor = ANGLE_SIGN * angle_deg                                                        # (n, 2) flexion-negative
-    standing = motor[stand].mean(axis = 0)                                               # (2,)
-    rotations, warnings = [], []
-    checks = [lambda: check_angle_sign(motor[walk] - standing)]
-    angle, acc2, gyr2 = upsample(motor), upsample(acc), upsample(gyr)                     # (N, 2), (N, 2, 3) x 2
-    quiet, walking = upsample(stand.astype(float)) == 1.0, upsample(walk.astype(float)) == 1.0   # both ends inside
-    for i, s in enumerate(SIDES):
-        frame = sg.solve_imu_frame(acc2[:, i], gyr2[:, i], ft.get_causal_velocity(np.deg2rad(angle[:, i])), quiet, walking)
-        rotation = nature_frames[i].T @ frame                                            # (3, 3) IMU -> Nature
-        x = convert_leg(angle[walking, i], acc2[walking, i], gyr2[walking, i], rotation)
-        checks.append(lambda x = x, s = s: check_converted(x, s))
-        rotations.append(rotation)
-    for check in checks:
-        try:
-            warnings += check() or []
-        except ValueError as error:
-            if strict:
-                raise
-            warnings.append(f'NOT ENFORCED: {error}')
-    return Calibration(np.stack(rotations).tolist(), standing.tolist(), warnings, created)
-
-
 def get_standing_rotation(acc: npt.NDArray, mount_frame: npt.NDArray, nature_frame: npt.NDArray, label: str
-                          ) -> tuple[npt.NDArray[np.float64], float]:
-    """One IMU's standing accel (n, 3) -> its IMU -> Nature rotation (3, 3) and its up axis's angle (deg) from the
-    mount's: up from gravity; the mediolateral axis from ``mount_frame`` (rows up, ML, anterior in IMU coordinates)
-    made orthogonal to the new up, as ``signals.solve_imu_frame`` does with the walking gyro axis."""
+                          ) -> tuple[npt.NDArray[np.float64], float, float]:
+    """One IMU's standing accel (n, 3) -> its IMU -> Nature rotation (3, 3), its up axis's angle (deg) from the mount's,
+    and |g| (m/s^2, logged only: no scale correction). Up from gravity; the mediolateral axis from ``mount_frame``
+    (rows up, ML, anterior in IMU coordinates) made orthogonal to the new up, as ``signals.solve_imu_frame`` does with
+    the walking gyro axis. Refuses |g| more than 15% off 9.81 or up more than ``MAX_TILT_DEG`` from the mount."""
     g = acc.mean(axis = 0)                                                                # (3,) gravity reaction
     norm = float(np.linalg.norm(g))
     if abs(norm - 9.81) > 0.15 * 9.81:
         raise ValueError(f'{label}: mean standing accel {norm:.2f} m/s^2: not still, or the IMU is not reporting')
     up = g / norm
-    ml = mount_frame[1] - (mount_frame[1] @ up) * up
     tilt = float(np.degrees(np.arccos(np.clip(up @ mount_frame[0], -1, 1))))
-    if np.linalg.norm(ml) < 0.5:
-        raise ValueError(f"{label}: standing up axis is {tilt:.0f} deg from the mount's: IMU remounted? redo the mount")
+    if tilt > MAX_TILT_DEG:
+        raise ValueError(f"{label}: standing up axis is {tilt:.0f} deg from the mount's (> {MAX_TILT_DEG:.0f}): not "
+                         'standing upright, or the IMU was remounted (redo the mount reference)')
+    ml = mount_frame[1] - (mount_frame[1] @ up) * up
     ml = ml / np.linalg.norm(ml)
-    return nature_frame.T @ np.vstack([up, ml, np.cross(up, ml)]), tilt
+    return nature_frame.T @ np.vstack([up, ml, np.cross(up, ml)]), tilt, norm
 
 
 def build_standing_calibration(angle_deg: npt.NDArray, acc: npt.NDArray, stand: npt.NDArray[np.bool_],
                                mount: Calibration, nature_frames: npt.NDArray, created: str,
-                               pelvis_acc: npt.NDArray | None = None,
-                               nature_pelvis: npt.NDArray | None = None) -> Calibration:
-    """Stand-only calibration: per IMU (both thighs, and the pelvis when it reports and the mount has one), "up" from
-    gravity while standing still; the mediolateral axis (rotation about vertical, which gravity cannot see) from
-    ``mount``, a walking calibration of the same exo: the IMUs are fixed to the cuffs and belt, so that axis follows
-    the hardware, not the wearer. angle_deg (n, 2) firmware sign, acc (n, 2, 3) m/s^2, pelvis_acc (n, 3) m/s^2;
-    stand (n,) mask."""
+                               pelvis_acc: npt.NDArray | None = None, nature_pelvis: npt.NDArray | None = None, *,
+                               angle_sign: float, standing_range_deg: tuple[float, float] = (-20.0, 5.0),
+                               zero_angle: bool = False) -> Calibration:
+    """The only calibration, live and offline: per IMU (both thighs, and the pelvis when it reports and the mount has
+    one), "up" from gravity while standing still; the mediolateral axis (rotation about vertical, which gravity cannot
+    see) from ``mount``: the IMUs are fixed to the cuffs and belt, so that axis follows the hardware, not the wearer.
+    angle_deg (n, 2) firmware sign, acc (n, 2, 3) m/s^2, pelvis_acc (n, 3) m/s^2; stand (n,) mask. Refuses a standing
+    hip angle (contract sign) outside ``standing_range_deg``: the encoder zero is the posture at motor power-on.
+    ``zero_angle``: the standing angle becomes ``angle_zero_deg`` (subtracted by ``convert_legs`` / ``LiveConverter``)."""
     n = len(angle_deg)
     if acc.shape != (n, 2, 3) or angle_deg.shape != (n, 2) or stand.shape != (n,) or stand.sum() < 50:
         raise ValueError(f'shapes: angle {angle_deg.shape}, acc {acc.shape}, stand {stand.shape} ({stand.sum()} still)')
     if not (np.isfinite(angle_deg[stand]).all() and np.isfinite(acc[stand]).all()):
         raise FloatingPointError('non-finite calibration samples')
+    standing = (angle_sign * angle_deg[stand]).mean(axis = 0)                           # (2,) contract sign, deg
+    lo, hi = standing_range_deg
+    if not ((standing >= lo) & (standing <= hi)).all():
+        raise ValueError(f'standing hip angle {np.round(standing, 1)} deg is outside [{lo:g}, {hi:g}] (flexion '
+                         'negative): power the exo on while the wearer stands upright, or check angle_sign')
     mount_frames = nature_frames @ np.asarray(mount.rotations)                           # (2, 3, 3) IMU frame rows
-    rotations, warnings = [], [f'stand-only; mediolateral axis from mount {mount.created}']
+    rotations, norms = [], []
+    warnings = [f'stand-only; mediolateral axis from mount {mount.created}']
     for i, s in enumerate(SIDES):
-        rotation, tilt = get_standing_rotation(acc[stand, i], mount_frames[i], nature_frames[i], s)
+        rotation, tilt, norm = get_standing_rotation(acc[stand, i], mount_frames[i], nature_frames[i], s)
         rotations.append(rotation)
-        warnings += [f'{s}: up {tilt:.0f} deg from the mount reference'] if tilt > 20 else []
+        norms.append(norm)
+        warnings.append(f'{s}: up {tilt:.1f} deg from the mount reference, |g| {norm:.2f} m/s^2')
     pelvis_rotation = None
     has_pelvis = pelvis_acc is not None and float(np.linalg.norm(pelvis_acc[stand].mean(axis = 0))) > 5.0
     if has_pelvis and mount.pelvis_rotation is not None and nature_pelvis is not None:
-        rotation, tilt = get_standing_rotation(pelvis_acc[stand], nature_pelvis @ np.asarray(mount.pelvis_rotation),
-                                               nature_pelvis, 'pelvis')
+        rotation, tilt, norm = get_standing_rotation(pelvis_acc[stand], nature_pelvis @ np.asarray(mount.pelvis_rotation),
+                                                     nature_pelvis, 'pelvis')
         pelvis_rotation = rotation.tolist()
-        warnings += [f'pelvis: up {tilt:.0f} deg from the mount reference'] if tilt > 20 else []
+        warnings.append(f'pelvis: up {tilt:.1f} deg from the mount reference, |g| {norm:.2f} m/s^2')
     else:
         warnings.append('no pelvis calibration (no pelvis IMU, or the mount has none): pelvis models stay at 0')
-    standing = (ANGLE_SIGN * angle_deg[stand]).mean(axis = 0)
-    return Calibration(np.stack(rotations).tolist(), standing.tolist(), warnings, created, pelvis_rotation)
+    zero = standing if zero_angle else np.zeros(2)
+    warnings.append(f'hip angle zero {np.round(zero, 2)} deg' + (' (the standing angle)' if zero_angle else ' (not zeroed)'))
+    return Calibration(np.stack(rotations).tolist(), standing.tolist(), warnings, created, pelvis_rotation,
+                       float(angle_sign), norms, zero.tolist())
 
 
 def save_calibration(calibration: Calibration, path: Path) -> None:
@@ -204,11 +229,65 @@ def load_calibration(path: Path) -> Calibration:
     return calibration
 
 
+def convert_legs(angle_deg: npt.NDArray, acc: npt.NDArray, gyr: npt.NDArray, calibration: Calibration
+                 ) -> npt.NDArray[np.float64]:
+    """Whole arrays, the vectorized twin of ``LiveConverter.push`` (same steps, same order, velocity filter from zero
+    state): angle_deg (n, 2) firmware sign, acc (n, 2, 3) m/s^2, gyr (n, 2, 3) rad/s -> (2n - 1, 2, 8) LEG8 per leg."""
+    n = len(angle_deg)
+    if angle_deg.shape != (n, 2) or acc.shape != (n, 2, 3) or gyr.shape != (n, 2, 3):
+        raise ValueError(f'shapes: angle {angle_deg.shape}, acc {acc.shape}, gyr {gyr.shape}; expected (n, 2), (n, 2, 3)')
+    if calibration.angle_sign not in (-1.0, 1.0):
+        raise ValueError(f'calibration {calibration.created} has no angle_sign')
+    rotations = np.asarray(calibration.rotations, dtype = np.float64)                     # (2, 3, 3)
+    angle = upsample(calibration.angle_sign * np.asarray(angle_deg, np.float64)) - get_angle_zero(calibration)  # (N, 2)
+    acc2 = upsample(np.asarray(acc, np.float64))                                          # (N, 2, 3)
+    gyr2 = np.rad2deg(upsample(np.asarray(gyr, np.float64)))                              # (N, 2, 3) deg/s
+    step = np.zeros_like(angle)
+    step[1:] = (angle[1:] - angle[:-1]) * RATE_HZ                                          # (N, 2) backward difference
+    b, a = butter(2, VELOCITY_CUTOFF_HZ, fs = RATE_HZ)
+    velocity = lfilter(b, a, step, axis = 0)                                               # (N, 2), zero initial state
+    return np.concatenate([angle[..., None], velocity[..., None], np.einsum('lij,nlj->nli', rotations, acc2),
+                           np.einsum('lij,nlj->nli', rotations, gyr2)], axis = 2)          # (N, 2, 8)
+
+
+def convert_pelvis(pelvis: npt.NDArray, calibration: Calibration) -> npt.NDArray[np.float64] | None:
+    """Pelvis (n, 6) accel m/s^2 then gyro rad/s -> (2n - 1, 6) PELVIS6, the twin of ``LiveConverter.push_pelvis``;
+    None without a pelvis calibration."""
+    out = None
+    if calibration.pelvis_rotation is not None:
+        rotation = np.asarray(calibration.pelvis_rotation, dtype = np.float64)            # (3, 3)
+        up = upsample(np.asarray(pelvis, np.float64))                                      # (N, 6)
+        out = np.column_stack([up[:, :3] @ rotation.T, np.rad2deg(up[:, 3:]) @ rotation.T])
+    return out
+
+
+def check_motion(rows: npt.NDArray, standing_deg: npt.NDArray) -> str:
+    """The runtime sign monitor on one converted window (n, 2, >= 8), Nature frame. Per moving leg (velocity std above
+    ``MOVING_DEG_S``) the sagittal gyro (channel 7) must move against the encoder velocity (channel 1): corr below
+    -``SIGN_CORR`` is right, above +``SIGN_CORR`` wrong. Wrong is then attributed by the angle's excursion from
+    ``standing_deg`` (2,): walking flexes further than it extends, so a positive-dominant excursion means the angle
+    sign is wrong, else the IMU heading is. One of ``SIGN_CHECKS``; 'pending' until a moving leg decides."""
+    x = np.asarray(rows, np.float64)
+    results = []
+    for leg in range(2):
+        moving = float(np.std(x[:, leg, 1])) > MOVING_DEG_S
+        r = sg.get_corr(x[:, leg, 7], x[:, leg, 1]) if moving else 0.0
+        lo, hi = np.percentile(x[:, leg, 0] - standing_deg[leg], [1, 99])
+        wrong = 'angle sign wrong' if -lo < hi else 'IMU mount flipped'
+        results.append('ok' if r < -SIGN_CORR else (wrong if r > SIGN_CORR else 'pending'))
+    failed = [r for r in results if r not in ('ok', 'pending')]
+    return failed[0] if failed else ('ok' if 'ok' in results else 'pending')
+
+
 class LiveConverter:
     """Streaming ``convert_leg`` for both legs: one 100 Hz sample in, the 200 Hz LEG8 rows out. Owns the previous
     sample and the velocity filter's state; ``reset`` when the stream restarts (the offline filter starts from zero)."""
 
     def __init__(self, calibration: Calibration) -> None:
+        if calibration.angle_sign not in (-1.0, 1.0):
+            raise ValueError(f'calibration {calibration.created} has no angle_sign (made before it existed): recalibrate')
+        self.angle_sign = float(calibration.angle_sign)
+        self.angle_zero = get_angle_zero(calibration)                                   # (2,) contract sign, deg
         self.rotations = np.asarray(calibration.rotations, dtype = np.float64)          # (2, 3, 3)
         self.pelvis_rotation = (None if calibration.pelvis_rotation is None
                                 else np.asarray(calibration.pelvis_rotation, dtype = np.float64))   # (3, 3) or None
@@ -223,7 +302,8 @@ class LiveConverter:
 
     def push(self, angle_deg: npt.NDArray, acc: npt.NDArray, gyr: npt.NDArray) -> npt.NDArray[np.float64]:
         """(2,) firmware deg, (2, 3) m/s^2, (2, 3) rad/s -> (k, 2, 8) LEG8 per leg (left, right), k = 1 first, else 2."""
-        sample = (ANGLE_SIGN * np.asarray(angle_deg, np.float64), np.asarray(acc, np.float64), np.asarray(gyr, np.float64))
+        sample = (self.angle_sign * np.asarray(angle_deg, np.float64) - self.angle_zero, np.asarray(acc, np.float64),
+                  np.asarray(gyr, np.float64))
         if self.previous is None:
             raws = [sample]
         else:

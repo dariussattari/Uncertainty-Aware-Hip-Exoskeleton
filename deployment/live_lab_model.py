@@ -1,7 +1,7 @@
 """The Lab Model (HipExoGPUCode TCN, ``current_best_TCN.pt``) on the live CAN stream, as its deployed pipeline feeds it.
 
 Streaming version of ``data_processing/python/estimators.predict_lab`` (D09), which ``check_live_inputs.py`` compares
-it against: per leg the raw 14 features of ``estimators.get_lab_rows`` (hip angle rad negated, motor speed ERPM -> rad/s
+it against: per leg the raw 14 features of ``estimators.get_lab_rows`` (hip angle rad flexion-negative, motor speed ERPM -> rad/s
 signed left +, right -, thigh accel / gyro as (-y, x, z), then the pelvis accel and gyro unchanged), the velocity column
 low-passed causally at 10 Hz (2nd order, at 100 Hz, started at the first value), the fixed scaler, 100 -> 200 Hz linear,
 and the two legs interleaved row by row (main.py's ``window_mode: interleaved``): at 200 Hz sample k the left window
@@ -40,11 +40,14 @@ def load_lab_model(code: Path, weights: Path, device: str) -> torch.nn.Module:
 
 
 def build_lab_rows(angle_deg: npt.NDArray, speed_erpm: npt.NDArray, acc: npt.NDArray, gyr: npt.NDArray,
-                   pelvis: npt.NDArray) -> npt.NDArray[np.float64]:
+                   pelvis: npt.NDArray, angle_sign: float) -> npt.NDArray[np.float64]:
     """One 100 Hz sample -> (2, 14) raw rows, legs (left, right). angle (2,) deg, speed (2,) ERPM, acc / gyr (2, 3)
-    m/s^2 / rad/s, pelvis (6,) accel then gyro, as the firmware sends them."""
+    m/s^2 / rad/s, pelvis (6,) accel then gyro, as the firmware sends them. The hip angle is made flexion-negative with
+    ``angle_sign`` (``live_inputs.get_angle_sign``; the lab's unconditional negation is the 51-float case, -1). The
+    ERPM sign flipped with the position on the 2026-11-19 actuators (VELOCITY_SIGN x speed tracks d(contract angle)/dt
+    on both HIP014 and HIP389, corr +1.00), so VELOCITY_SIGN is unchanged."""
     rows = np.empty((2, N_FEATURES))
-    rows[:, 0] = -np.deg2rad(angle_deg)
+    rows[:, 0] = np.deg2rad(angle_sign * np.asarray(angle_deg, np.float64))
     rows[:, 1] = VELOCITY_SIGN * speed_erpm * ERPM_TO_RAD_S
     rows[:, 2:5] = np.column_stack([-acc[:, 1], acc[:, 0], acc[:, 2]])
     rows[:, 5:8] = np.column_stack([-gyr[:, 1], gyr[:, 0], gyr[:, 2]])

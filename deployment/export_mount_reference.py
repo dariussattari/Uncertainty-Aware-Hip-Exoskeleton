@@ -1,10 +1,11 @@
 """Save the exo's IMU mount reference for the stand-only calibration (``live_inputs.build_standing_calibration``).
 
 Standing still shows each IMU's tilt but not its rotation about vertical; that follows the hardware (IMUs fixed to the
-thigh cuffs and the belt), so it is taken once from a walking calibration of the same exo: the offline
-``nature_frame.calibrate`` of one recording (thighs and, if logged, the pelvis). Redo it when an IMU is remounted.
+thigh cuffs and the belt), so it is taken once from a walking solve on the same exo
+(``nature_frame.solve_mount_reference``, thighs and, if logged, the pelvis). This is a property of the hardware, not a
+per-wearer calibration. Redo it when an IMU is remounted.
 
-    .venv/bin/python deployment/export_mount_reference.py [recording.bin]   # -> deployment/artifacts/imu_mount_reference.json
+    .venv/bin/python deployment/export_mount_reference.py [recording.bin [out.json]]   # default out: deployment/artifacts/imu_mount_reference.json
 """
 from pathlib import Path
 import sys
@@ -27,16 +28,11 @@ def main() -> None:
     t_s, f, _ = exo_log.get_uniform(records)
     angle = np.column_stack([f[f'{s}_motor_pos'] for s in li.SIDES])                         # (n, 2)
     windows = exo_log.get_calibration_windows(exo_log.get_bouts(t_s, angle))
-    offline = nf.calibrate(records, list(windows['stand']), list(windows['walk']), path.stem, n_dropped)
-    cal = offline.calibration
-    pelvis = cal.get('pelvis_rotation')
-    notes = [f'mount reference: offline walking calibration of {path.stem}, same exo']
-    notes += [f'pelvis mediolateral corr {cal["pelvis_ml_corr"]:.2f}'] if pelvis is not None else ['no pelvis IMU logged']
-    mount = li.Calibration(np.stack([cal['thigh_rotations'][s] for s in li.SIDES]).tolist(), [0.0, 0.0], notes,
-                           f'mount-{path.stem}', pelvis)
-    li.save_calibration(mount, OUT)
-    li.load_calibration(OUT)                                                       # fails unless (2, 3, 3) rotations
-    print(f'{OUT.relative_to(REPO)}: {notes}')
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else OUT
+    mount = nf.solve_mount_reference(records, list(windows['stand']), list(windows['walk']), path.stem)
+    li.save_calibration(mount, out)
+    li.load_calibration(out)                                                       # fails unless (2, 3, 3) rotations
+    print(f'{out}: {mount.warnings} ({n_dropped} unframed records dropped)')
 
 
 if __name__ == '__main__':

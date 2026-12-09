@@ -23,8 +23,8 @@ before the window end (``HIP_DELAY``).
 The Lab Model (HipExoGPUCode dev/lucien TCN, PyTorch weights of the deployed engine, D08) through main.py's pipeline:
 the lab's axis remap (``can_rx._remap_buffer``: accel/gyro (-y, x, z), hip angle negated, velocity from the motor's
 ERPM with 10 Hz low-pass), its fixed scaler, 2x upsampling, and 186 interleaved L/R rows. Output sign flipped to flexion-positive. The remap's
-angle negation is right for the 51-float firmware the Lab Model needs (it logs the angle flexion-positive), so the D09
-variant with the angle un-negated is gone (D09, update 2026-11-12).
+angle negation is right for the 51-float firmware (it logs the angle flexion-positive); here the angle is made
+flexion-negative with ``live_inputs.get_angle_sign`` instead, which reproduces it there and holds on the newer actuators.
 
 Without a pelvis IMU in the recording (39-float firmware), the pelvis models are left out.
 """
@@ -141,16 +141,17 @@ def load_lab_model() -> tuple[torch.nn.Module, npt.NDArray, npt.NDArray]:
     return model.eval(), scaler.mean_.astype(np.float64), scaler.scale_.astype(np.float64)
 
 
-def get_lab_rows(f: dict[str, npt.NDArray]) -> npt.NDArray[np.float64]:
+def get_lab_rows(f: dict[str, npt.NDArray], angle_sign: float) -> npt.NDArray[np.float64]:
     """SD fields (100 Hz) -> the Lab Model's 14 raw features per leg, as ``can_rx._remap_buffer``: (n, 2, 14).
-    Hip angle negated and velocity signed left +, right - (on the 51-float firmware both come out flexion-negative);
+    Hip angle times ``angle_sign`` (``live_inputs.get_angle_sign``; the lab's negation is the 51-float case) and
+    velocity signed left +, right - (both come out flexion-negative on either actuator generation);
     pelvis accel then gyro x, y, z unchanged, the same for both legs."""
     pelvis = np.column_stack([f[f'pelvis_{k}_{a}'] for k in ('acc', 'gyro') for a in 'xyz'])  # (n, 6)
     rows = []
     for s, velo_sign in (('l', 1.0), ('r', -1.0)):
         acc = np.column_stack([-f[f'{s}_imu_acc_y'], f[f'{s}_imu_acc_x'], f[f'{s}_imu_acc_z']])
         gyr = np.column_stack([-f[f'{s}_imu_gyro_y'], f[f'{s}_imu_gyro_x'], f[f'{s}_imu_gyro_z']])
-        rows.append(np.column_stack([-np.deg2rad(f[f'{s}_motor_pos']),
+        rows.append(np.column_stack([np.deg2rad(angle_sign * f[f'{s}_motor_pos']),
                                      velo_sign * f[f'{s}_motor_speed'] * ERPM_TO_RAD_S, acc, gyr, pelvis]))
     return np.stack(rows, axis = 1)
 
@@ -170,13 +171,13 @@ def run_lab_interleaved(model: torch.nn.Module, left: npt.NDArray, right: npt.ND
     return out
 
 
-def predict_lab(t_s: npt.NDArray, f: dict[str, npt.NDArray], estimator: Estimator, span: npt.NDArray[np.bool_]
-                ) -> npt.NDArray[np.float32]:
+def predict_lab(t_s: npt.NDArray, f: dict[str, npt.NDArray], estimator: Estimator, span: npt.NDArray[np.bool_],
+                angle_sign: float) -> npt.NDArray[np.float32]:
     """The Lab Model through main.py's pipeline on the raw 100 Hz fields: (1, 2n - 1, 2) on the 200 Hz grid."""
     from scipy.signal import butter, lfilter, lfilter_zi
     model, mean, scale = load_lab_model()
     b, a = butter(2, 10.0, fs = 100)
-    raw = get_lab_rows(f)                                                                  # (n, 2, 14)
+    raw = get_lab_rows(f, angle_sign)                                                      # (n, 2, 14)
     v = raw[:, :, 1]
     raw[:, :, 1] = np.stack([lfilter(b, a, v[:, k], zi = lfilter_zi(b, a) * v[0, k])[0] for k in range(2)], 1)
     _, up = nf.upsample(t_s, (raw - mean) / scale)                                        # (N, 2, 14) at 200 Hz

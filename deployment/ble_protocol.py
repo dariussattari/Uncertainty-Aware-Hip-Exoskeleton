@@ -1,7 +1,10 @@
 """Bluetooth LE packets between the Jetson's live runtime (``live_runtime.py``) and the laptop GUI (``live_gui.py``).
 
 Jetson -> laptop, notifications on STATUS_UUID, 10 Hz:
-    0xAA | 0x21 | STATUS_FIELDS as little-endian float32 | 0xBB                       (54 bytes)
+    0xAA | 0x21 | STATUS_FIELDS as little-endian float32 | 0xBB                       (54 bytes; frozen: legacy, its
+                                                                                       moment_l/r = filtered JME)
+    0xAA | 0x22 | TRACE_ROWS x TRACE_FIELDS as little-endian float32 | 0xBB           (every control tick, batched 10
+                                                                                       ticks a frame; TCP link only)
 Laptop -> Jetson, writes on COMMAND_UUID, the HM-10 GUI's frame (lab ``ble_comm.send_typed_floats``):
     0xAA 0xAA | uint16 header LE | 8 x float32 LE | 0xBB 0xBB                         (38 bytes, sent in 20-byte chunks)
 
@@ -22,8 +25,20 @@ STATUS_SIZE = 2 + 4 * len(STATUS_FIELDS) + 1
 STATES = ('not calibrated', 'calibrating: stand still', 'calibrating: walk', 'ready, output off', 'output on', 'error')
 NO_REGIME = -1.0                                         # 'regime' when the awareness layer has no fresh decision
 
+# One row per 100 Hz control tick (live_runtime.build_trace_row; the session CSV on the Jetson has the same columns,
+# and data_processing/python/deployed_replay.py writes them offline). NaN = not available (e.g. no feedback in mode 1).
+TRACE_FIELDS = ('tick', 'sample', 'stm_time_ms', 'angle_fw_l', 'angle_fw_r', 'hip_flex_l', 'hip_flex_r', 'jme',
+                'jme_raw_l', 'jme_raw_r', 'u', 'regime', 'decision_end', 'gain', 'sign_check', 'cmd_l', 'cmd_r',
+                'applied_l', 'applied_r', 'measured_l', 'measured_r', 'bio_l', 'bio_r', 'standing_l', 'standing_r',
+                'g_l', 'g_r', 'firmware_mode', 'control_law')
+TRACE_ID = 0x22
+TRACE_ROWS = 10
+TRACE_SIZE = 2 + 4 * len(TRACE_FIELDS) * TRACE_ROWS + 1
+FRAMES = {STATUS_ID: (STATUS_FIELDS, 1), TRACE_ID: (TRACE_FIELDS, TRACE_ROWS)}   # frame id -> (fields, rows a frame)
+
 SELECT_JME, CALIBRATE, SET_OUTPUT = 0x10, 0x11, 0x12      # command headers; payload[0]: JME index / unused / 0 or 1
 RESET = 0x13                                             # output off, calibration deleted, every stream and filter emptied
+SET_LAW = 0x14                                           # payload[0]: live_runtime.CONTROL_LAWS index; ignored while output is on
 COMMAND_FLOATS = 8
 COMMAND_SIZE = 2 + 2 + 4 * COMMAND_FLOATS + 2
 
@@ -36,6 +51,19 @@ class Command:
 
 def pack_status(values: dict[str, float]) -> bytes:
     return bytes([0xAA, STATUS_ID]) + struct.pack(f'<{len(STATUS_FIELDS)}f', *(values[k] for k in STATUS_FIELDS)) + b'\xbb'
+
+
+def pack_trace(rows: list[dict[str, float]]) -> bytes:
+    """TRACE_ROWS trace rows -> one 0x22 frame."""
+    if len(rows) != TRACE_ROWS:
+        raise ValueError(f'a trace frame holds {TRACE_ROWS} rows, got {len(rows)}')
+    values = [float(r[k]) for r in rows for k in TRACE_FIELDS]
+    return bytes([0xAA, TRACE_ID]) + struct.pack(f'<{len(values)}f', *values) + b'\xbb'
+
+
+def get_frame_size(frame_id: int) -> int:
+    fields, rows = FRAMES[frame_id]
+    return 2 + 4 * len(fields) * rows + 1
 
 
 def pack_command(header: int, values: list[float] | None = None) -> bytes:
@@ -67,6 +95,38 @@ class StatusParser:
                 del self.buffer[:start + 1]
         if len(self.buffer) > 4 * STATUS_SIZE:                            # no marker in a long run: drop the junk
             del self.buffer[:-STATUS_SIZE]
+        return out
+
+
+class FrameParser:
+    """Notification bytes in, (frame id, rows) out for every frame in ``FRAMES`` (0x21 status: one row; 0x22 trace:
+    TRACE_ROWS rows); skips to the next marker on a bad frame."""
+
+    def __init__(self) -> None:
+        self.buffer = bytearray()
+
+    def feed(self, data: bytes) -> list[tuple[int, list[dict[str, float]]]]:
+        self.buffer += data
+        out = []
+        for _ in range(len(self.buffer)):                                 # bounded: every pass consumes >= 1 byte
+            starts = {i: self.buffer.find(bytes([0xAA, i])) for i in FRAMES}
+            found = {i: k for i, k in starts.items() if k >= 0}
+            frame_id = min(found, key = found.get) if found else None
+            start = found.get(frame_id, -1)
+            size = get_frame_size(frame_id) if frame_id is not None else 0
+            if start < 0 or start + size > len(self.buffer):
+                break
+            frame = self.buffer[start:start + size]
+            if frame[-1] == 0xBB:
+                fields, n_rows = FRAMES[frame_id]
+                values = struct.unpack(f'<{len(fields) * n_rows}f', frame[2:-1])
+                out.append((frame_id, [dict(zip(fields, values[k * len(fields):(k + 1) * len(fields)]))
+                                       for k in range(n_rows)]))
+                del self.buffer[:start + size]
+            else:
+                del self.buffer[:start + 1]
+        if len(self.buffer) > 4 * TRACE_SIZE:                             # no marker in a long run: drop the junk
+            del self.buffer[:-TRACE_SIZE]
         return out
 
 
@@ -103,12 +163,19 @@ def check_protocol() -> None:
     for i in range(0, len(stream), 7):                                    # 7-byte chunks: frames split anywhere
         got += parser.feed(stream[i:i + 7])
     assert got == [status, status], got
+    trace = [{k: float(10 * r + i) for i, k in enumerate(TRACE_FIELDS)} for r in range(TRACE_ROWS)]
+    mixed = pack_status(status) + b'\x00\xaa' + pack_trace(trace) + pack_status(status)[:-1] + b'\x01' + pack_trace(trace) + pack_status(status)
+    frames, fparser = [], FrameParser()
+    for i in range(0, len(mixed), 13):                                    # 13-byte chunks
+        frames += fparser.feed(mixed[i:i + 13])
+    assert [f for f, _ in frames] == [STATUS_ID, TRACE_ID, TRACE_ID, STATUS_ID], [f for f, _ in frames]
+    assert frames[0][1] == [status] and frames[1][1] == trace and frames[2][1] == trace, 'trace round trip'
     command = pack_command(SELECT_JME, [2.0])
     commands, cparser = [], CommandParser()
     for chunk in (b'\xaa' + command[:15], command[15:], command + command[:3], command[3:]):
         commands += cparser.feed(chunk)
     assert [c.header for c in commands] == [SELECT_JME] * 3 and commands[0].values[0] == 2.0, commands
-    print('ble_protocol: status and command round trips OK')
+    print('ble_protocol: status, trace (mixed 0x21 / 0x22, one corrupted) and command round trips OK')
 
 
 if __name__ == '__main__':
