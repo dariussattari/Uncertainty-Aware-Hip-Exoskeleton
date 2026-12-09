@@ -143,11 +143,16 @@ def main() -> None:
     parser.add_argument('--uncalibrated', action = 'store_true', help = 'start without a calibration')
     parser.add_argument('--mode', type = int, choices = (1, 2), help = 'firmware mode (default: the config)')
     parser.add_argument('--mass', type = float, help = 'body mass kg (mode 2)')
+    parser.add_argument('--jme', help = 'JME name from live_config.json to start on (default: its default_jme)')
+    parser.add_argument('--law', choices = lr.CONTROL_LAWS, help = 'mode-2 control law to start on (default: the config)')
     parser.add_argument('--angle-sign', type = float, choices = (-1.0, 1.0), help = 'override the recording\'s rule')
     parser.add_argument('--config', type = Path, default = li.CONFIG)
     args = parser.parse_args()
     logging.basicConfig(level = logging.INFO, format = '%(asctime)s %(levelname)s %(message)s')
-    config = dr.build_replay_config(args.config, args.mode, args.mass)
+    config = dr.build_replay_config(args.config, args.mode, args.mass, law = args.law)
+    names = [j['name'] for j in config['jmes']]
+    if args.jme is not None and args.jme not in names:
+        raise ValueError(f'--jme {args.jme}: not in live_config.json ({names})')
     config['signs_verified'] = config['signs_verified'] or 'sim: nothing sent'          # mode 2 switchable from the GUI
     records, _ = exo_log.read_log(args.path)
     raw = nf.get_raw(records)
@@ -169,7 +174,7 @@ def main() -> None:
                          cutoffs = tuple(runtime.bundle.cutoffs), motor_ids = get_motor_ids(config, sign))
     lr.reset_outputs(control)
     clock = lr.SimClock()
-    shared = lr.Shared(jme = config['default_jme'], now = clock)
+    shared = lr.Shared(jme = names.index(args.jme) if args.jme else config['default_jme'], now = clock)
     player = Player(int(np.clip(round(args.start * lr.TICK_HZ), 0, len(samples) - 1)), len(samples), lr.TICK_HZ)
     runtime_parser, sim_parser = bp.CommandParser(), bp.CommandParser()
 
