@@ -281,10 +281,10 @@ def handle_command(data: bytes, parser: bp.CommandParser, shared: Shared, n_jmes
                 shared.calibrate_requested, shared.output_on = True, False
             elif command.header == bp.RESET:
                 shared.reset_requested, shared.output_on, shared.decision = True, False, None
-            elif command.header == bp.SET_LAW and int(command.values[0]) in range(len(CONTROL_LAWS)) and not shared.output_on:
-                shared.law = CONTROL_LAWS[int(command.values[0])]                    # switch only with the output off
-            elif command.header == bp.SET_MODE and int(command.values[0]) in OUTPUT_SIGN and not shared.output_on:
-                shared.mode = int(command.values[0])                                 # switch only with the output off
+            elif command.header == bp.SET_LAW and int(command.values[0]) in range(len(CONTROL_LAWS)):
+                shared.law, shared.output_on = CONTROL_LAWS[int(command.values[0])], False   # a switch turns it off
+            elif command.header == bp.SET_MODE and int(command.values[0]) in OUTPUT_SIGN:
+                shared.mode, shared.output_on = int(command.values[0]), False        # a switch turns the output off
             elif command.header == bp.SET_OUTPUT:
                 shared.output_on = command.values[0] >= 0.5
             else:
@@ -426,7 +426,7 @@ def finish_calibration(control: Control, shared: Shared) -> None:
 
 
 def set_mode(control: Control, mode: int) -> None:
-    """The GUI's SET_MODE (output already off): firmware mode and its output_sign, outputs restarted; mode 2 is refused
+    """The GUI's SET_MODE (it turned the output off): firmware mode and its output_sign, outputs restarted; mode 2 is refused
     without ``body_mass_kg`` and ``signs_verified``, as ``load_config`` refuses it. The board must be switched to the
     same torque source (lab BLE header 8) or the output gate refuses ('firmware mode mismatch')."""
     config = control.config

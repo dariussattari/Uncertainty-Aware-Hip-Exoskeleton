@@ -38,8 +38,8 @@ FRAMES = {STATUS_ID: (STATUS_FIELDS, 1), TRACE_ID: (TRACE_FIELDS, TRACE_ROWS)}  
 
 SELECT_JME, CALIBRATE, SET_OUTPUT = 0x10, 0x11, 0x12      # command headers; payload[0]: JME index / unused / 0 or 1
 RESET = 0x13                                             # output off, calibration deleted, every stream and filter emptied
-SET_LAW = 0x14                                           # payload[0]: live_runtime.CONTROL_LAWS index; ignored while output is on
-SET_MODE = 0x15                                          # payload[0]: firmware mode 1 or 2; ignored while output is on
+SET_LAW = 0x14                                           # payload[0]: live_runtime.CONTROL_LAWS index; turns the output off
+SET_MODE = 0x15                                          # payload[0]: firmware mode 1 or 2; turns the output off
 SIM_SEEK, SIM_PAUSE, SIM_SPEED = 0x30, 0x31, 0x32        # sim_jetson.py only (recording s / 1 pause, 0 play / x real time)
 COMMAND_FLOATS = 8
 COMMAND_SIZE = 2 + 2 + 4 * COMMAND_FLOATS + 2

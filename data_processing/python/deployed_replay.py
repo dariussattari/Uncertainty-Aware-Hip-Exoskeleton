@@ -207,26 +207,22 @@ def check_deployed(records: npt.NDArray[np.void], stand_s: list[float], label: s
 
 
 def check_set_law() -> None:
-    """The GUI's SET_LAW switches the mode-2 law only while the output is off; a bad index is ignored."""
+    """The GUI's SET_LAW switches the mode-2 law and turns the output off; a bad index changes nothing."""
     parser, shared = lr.bp.CommandParser(), lr.Shared(output_on = True)
     lr.handle_command(lr.bp.pack_command(lr.bp.SET_LAW, [1.0]), parser, shared, 1)
-    assert shared.law is None, 'SET_LAW applied while the output was on'
-    shared.output_on = False
-    for index in (1.0, 7.0):
-        lr.handle_command(lr.bp.pack_command(lr.bp.SET_LAW, [index]), parser, shared, 1)
-    assert shared.law == 'scirob', shared.law
+    assert shared.law == 'scirob' and not shared.output_on, (shared.law, shared.output_on)
+    shared.output_on = True
+    lr.handle_command(lr.bp.pack_command(lr.bp.SET_LAW, [7.0]), parser, shared, 1)
+    assert shared.law == 'scirob' and shared.output_on, 'a bad index acted'
     print('check_set_law: OK')
 
 
 def check_set_mode() -> None:
-    """SET_MODE switches the firmware mode (and output_sign) only while the output is off; mode 2 needs a body mass
+    """SET_MODE turns the output off and switches the firmware mode (and output_sign); mode 2 needs a body mass
     and signs_verified."""
     parser, shared = lr.bp.CommandParser(), lr.Shared(output_on = True)
     lr.handle_command(lr.bp.pack_command(lr.bp.SET_MODE, [2.0]), parser, shared, 1)
-    assert shared.mode is None, 'SET_MODE applied while the output was on'
-    shared.output_on = False
-    lr.handle_command(lr.bp.pack_command(lr.bp.SET_MODE, [2.0]), parser, shared, 1)
-    assert shared.mode == 2, shared.mode
+    assert shared.mode == 2 and not shared.output_on, (shared.mode, shared.output_on)
     control = types.SimpleNamespace(config = {'firmware_mode': 1, 'output_sign': -1.0, 'body_mass_kg': None,
                                               'signs_verified': None})
     lr.set_mode(control, 2)

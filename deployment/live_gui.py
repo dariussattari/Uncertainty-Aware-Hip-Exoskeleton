@@ -227,7 +227,7 @@ class LiveGui:
                   command = lambda: self.send(bp.CALIBRATE)).pack(side = tk.RIGHT, padx = 4)
         if self.sim:
             self.build_sim_bar()
-        modes = tk.LabelFrame(self.root, text = 'Firmware mode and control law (switch with the output off; '
+        modes = tk.LabelFrame(self.root, text = 'Firmware mode and control law (a switch turns the output off; '
                                                 'mode 2 needs the board on torque source 2: lab app, header 8)')
         modes.pack(side = tk.TOP, fill = tk.X, padx = 4)
         self.mode_var = tk.IntVar(value = self.config['firmware_mode'])
@@ -374,6 +374,9 @@ class LiveGui:
         if rows:
             self.draw(rows, from_trace)
             self.show_checks(rows[-1], from_trace)
+        if rows and from_trace:                                              # the buttons show what the runtime runs
+            self.mode_var.set(int(rows[-1]['firmware_mode']))
+            self.law_var.set(('nature', 'scirob')[int(rows[-1]['control_law'])])
         with self.lock:
             last_status = self.status_rows[-1] if self.status_rows else None
             for fh, _ in (self.trace_log, self.status_log):
