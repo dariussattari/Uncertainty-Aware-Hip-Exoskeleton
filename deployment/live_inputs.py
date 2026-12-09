@@ -360,10 +360,13 @@ def build_awareness_inputs(window: npt.NDArray) -> tuple[npt.NDArray[np.float32]
     """The last 3 s (600, 2, 16) -> the awareness layer's 16 signals (1, 16, 600) and 7 rhythm features (1, 7), as
     ``awareness_replay.get_inputs`` at one window end: per leg, left first, unmirrored, ae_data order; the features
     from ``features.get_spectral_features`` on each hip angle and ``get_step_regularity`` on the thighs' long axis.
-    NaN features (flat or missing signal) mean the window gets no u (``awareness.get_features`` refuses it)."""
+    NaN features (missing samples, or a frozen encoder: a leg's angle dead flat while its thigh gyro moves) mean the
+    window gets no u (``awareness.get_features`` refuses it); a flat angle on a still thigh is standing and gets u."""
     if window.shape != (AWARENESS_WINDOW, 2, len(CHANNELS)):
         raise ValueError(f'expected ({AWARENESS_WINDOW}, 2, {len(CHANNELS)}), got {window.shape}')
     legs = [window[:, i, :8].astype(np.float64) for i in range(2)]                        # (600, 8) own leg
+    # ponytail: live-only fault guard (awareness_replay has none); port it there if a recording has a frozen encoder
+    frozen = any(np.ptp(leg[:, 0]) == 0 and np.std(leg[:, 7]) > MOVING_DEG_S for leg in legs)   # angle 0, gyro 7
     signals = np.concatenate([legs[0][:, LEG_TO_SIGNALS], legs[1][:, LEG_TO_SIGNALS]], axis = 1)   # (600, 16)
     ends = np.array([AWARENESS_WINDOW - 1])
     spec = [ft.get_spectral_features(leg[:, 0], ends) for leg in legs]
@@ -372,6 +375,7 @@ def build_awareness_inputs(window: npt.NDArray) -> tuple[npt.NDArray[np.float32]
     features = np.column_stack([spec[0]['dominant_hz'], spec[1]['dominant_hz'], spec[0]['spectral_entropy'],
                                 spec[1]['spectral_entropy'], spec[0]['stride_regularity'], spec[1]['stride_regularity'],
                                 step])                                                     # (1, 7), awareness.RHYTHM order
+    features = np.where(frozen, np.nan, features)
     return signals.T[None].astype(np.float32), features.astype(np.float32)               # (600, 16) -> (1, 16, 600)
 
 

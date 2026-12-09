@@ -247,6 +247,22 @@ def check_window_due() -> None:
     print('check_window_due: OK')
 
 
+def check_flat_window() -> None:
+    """A still hip (flat angle, still thigh) gets the no-rhythm features and entropy 1, so u; a flat angle on a moving
+    thigh (frozen encoder) and a window with a missing sample get NaN, so no u."""
+    window = np.zeros((li.AWARENESS_WINDOW, 2, len(li.CHANNELS)), np.float32)
+    window[:, :, 0] = 12.0                                                                # both hips still at 12 deg
+    _, still = li.build_awareness_inputs(window)
+    np.testing.assert_allclose(still[0, :6], [0, 0, 1, 1, 0, 0])                          # dominant, entropy, regularity
+    assert np.isfinite(still).all(), still
+    frozen = window.copy()
+    frozen[:, 0, 7] = 60.0 * np.sin(np.linspace(0, 6 * np.pi, li.AWARENESS_WINDOW))      # left thigh swinging
+    gap = window.copy()
+    gap[300, 1, 0] = np.nan
+    assert np.isnan(li.build_awareness_inputs(frozen)[1]).all() and np.isnan(li.build_awareness_inputs(gap)[1]).any()
+    print('check_flat_window: OK')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description = __doc__, formatter_class = argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--path', type = Path, required = True, help = '.bin SD log or .csv export')
@@ -272,6 +288,7 @@ def main() -> None:
     if args.check:
         check_set_law()
         check_window_due()
+        check_flat_window()
         check_exo_switch(records, list(args.stand), args.path.stem, config)
         check_deployed(records, list(args.stand), args.path.stem, config, trace, args.angle_sign)
 
