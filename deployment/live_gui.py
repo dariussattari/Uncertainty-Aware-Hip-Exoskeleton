@@ -12,8 +12,8 @@ Connects to ``ble_protocol.DEVICE_NAME`` (``HIP_EXO_JETSON``; the board's own HM
 link). Plots the last 20 s, three panels, the colours of ``plot_model_output.py --view deployed``:
 
 1-2. the left and right legs (one y scale): the raw JME output (unfiltered, the quantity of the offline p01 figure, one seed), the command
-   actually put on the bus (mode 1: N m/kg, the firmware's lab mapping follows; mode 2: N m / body mass) and, when the
-   firmware sends feedback, the applied and measured torque / mass;
+   actually put on the bus and, when the firmware sends feedback, the applied and measured torque: mode 1 the command
+   in N m/kg on the JME's axis (the firmware's lab mapping follows), mode 2 the torques in N m on a right axis;
 3. u at its window end with the deployed seed's cutoffs, the regime strip, the gain applied, both hip angles.
 
 Every 0x22 trace row (one per control tick, TCP link) is appended to ``data/replay/live_sessions/gui_<time>.csv`` as it
@@ -249,6 +249,7 @@ class LiveGui:
         self.fig = Figure(figsize = (11, 9), layout = 'constrained')
         self.ax_l, self.ax_r, self.ax_u = self.fig.subplots(3, 1, sharex = True, height_ratios = (2.0, 2.0, 1.4))
         self.ax_angle = self.ax_u.twinx()
+        self.ax_nm = {self.ax_l: self.ax_l.twinx(), self.ax_r: self.ax_r.twinx()}   # mode 2: torques in N m, right
         self.canvas = FigureCanvasTkAgg(self.fig, master = self.root)
         self.canvas.get_tk_widget().pack(side = tk.TOP, fill = tk.BOTH, expand = True)
         self.output_on = False
@@ -316,37 +317,48 @@ class LiveGui:
 
     def draw(self, rows: list[dict], from_trace: bool) -> None:
         mode = int(rows[-1].get('firmware_mode', self.config['firmware_mode']))
-        mass = (self.config['body_mass_kg'] or np.nan) if mode == 2 else 1.0
         jme = int(rows[-1]['jme'])
         entry = self.config['jmes'][jme] if 0 <= jme < len(self.config['jmes']) else {'name': '?'}
         e = STYLE.get(entry['name'])
         t = get_series(rows, 't')
         ax_u = self.ax_u
-        for a in (self.ax_l, self.ax_r, ax_u, self.ax_angle):
+        for a in (self.ax_l, self.ax_r, ax_u, self.ax_angle, *self.ax_nm.values()):
             a.clear()
-        self.ax_angle.yaxis.tick_right()                                            # clear() moves a twin to the left
-        self.ax_angle.yaxis.set_label_position('right')
-        values = np.concatenate([get_series(rows, f'jme_raw_{s}') for s in 'lr']
-                                + [get_series(rows, f'cmd_{s}') / mass for s in 'lr'])   # as plotted: per kg
-        bound = max(0.2, 1.1 * np.nanmax(np.abs(values), initial = 0.0))      # one scale for both legs, so they compare
+        for a in (self.ax_angle, *self.ax_nm.values()):
+            a.yaxis.tick_right()                                                    # clear() moves a twin to the left
+            a.yaxis.set_label_position('right')
+        # mode 1: the command is the low-passed JME (N m/kg), same axis; mode 2: the torques (N m) on their own right
+        # axis, so the 20% command is as readable as the JME. One scale per axis across both legs, so they compare.
+        torque_keys = ('cmd', 'applied', 'measured')
+        jme_bound = max(0.2, 1.1 * np.nanmax(np.abs(np.concatenate(
+            [get_series(rows, f'{k}_{s}') for k in ('jme_raw', *(('cmd',) if mode == 1 else ())) for s in 'lr'])),
+            initial = 0.0))
+        nm_bound = max(1.0, 1.1 * np.nanmax(np.abs(np.concatenate(
+            [get_series(rows, f'{k}_{s}') for k in torque_keys for s in 'lr'])), initial = 0.0))
         for ax, s, side in ((self.ax_l, 'l', 'left'), (self.ax_r, 'r', 'right')):
+            nm = self.ax_nm[ax]
+            nm.set_visible(mode == 2)
+            torque_ax = nm if mode == 2 else ax
             ax.plot(t, get_series(rows, f'jme_raw_{s}'), color = e.color if e else '#2a78d6', lw = 1.2,
-                    label = 'JME raw output (seed s2)' if from_trace else 'JME, 10 Hz low-passed (0x21 status)')
-            ax.plot(t, get_series(rows, f'cmd_{s}') / mass, color = INK, lw = 2.0,
-                    label = 'command (lab mapping downstream)' if mode == 1 else 'command / body mass')
+                    label = 'JME raw output (seed s2), N m/kg' if from_trace else 'JME, 10 Hz low-passed (0x21 status)')
+            torque_ax.plot(t, get_series(rows, f'cmd_{s}'), color = INK, lw = 2.0,
+                           label = 'command, N m/kg (lab mapping downstream)' if mode == 1 else 'command, N m (right axis)')
             missing = []
             for key, ls, lw in (('applied', ':', 1.4), ('measured', '-', 0.7)):
-                y = get_series(rows, f'{key}_{s}') / mass
+                y = get_series(rows, f'{key}_{s}')
                 if np.isfinite(y).any():
-                    ax.plot(t, y, color = INK, ls = ls, lw = lw, label = f'{key} torque / mass')
+                    torque_ax.plot(t, y, color = INK, ls = ls, lw = lw, label = f'{key} torque, N m (right axis)')
                 else:
                     missing.append(key)
             ax.text(0.005, 0.03, f'{" and ".join(missing)} torque: n/a (no firmware feedback)' if missing else '',
                     transform = ax.transAxes, color = MUTED, fontsize = 8)
             ax.axhline(0, color = MUTED, lw = 0.8)
-            ax.set_ylim(-bound, bound)
-            ax.set_ylabel(f'{side} hip (N m/kg)\nflexion positive', color = INK)
-            ax.legend(loc = 'upper left', fontsize = 8, ncol = 2)
+            ax.set_ylim(-jme_bound, jme_bound)
+            nm.set_ylim(-nm_bound, nm_bound)                                         # zero lines up with the left axis
+            nm.set_ylabel(f'{side} hip torque (N m)', color = INK)
+            ax.set_ylabel(f'{side} hip JME (N m/kg)\nflexion positive', color = INK)
+            handles = [h for a in (ax, nm) for h in a.get_legend_handles_labels()[0]]
+            ax.legend(handles, [h.get_label() for h in handles], loc = 'upper left', fontsize = 8, ncol = 2)
         self.ax_l.set_title(f'{entry.get("label", entry["name"])}  |  firmware mode {mode}', loc = 'left', fontsize = 10)
         ax_u.plot(get_series(rows, 't_u'), get_series(rows, 'u'), color = INK, lw = 1.2, label = 'u (at its window end)')
         for c, regime in zip(self.cutoffs, aw.REGIMES[1:]):
