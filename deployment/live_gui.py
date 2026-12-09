@@ -3,6 +3,10 @@ layer, the gain, the sign monitor); the model switch, calibration and the output
 
     .venv/bin/python deployment/live_gui.py           # over the USB-C cable (TCP to the Jetson, live_config.json)
     .venv/bin/python deployment/live_gui.py --ble     # over Bluetooth (the runtime's "link": "ble")
+    .venv/bin/python deployment/live_gui.py --replay data/replay/live_sessions/session_<time>.csv \
+        [--log live_runtime.log] [--speed 4] [--start 300]   # a Jetson session trace, offline, with its log events
+    .venv/bin/python deployment/live_gui.py --sim     # data_processing/python/sim_jetson.py on localhost: an SD log
+                                                      # through the runtime, every button live, plus time controls
 
 Connects to ``ble_protocol.DEVICE_NAME`` (``HIP_EXO_JETSON``; the board's own HM-10, ``HIP_EXO_MAIN``, is a separate
 link). Plots the last 20 s, three panels, the colours of ``plot_model_output.py --view deployed``:
@@ -16,8 +20,11 @@ Every 0x22 trace row (one per control tick, TCP link) is appended to ``data/repl
 arrives, and every 0x21 status to ``..._status.csv``. Over Bluetooth only 0x21 arrives: the panels then show the
 10 Hz status (filtered JME, command). Model names come from ``live_config.json`` (same order as on the Jetson).
 """
+import argparse
 import asyncio
 import csv
+import datetime
+import os
 from collections import deque
 from pathlib import Path
 import sys
@@ -63,8 +70,9 @@ def get_series(rows: list[dict], key: str) -> np.ndarray:
 class LiveGui:
     """Tk window plus the link client (TCP or BLE) on an asyncio loop in a background thread."""
 
-    def __init__(self, root: tk.Tk, config: dict, cutoffs: list[float], tcp: tuple[str, int] | None) -> None:
-        self.root, self.config, self.cutoffs, self.tcp = root, config, cutoffs, tcp
+    def __init__(self, root: tk.Tk, config: dict, cutoffs: list[float], tcp: tuple[str, int] | None,
+                 replay: argparse.Namespace | None = None, sim: bool = False) -> None:
+        self.root, self.config, self.cutoffs, self.tcp, self.sim = root, config, cutoffs, tcp, sim
         self.names = [j.get('label', j['name']) for j in config['jmes']]
         self.groups = [j.get('group', '') for j in config['jmes']]
         self.writer: asyncio.StreamWriter | None = None
@@ -75,16 +83,46 @@ class LiveGui:
         self.parser = bp.FrameParser()
         SESSIONS.mkdir(parents = True, exist_ok = True)
         stem = SESSIONS / f'gui_{time.strftime("%Y%m%d_%H%M%S")}'
-        self.trace_log = open_log(stem.with_suffix('.csv'), [*bp.TRACE_FIELDS, 'received_s'])
-        self.status_log = open_log(stem.with_name(f'{stem.name}_status.csv'), [*bp.STATUS_FIELDS, 'received_s'])
+        logs = (stem.with_suffix('.csv'), stem.with_name(f'{stem.name}_status.csv')) if replay is None \
+            else (Path(os.devnull), Path(os.devnull))                               # a replay writes nothing
+        self.trace_log = open_log(logs[0], [*bp.TRACE_FIELDS, 'received_s'])
+        self.status_log = open_log(logs[1], [*bp.STATUS_FIELDS, 'received_s'])
         self.log_name = stem.name
         self.client: BleakClient | None = None
         self.closing = False
         self.loop = asyncio.new_event_loop()
         threading.Thread(target = self.loop.run_forever, daemon = True).start()
         self.build_window()
-        asyncio.run_coroutine_threadsafe(self.connect(), self.loop)
+        if replay is None:
+            asyncio.run_coroutine_threadsafe(self.connect(), self.loop)
+        else:
+            events = get_replay_events(replay.log, replay.path, self.names) if replay.log else []
+            threading.Thread(target = self.run_replay, args = (replay.path, replay.speed, replay.start, events),
+                             daemon = True).start()
         self.root.after(200, self.refresh)
+
+    # ------------------------------------------------------------------ replay (its own thread)
+    def run_replay(self, path: Path, speed: float, start_s: float, events: list[tuple[float, str]]) -> None:
+        """The session trace into the plot history at ``speed`` x real time, from ``start_s`` (tick / 100); each log
+        event shows in the info line as its tick passes. Buttons send nothing (not connected)."""
+        with path.open() as fh:
+            rows = [{k: float(v or 'nan') for k, v in r.items()} for r in csv.DictReader(fh)]   # '' = NaN (pandas)
+        rows = [r for r in rows if r['tick'] / 100 >= start_s]
+        if not rows:
+            raise ValueError(f'{path}: no trace rows after {start_s} s')
+        tick0, wall0, pending = rows[0]['tick'], time.time(), [e for e in events if e[0] >= rows[0]['tick']]
+        for row in rows:                                                            # paced by the trace's own ticks
+            time.sleep(max(0.0, (row['tick'] - tick0) / 100 / speed - (time.time() - wall0)))
+            with self.lock:
+                self.trace.append(row)
+                while (self.trace[-1]['tick'] - self.trace[0]['tick']) / 100 > HISTORY_S:
+                    self.trace.popleft()
+                self.last_trace_s = time.time()
+            passed = [e for e in pending if e[0] <= row['tick']]
+            pending = pending[len(passed):]
+            if passed:
+                self.set_text('  |  '.join(f'replay {e[0] / 100:.0f} s (tick): {e[1]}' for e in passed[-2:]))
+        self.set_text(f'replay finished at tick {rows[-1]["tick"]:.0f}')
 
     # ------------------------------------------------------------------ link (asyncio thread)
     async def connect(self) -> None:
@@ -143,6 +181,10 @@ class LiveGui:
             with self.lock:
                 for row in rows:
                     writer.writerow({**row, 'received_s': now})
+                    jump = (frame_id == bp.TRACE_ID and history and np.isfinite(row['stm_time_ms'])
+                            and not 0 <= row['stm_time_ms'] - history[-1]['stm_time_ms'] <= 1e3)
+                    if jump:                                                        # a seek (sim) or a board restart
+                        history.clear()
                     history.append(row)
                 while history and (history[-1][clock] - history[0][clock]) * scale > HISTORY_S:
                     history.popleft()
@@ -183,6 +225,20 @@ class LiveGui:
         self.default_bg = self.output_button.cget('bg')
         tk.Button(bar, text = 'Calibrate (stand still 5 s)',
                   command = lambda: self.send(bp.CALIBRATE)).pack(side = tk.RIGHT, padx = 4)
+        if self.sim:
+            self.build_sim_bar()
+        modes = tk.LabelFrame(self.root, text = 'Firmware mode and control law (switch with the output off; '
+                                                'mode 2 needs the board on torque source 2: lab app, header 8)')
+        modes.pack(side = tk.TOP, fill = tk.X, padx = 4)
+        self.mode_var = tk.IntVar(value = self.config['firmware_mode'])
+        for mode, text in ((1, 'mode 1: JME N m/kg -> firmware lab mapping'), (2, 'mode 2: Jetson torque (N m)')):
+            tk.Radiobutton(modes, text = text, variable = self.mode_var, value = mode,
+                           command = lambda m = mode: self.send(bp.SET_MODE, float(m))).pack(side = tk.LEFT, padx = 6)
+        self.law_var = tk.StringVar(value = self.config['control_law'])
+        tk.Label(modes, text = '   law (mode 2):').pack(side = tk.LEFT)
+        for i, law in enumerate(('nature', 'scirob')):
+            tk.Radiobutton(modes, text = law, variable = self.law_var, value = law,
+                           command = lambda i = i: self.send(bp.SET_LAW, float(i))).pack(side = tk.LEFT, padx = 4)
         self.status = tk.Label(self.root, text = '', anchor = 'w', font = ('Helvetica', 14))
         self.status.pack(side = tk.TOP, fill = tk.X, padx = 6)
         self.checks = tk.Label(self.root, text = '', anchor = 'w')
@@ -196,6 +252,37 @@ class LiveGui:
         self.canvas = FigureCanvasTkAgg(self.fig, master = self.root)
         self.canvas.get_tk_widget().pack(side = tk.TOP, fill = tk.BOTH, expand = True)
         self.output_on = False
+
+    def build_sim_bar(self) -> None:
+        """sim_jetson.py's time controls: go to a recording time, step +-10 s, pause / play, speed."""
+        bar = tk.LabelFrame(self.root, text = 'Simulated Jetson: SD log time (s)')
+        bar.pack(side = tk.TOP, fill = tk.X, padx = 4)
+        self.seek_var, self.speed_var, self.paused = tk.StringVar(value = '10.5'), tk.StringVar(value = '1'), False
+        tk.Entry(bar, textvariable = self.seek_var, width = 8).pack(side = tk.LEFT, padx = 4)
+        tk.Button(bar, text = 'Go to', command = lambda: self.seek(float(self.seek_var.get()))).pack(side = tk.LEFT)
+        tk.Button(bar, text = '-10 s', command = lambda: self.seek(self.get_recording_s() - 10)).pack(side = tk.LEFT)
+        tk.Button(bar, text = '+10 s', command = lambda: self.seek(self.get_recording_s() + 10)).pack(side = tk.LEFT)
+        self.pause_button = tk.Button(bar, text = 'Pause', command = self.toggle_pause)
+        self.pause_button.pack(side = tk.LEFT, padx = 8)
+        tk.Label(bar, text = 'speed x').pack(side = tk.LEFT)
+        tk.OptionMenu(bar, self.speed_var, '0.25', '0.5', '1', '2', '4',
+                      command = lambda v: self.send(bp.SIM_SPEED, float(v))).pack(side = tk.LEFT)
+        tk.Label(bar, text = 'still bouts to calibrate on: HIP006 0-4, 11-15, 398-410 s', fg = MUTED).pack(
+            side = tk.LEFT, padx = 8)
+
+    def get_recording_s(self) -> float:
+        with self.lock:
+            last = self.trace[-1]['stm_time_ms'] / 1e3 if self.trace else 0.0
+        return last
+
+    def seek(self, t_s: float) -> None:
+        self.send(bp.SIM_SEEK, max(0.0, t_s))
+        self.set_text(f'sim: going to {max(0.0, t_s):.1f} s (stream restarts: 3 s until u, the JME window first)')
+
+    def toggle_pause(self) -> None:
+        self.paused = not self.paused
+        self.send(bp.SIM_PAUSE, float(self.paused))
+        self.pause_button.config(text = 'Play' if self.paused else 'Pause')
 
     def set_text(self, text: str) -> None:
         self.root.after(0, lambda: self.info.config(text = text))
@@ -214,7 +301,8 @@ class LiveGui:
     def get_rows(self) -> tuple[list[dict], bool]:
         """The plot rows: trace rows (with t, t_u in s) while 0x22 arrives, else the 0x21 status mapped onto them."""
         with self.lock:
-            trace, status, fresh = list(self.trace), list(self.status_rows), time.time() - self.last_trace_s < TRACE_STALE_S
+            trace, status = list(self.trace), list(self.status_rows)
+            fresh = self.sim or time.time() - self.last_trace_s < TRACE_STALE_S          # sim: paused keeps the plot
         if fresh and trace:
             on_sd = np.isfinite(trace[-1]['stm_time_ms'])
             for r in trace:
@@ -331,13 +419,51 @@ class LiveGui:
         self.root.destroy()
 
 
+COMMAND_NAMES = {0x10: 'model', 0x11: 'Calibrate', 0x12: 'Output', 0x13: 'Reset', 0x14: 'control law', 0x15: 'firmware mode'}
+
+
+def get_replay_events(log: Path, session: Path, names: list[str]) -> list[tuple[float, str]]:
+    """The runtime log's events of one session as (tick, text). The tick is approximate: (log time - the session's
+    start line) x 100, exact while the board streams; ticks pause while inputs are stale, so later events can lead."""
+    events, t0 = [], None
+    for line in log.read_text(errors = 'replace').splitlines():
+        stamp = line[:23]
+        if 'session trace: ' in line and line.rstrip().endswith(session.name):
+            t0 = datetime.datetime.strptime(stamp, '%Y-%m-%d %H:%M:%S,%f')
+        elif t0 is not None and ' start: ' in line:
+            break                                                                   # the next runtime start
+        elif t0 is not None and (' command 0x' in line or any(k in line for k in (
+                'calibration saved', 'calibration refused', 'reset:', 'exo:', 'reopening', 'output refused'))):
+            t = (datetime.datetime.strptime(stamp, '%Y-%m-%d %H:%M:%S,%f') - t0).total_seconds()
+            text = line[24:].split(' ', 1)[1][:140]
+            if ' command 0x' in line:
+                header, value = int(line.split('0x')[1][:2], 16), float(line.rsplit(' ', 1)[1])
+                text = (f'model -> {names[int(value)]}' if header == 0x10 and 0 <= value < len(names) else
+                        f'Output {"ON" if value >= 0.5 else "OFF"}' if header == 0x12 else
+                        COMMAND_NAMES.get(header, f'command 0x{header:02x}'))
+            events.append((t * 100, text))
+    return events
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description = 'Live GUI for the Jetson runtime, or a replay of a session trace')
+    parser.add_argument('--ble', action = 'store_true', help = 'connect over Bluetooth instead of TCP')
+    parser.add_argument('--replay', dest = 'path', type = Path, help = 'a Jetson session_<time>.csv trace to replay')
+    parser.add_argument('--log', type = Path, help = 'replay: the runtime log, for the event line')
+    parser.add_argument('--speed', type = float, default = 1.0, help = 'replay: x real time')
+    parser.add_argument('--start', type = float, default = 0.0, help = 'replay: start at this tick / 100 (s)')
+    parser.add_argument('--sim', action = 'store_true', help = 'connect to sim_jetson.py on this laptop')
+    args = parser.parse_args()
     config = li.read_config()
     bundle = aw.load_bundle(REPO / 'deployment' / 'artifacts' / f'awareness_s{config["awareness_seed"]}.npz')
-    tcp = None if '--ble' in sys.argv[1:] else (config['tcp_host'], config['tcp_port'])
+    tcp = None if args.ble else ('127.0.0.1' if args.sim else config['tcp_host'], config['tcp_port'])
     root = tk.Tk()
-    gui = LiveGui(root, config, list(bundle.cutoffs), tcp)
+    gui = LiveGui(root, config, list(bundle.cutoffs), tcp, args if args.path else None, args.sim)
     root.protocol('WM_DELETE_WINDOW', gui.close)
+    root.lift()                                                     # macOS opens a terminal's Tk window behind it
+    root.attributes('-topmost', True)
+    root.after(1000, lambda: root.attributes('-topmost', False))
+    root.focus_force()
     root.mainloop()
 
 

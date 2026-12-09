@@ -218,6 +218,25 @@ def check_set_law() -> None:
     print('check_set_law: OK')
 
 
+def check_set_mode() -> None:
+    """SET_MODE switches the firmware mode (and output_sign) only while the output is off; mode 2 needs a body mass
+    and signs_verified."""
+    parser, shared = lr.bp.CommandParser(), lr.Shared(output_on = True)
+    lr.handle_command(lr.bp.pack_command(lr.bp.SET_MODE, [2.0]), parser, shared, 1)
+    assert shared.mode is None, 'SET_MODE applied while the output was on'
+    shared.output_on = False
+    lr.handle_command(lr.bp.pack_command(lr.bp.SET_MODE, [2.0]), parser, shared, 1)
+    assert shared.mode == 2, shared.mode
+    control = types.SimpleNamespace(config = {'firmware_mode': 1, 'output_sign': -1.0, 'body_mass_kg': None,
+                                              'signs_verified': None})
+    lr.set_mode(control, 2)
+    assert control.config['firmware_mode'] == 1, 'mode 2 without a mass and signs_verified'
+    control.config.update(body_mass_kg = 77.1, signs_verified = '2026-12-09', lowpass_hz = 10, delay_ticks = 0)
+    lr.set_mode(control, 2)                                                              # reset_outputs fills the rest
+    assert (control.config['firmware_mode'], control.config['output_sign']) == (2, 1.0), control.config
+    print('check_set_mode: OK')
+
+
 def check_exo_switch(records: npt.NDArray[np.void], stand_s: list[float], label: str, config: dict) -> None:
     """0x218 naming the other exo (other angle_sign) deletes the calibration and turns the output off; the same exo
     keeps both; an unresolved word changes nothing."""
@@ -287,6 +306,7 @@ def main() -> None:
     print(out)
     if args.check:
         check_set_law()
+        check_set_mode()
         check_window_due()
         check_flat_window()
         check_exo_switch(records, list(args.stand), args.path.stem, config)

@@ -80,7 +80,7 @@
   "awareness_seed": 2,
   "firmware_mode": 1,
   "angle_sign": {"1,2": 1.0, "0,1": -1.0},
-  "body_mass_kg": null,
+  "body_mass_kg": 77.1,
   "assist_scale": 0.2,
   "control_law": "nature",
   "delay_ticks": 3,

@@ -137,6 +137,7 @@ class Shared:
     calibrate_requested: bool = False
     reset_requested: bool = False
     law: str | None = None                               # SET_LAW from the GUI; None: the config's control_law
+    mode: int | None = None                              # SET_MODE from the GUI, until the control loop applies it
     decision: ar.Decision | None = None
     decision_time: float = -1.0                          # time.monotonic() of the decision
     decision_end: int = -1                               # 200 Hz sample the decision's window ends on
@@ -282,6 +283,8 @@ def handle_command(data: bytes, parser: bp.CommandParser, shared: Shared, n_jmes
                 shared.reset_requested, shared.output_on, shared.decision = True, False, None
             elif command.header == bp.SET_LAW and int(command.values[0]) in range(len(CONTROL_LAWS)) and not shared.output_on:
                 shared.law = CONTROL_LAWS[int(command.values[0])]                    # switch only with the output off
+            elif command.header == bp.SET_MODE and int(command.values[0]) in OUTPUT_SIGN and not shared.output_on:
+                shared.mode = int(command.values[0])                                 # switch only with the output off
             elif command.header == bp.SET_OUTPUT:
                 shared.output_on = command.values[0] >= 0.5
             else:
@@ -422,9 +425,26 @@ def finish_calibration(control: Control, shared: Shared) -> None:
     control.calib = []
 
 
+def set_mode(control: Control, mode: int) -> None:
+    """The GUI's SET_MODE (output already off): firmware mode and its output_sign, outputs restarted; mode 2 is refused
+    without ``body_mass_kg`` and ``signs_verified``, as ``load_config`` refuses it. The board must be switched to the
+    same torque source (lab BLE header 8) or the output gate refuses ('firmware mode mismatch')."""
+    config = control.config
+    if mode == 2 and not (config['body_mass_kg'] and config['signs_verified']):
+        log.error('firmware mode 2 refused: needs body_mass_kg and a signs_verified date (bench sign session)')
+    else:
+        config['firmware_mode'], config['output_sign'] = mode, OUTPUT_SIGN[mode]
+        reset_outputs(control)
+        log.info('firmware mode %d (output_sign %+.0f)', mode, config['output_sign'])
+
+
 def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feedback: Feedback | None = None) -> None:
     """One 100 Hz cycle; ``sample_in`` is None when an input frame is stale; ``feedback`` the firmware's mode-2
     feedback (None in mode 1 or when stale)."""
+    with shared.lock:
+        mode_request, shared.mode = shared.mode, None
+    if mode_request is not None and mode_request != control.config['firmware_mode']:
+        set_mode(control, mode_request)
     mode = control.config['firmware_mode']
     with shared.lock:
         jme_index, output_on, recalibrate = shared.jme, shared.output_on, shared.calibrate_requested
