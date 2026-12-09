@@ -237,6 +237,16 @@ def check_exo_switch(records: npt.NDArray[np.void], stand_s: list[float], label:
     print('check_exo_switch: OK')
 
 
+def check_window_due() -> None:
+    """Awareness windows: on sample % 10 == 1 while the count steps by 2 from odd (the offline ends), and still one per
+    10 samples after a step of 1 flips the parity (the bug that lost u on 2026-12-09)."""
+    odd = [s for s in range(3, 200, 2) if lr.is_window_due(s, 2)]
+    assert odd == [s for s in range(3, 200, 2) if s % 10 == 1], odd
+    flipped = [s for s in range(4, 200, 2) if lr.is_window_due(s, 2)]                  # after one 1-row tick
+    assert np.all(np.diff(flipped) == 10) and len(flipped) == len(odd), flipped
+    print('check_window_due: OK')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description = __doc__, formatter_class = argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--path', type = Path, required = True, help = '.bin SD log or .csv export')
@@ -261,6 +271,7 @@ def main() -> None:
     print(out)
     if args.check:
         check_set_law()
+        check_window_due()
         check_exo_switch(records, list(args.stand), args.path.stem, config)
         check_deployed(records, list(args.stand), args.path.stem, config, trace, args.angle_sign)
 

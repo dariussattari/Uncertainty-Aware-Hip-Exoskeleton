@@ -341,6 +341,13 @@ class Control:
     feedback: Feedback | None = None
 
 
+def is_window_due(sample: int, n_new: int) -> bool:
+    """True when the 200 Hz count crossed a ...1 boundary with this tick's ``n_new`` rows: exactly sample % 10 == 1 while
+    it steps by 2 from odd (the offline window ends), and still every 10 samples after a stale tick steps it by 1 or 3
+    (``sample % 10 == 1`` alone then never holds again: no window, no u for the rest of the session, 2026-12-09)."""
+    return (sample - 1) // 10 > (sample - n_new - 1) // 10
+
+
 def offer_window(windows: queue.Queue, item: object) -> None:
     """Replace whatever the awareness thread has not picked up yet: it only ever needs the newest window."""
     try:
@@ -497,7 +504,7 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feed
                 control.raw = raw
             # one window per 50 ms, ending on the row before the newest: real samples land on even 200 Hz indices and
             # the offline windows (awareness_replay: ends 599 + 10 k) on the odd, interpolated ones
-            if control.buffer.count > li.AWARENESS_WINDOW and control.sample % 10 == 1:
+            if control.buffer.count > li.AWARENESS_WINDOW and is_window_due(control.sample, len(rows)):
                 rows = control.buffer.latest(li.AWARENESS_WINDOW + 1)[:-1].copy()   # (600, 2, 22)
                 with shared.lock:
                     generation = shared.generation
