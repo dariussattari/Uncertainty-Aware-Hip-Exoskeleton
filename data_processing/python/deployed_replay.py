@@ -233,6 +233,36 @@ def check_set_mode() -> None:
     print('check_set_mode: OK')
 
 
+def check_sync_source() -> None:
+    """The runtime asks the board (0x617) for the firmware mode at 10 Hz until 0x218 confirms it; a board with its
+    control on (as the firmware: switch or remote) refuses and the requests continue at 10 Hz, never faster; nothing
+    is sent while the board's source is unknown."""
+    board = types.SimpleNamespace(source = 1, control_on = False, requests = [])
+
+    def request(mode: int) -> None:                                                      # the firmware's 0x617 rule
+        board.requests.append(mode)
+        board.source = mode if not board.control_on and mode in (1, 2) else board.source
+
+    def run(ticks: int, start: int) -> None:
+        for tick in range(start, start + ticks):
+            control.board_source = float(board.source)                                  # on_tick: 0x218 bits 24-27
+            lr.sync_source(control, tick, request)
+
+    control = types.SimpleNamespace(config = {'firmware_mode': 2}, board_source = np.nan)
+    lr.sync_source(control, 0, request)
+    assert board.requests == [], 'sent with the board source unknown'
+    board.control_on = True
+    run(100, 1)
+    assert board.source == 1 and board.requests == [2] * 10, (board.source, len(board.requests))
+    board.control_on, board.requests = False, []
+    run(100, 101)
+    assert board.source == 2 and board.requests == [2], (board.source, board.requests)    # once, then confirmed
+    control.config['firmware_mode'], board.requests = 1, []
+    run(100, 201)
+    assert board.source == 1 and board.requests == [1], (board.source, board.requests)
+    print('check_sync_source: OK')
+
+
 def check_exo_switch(records: npt.NDArray[np.void], stand_s: list[float], label: str, config: dict) -> None:
     """0x218 naming the other exo (other angle_sign) deletes the calibration and turns the output off; the same exo
     keeps both; an unresolved word changes nothing."""
@@ -317,6 +347,7 @@ def main() -> None:
     if args.check:
         check_set_law()
         check_set_mode()
+        check_sync_source()
         check_window_due()
         check_flat_window()
         check_still_calibration()

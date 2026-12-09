@@ -353,6 +353,19 @@ class Control:
     board_source: float = np.nan                         # the torque source the firmware reports (0x218), NaN: none
 
 
+def sync_source(control: Control, tick: int, send: Callable[[int], None]) -> None:
+    """While the board reports (0x218) a torque source other than the firmware mode, ``send`` the mode at 10 Hz
+    until it confirms; the board takes it only with its control off, so a warning every 10 s says why it hasn't.
+    Nothing is sent while the board's source is unknown (no 0x218)."""
+    mode = control.config['firmware_mode']
+    mismatch = bool(np.isfinite(control.board_source)) and control.board_source != mode
+    if mismatch and tick % SOURCE_EVERY_TICKS == 0:
+        send(mode)
+    if mismatch and tick % (10 * TICK_HZ) == 0:
+        log.warning('board on torque source %.0f, asking for %d: it switches only with its control off (switch and '
+                    'lab-app remote)', control.board_source, mode)
+
+
 def is_window_due(sample: int, n_new: int) -> bool:
     """True when the 200 Hz count crossed a ...1 boundary with this tick's ``n_new`` rows: exactly sample % 10 == 1 while
     it steps by 2 from odd (the offline window ends), and still every 10 samples after a stale tick steps it by 1 or 3
@@ -721,12 +734,7 @@ def main() -> None:
                                 get_feedback(latest, seen_tick, tick, config['input_max_age_ticks']))
                         if control.converter is not None or control.state in (CALIB_STAND, CALIB_WALK):
                             send_moments(bus, config['output_sign'] * control.sent)
-                        mismatch = np.isfinite(control.board_source) and control.board_source != config['firmware_mode']
-                        if mismatch and tick % SOURCE_EVERY_TICKS == 0:                  # until the board confirms
-                            send_source(bus, config['firmware_mode'])
-                        if mismatch and tick % (10 * TICK_HZ) == 0:
-                            log.warning('board on torque source %.0f, asking for %d: it switches only with the '
-                                        'control switch off', control.board_source, config['firmware_mode'])
+                        sync_source(control, tick, lambda mode: send_source(bus, mode))
                         row = build_trace_row(tick, control, sample_in)
                         try:
                             trace_rows.put_nowait(row)
