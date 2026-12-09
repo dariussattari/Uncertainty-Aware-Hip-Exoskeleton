@@ -220,7 +220,7 @@ class LiveGui:
                                command = lambda i = i: self.send(bp.SELECT_JME, float(i))).grid(
                     row = slot // 3, column = slot % 3, sticky = 'w', padx = 6)
         tk.Button(bar, text = 'Reset (clear all)', command = self.reset).pack(side = tk.RIGHT, padx = 4)
-        self.output_button = tk.Button(bar, text = 'Output ON', command = self.toggle_output)
+        self.output_button = tk.Button(bar, text = 'output is off: click to turn ON', command = self.toggle_output)
         self.output_button.pack(side = tk.RIGHT, padx = 4)
         self.default_bg = self.output_button.cget('bg')
         tk.Button(bar, text = 'Calibrate (stand still 5 s)',
@@ -401,7 +401,8 @@ class LiveGui:
         regime = aw.REGIMES[int(s['regime'])] if s['regime'] >= 0 else 'no decision (exo at 0)'
         jme = int(s['jme'])
         self.output_on = int(s['state']) == 4
-        self.output_button.config(text = 'Output OFF' if self.output_on else 'Output ON',
+        self.output_button.config(text = 'OUTPUT IS ON: click to turn off' if self.output_on
+                                  else 'output is off: click to turn ON',
                                   bg = '#d64545' if self.output_on else self.default_bg)
         if self.jme_var.get() != jme:
             self.jme_var.set(jme)                                                   # the Jetson's choice wins
