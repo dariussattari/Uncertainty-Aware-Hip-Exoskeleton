@@ -180,12 +180,32 @@ class LiveGui:
         self.set_text(f'connecting to {host}:{port} ...')
         reader, self.writer = await asyncio.wait_for(asyncio.open_connection(host, port), SCAN_TIMEOUT_S)
         self.set_text(f'connected to {host}:{port} (USB-C); logging to {self.log_name}')
+        if not self.sim:
+            asyncio.ensure_future(self.sync_clock())
         data = await reader.read(4096)
         while data:                                                                 # b'' = runtime closed the link
             self.on_notify(None, bytearray(data))
             data = await reader.read(4096)
         self.writer = None
         self.on_disconnect(None)
+
+    async def sync_clock(self) -> None:
+        """Send this laptop's time to the Jetson (no clock battery, no network: it boots at the last time it saved).
+
+        Runs ``clock_sync_command`` + [unix epoch] (ssh to the Jetson's hipexo-clock-set); a failure only shows in the
+        status line. The runtime's loop timing is monotonic, so the wall-clock step does not disturb it.
+        """
+        command = self.config.get('clock_sync_command')
+        if command:
+            try:
+                process = await asyncio.create_subprocess_exec(
+                    *command, str(int(time.time())), stdin = asyncio.subprocess.DEVNULL,
+                    stdout = asyncio.subprocess.DEVNULL, stderr = asyncio.subprocess.PIPE)
+                _, stderr = await asyncio.wait_for(process.communicate(), SCAN_TIMEOUT_S)
+                if process.returncode != 0:
+                    self.set_text(f'Jetson clock NOT set ({stderr.decode(errors = "replace").strip()[-120:]})')
+            except (OSError, asyncio.TimeoutError) as error:
+                self.set_text(f'Jetson clock NOT set ({error!r})')
 
     async def connect_ble(self) -> None:
         self.set_text(f'scanning for {bp.DEVICE_NAME} ...')

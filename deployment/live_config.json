@@ -104,9 +104,11 @@
   "link": "tcp",
   "tcp_host": "192.168.55.1",
   "tcp_port": 5765,
+  "clock_sync_command": ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "jetson", "sudo", "-n", "/usr/local/sbin/hipexo-clock-set"],
   "mount_reference": "deployment/artifacts/imu_mount_reference.json",
   "session_dir": "data/replay/live_sessions",
   "_notes": {
+    "clock_sync_command": "GUI only, TCP link: run with the laptop's unix epoch appended each time the GUI connects, to set the Jetson's clock (it has no clock battery or network; at boot hipexo-clock.service restores the last saved time, so it is behind by however long it was off). hipexo-clock-set and its sudoers rule were installed on the Jetson 2026-12-11. null or [] turns it off.",
     "angle_sign": "per exo, keyed by the motor IDs (right, left) the firmware reports in 0x218 (bits 28-29); the runtime picks it before calibrating. {0, 1} exo: -1, bench 2026-12-09 (flexing each link by hand reads positive; +3 N m firmware torque flexes both links). Factor that makes the firmware Position flexion-negative (the models' contract). {1, 2}: +1: the actuators since HipExoController e4c4686 (2026-11-19, motor IDs 1/2) log and send it flexion-negative (HIP389 walks -53..+2 deg). Logs from the older actuators (51-float HIP014) need -1 (live_inputs.get_angle_sign applies that rule to legacy layouts). Bench-confirm by flexing each hip by hand.",
     "firmware_mode": "1: the lab mapping in moment_control.c (stride-peak normalization, sign flip, scale*weight): the Jetson sends the 10 Hz low-passed JME in N m/kg, output_sign -1. 2: Jetson torque passthrough (not in the firmware yet): the Jetson sends N m from control_law.py, output_sign +1. output_sign is derived from this, never set here.",
     "control_law": "mode 2 only. nature: bio = total JME - measured torque (previous loop) / mass, then scale (Nature 2024 Methods). scirob: scale the total JME as is, no subtraction (Molinaro 2024 Sci. Robot.: 'a percentage of the total estimated moment'). Both then delay, 10 Hz filter, clamp. Switch here, no reflash: the firmware only passes the Jetson N m through.",
