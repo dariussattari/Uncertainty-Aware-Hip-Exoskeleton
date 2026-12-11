@@ -165,7 +165,8 @@ def build_calibration(records: npt.NDArray[np.void], stand_s: list[float], label
         li.build_nature_frames(REPO / config['nature_frames']), label,
         None if raw['pelvis'] is None else raw['pelvis'][:, :3], li.build_nature_pelvis_frame(REPO / config['nature_frames']),
         angle_sign = li.get_angle_sign(records.dtype.names, config, angle_sign),
-        standing_range_deg = tuple(config['standing_angle_range_deg']), zero_angle = config['zero_hip_angle'])
+        standing_range_deg = tuple(config['standing_angle_range_deg']), zero_angle = config['zero_hip_angle'],
+        standing_target_deg = np.asarray(config['nature_standing_deg'], np.float64))
 
 
 def calibrate(records: npt.NDArray[np.void], stand_s: list[float], label: str, n_dropped: int = 0,

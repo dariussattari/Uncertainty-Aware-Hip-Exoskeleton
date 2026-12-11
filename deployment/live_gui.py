@@ -16,6 +16,10 @@ link). Plots the last 20 s, three panels, the colours of ``plot_model_output.py 
    in N m/kg on the JME's axis (the firmware's lab mapping follows), mode 2 the torques in N m on a right axis;
 3. u at its window end with the deployed seed's cutoffs, the regime strip, the gain applied, both hip angles.
 
+Above the plots, the calibration banner (``get_calibration_banner``): which calibration the selected model runs on
+(``live_inputs.CALIB_KINDS``: power-on zero, standing, standing + per-person IMU) and, in red or amber, why the last
+Calibrate was refused or only partly saved (``live_inputs.CALIB_RESULTS``).
+
 Every 0x22 trace row (one per control tick, TCP link) is appended to ``data/replay/live_sessions/gui_<time>.csv`` as it
 arrives, and every 0x21 status to ``..._status.csv``. Over Bluetooth only 0x21 arrives: the panels then show the
 10 Hz status (filtered JME, command). Model names come from ``live_config.json`` (same order as on the Jetson).
@@ -61,6 +65,32 @@ def open_log(path: Path, fields: list[str]) -> tuple[object, csv.DictWriter]:
     writer = csv.DictWriter(fh, fieldnames = fields)
     writer.writeheader()
     return fh, writer
+
+
+BANNER_COLORS = {'ok': ('#1f7a3a', 'white'), 'warn': ('#f2a600', 'black'), 'bad': ('#d64545', 'white')}   # bg, fg
+
+
+def get_calibration_banner(kind: float, result: float, pelvis_model: bool) -> tuple[str, str]:
+    """The trace's ``calib_kind`` / ``calib_result`` -> the banner's text and its ``BANNER_COLORS`` level. NaN (a trace
+    from before D12): no banner text."""
+    text, level = '', 'ok'
+    if np.isfinite(kind) and np.isfinite(result):
+        kind, result = int(kind), int(result)
+        text = f'Calibration status: {li.CALIB_KINDS[kind]}'
+        if kind == 0:
+            level = 'bad'
+            text += ('\nThis pelvis model needs a full Calibrate (standing + IMU): no output until then'
+                     if pelvis_model else '\nExo not identified yet (no 0x218 status): no output')
+        elif kind == 1:
+            level = 'warn'
+            text += '\nAssumes the board was powered on standing upright. Calibrate to use the standing angle'
+        if result >= li.CALIB_REFUSED:
+            level = 'bad'
+            text += f'\nLast Calibrate {li.CALIB_RESULTS[result]}  (nothing saved)'
+        elif result > li.CALIB_OK:
+            level = 'bad' if pelvis_model else 'warn'
+            text += f'\nLast Calibrate: standing angle saved, {li.CALIB_RESULTS[result]}. Pelvis models are blocked'
+    return text, level
 
 
 def get_series(rows: list[dict], key: str) -> np.ndarray:
@@ -223,7 +253,7 @@ class LiveGui:
         self.output_button = tk.Button(bar, text = 'output is off: click to turn ON', command = self.toggle_output)
         self.output_button.pack(side = tk.RIGHT, padx = 4)
         self.default_bg = self.output_button.cget('bg')
-        tk.Button(bar, text = 'Calibrate (stand still 5 s)',
+        tk.Button(bar, text = 'Calibrate (stand upright and still 5 s)',
                   command = lambda: self.send(bp.CALIBRATE)).pack(side = tk.RIGHT, padx = 4)
         if self.sim:
             self.build_sim_bar()
@@ -241,6 +271,10 @@ class LiveGui:
                            command = lambda i = i: self.send(bp.SET_LAW, float(i))).pack(side = tk.LEFT, padx = 4)
         self.status = tk.Label(self.root, text = '', anchor = 'w', font = ('Helvetica', 14))
         self.status.pack(side = tk.TOP, fill = tk.X, padx = 6)
+        self.banner = tk.Label(self.root, text = 'Calibration status: waiting for the runtime', anchor = 'w',
+                               justify = tk.LEFT, font = ('Helvetica', 16, 'bold'), padx = 8, pady = 4)
+        self.banner.pack(side = tk.TOP, fill = tk.X, padx = 4, pady = 2)
+        self.banner.bind('<Configure>', lambda event: self.banner.config(wraplength = max(200, event.width - 20)))
         self.checks = tk.Label(self.root, text = '', anchor = 'w')
         self.checks.pack(side = tk.TOP, fill = tk.X, padx = 6)
         self.info = tk.Label(self.root, text = '', anchor = 'w')
@@ -294,7 +328,7 @@ class LiveGui:
         with self.lock:
             self.trace.clear()
             self.status_rows.clear()
-        self.set_text('reset: calibrate again before output')
+        self.set_text('reset: Calibrate result deleted (models without a pelvis IMU are back on the power-on zero)')
 
     def toggle_output(self) -> None:
         self.send(bp.SET_OUTPUT, 0.0 if self.output_on else 1.0)                   # the Jetson's state confirms it
@@ -412,6 +446,12 @@ class LiveGui:
         bad = from_trace and (li.SIGN_CHECKS[int(r['sign_check'])] not in ('ok', 'pending')
                               or 'BOARD ON' in text)
         self.checks.config(text = text, fg = '#d64545' if bad else 'black')
+        jme = int(r['jme'])
+        pelvis = from_trace and 0 <= jme < len(self.config['jmes']) and self.config['jmes'][jme].get('group') == 'pelvis' \
+            and self.config['jmes'][jme].get('kind') != 'lab'                       # the Lab Model reads raw frames
+        banner, level = get_calibration_banner(r.get('calib_kind', np.nan), r.get('calib_result', np.nan), pelvis)
+        if banner:
+            self.banner.config(text = banner, bg = BANNER_COLORS[level][0], fg = BANNER_COLORS[level][1])
 
     def show_status(self, s: dict) -> None:
         state = bp.STATES[int(s['state'])] if 0 <= s['state'] < len(bp.STATES) else '?'

@@ -25,7 +25,7 @@ Per leg (``LEG8``): hip angle deg, its causal derivative deg/s, thigh accel m/s^
 Firmware units in: motor position deg, thigh accel m/s^2, gyro rad/s (exo_log.py, checked on D09). A runtime check
 (``check_motion``) gates assistance until walking confirms the angle sign and the IMU heading.
 """
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import json
 from pathlib import Path
 import sys
@@ -53,6 +53,21 @@ SIGN_CHECKS = ('pending', 'ok', 'angle sign wrong', 'IMU mount flipped')   # che
 MOVING_DEG_S = 20.0                                      # a leg is moving when its velocity std exceeds this
 STILL_RANGE_DEG = 10.0                                   # calibration: a hip angle range above this is not standing
 MAX_TILT_DEG = 20.0                                      # standing up vs the mount's up
+# what the hip angle and the thigh IMUs are referenced to (trace 'calib_kind'; ``resolve_calibration``)
+CALIB_KINDS = ('NONE', 'Power-on zero (fixed thigh transform)', 'Standing (fixed thigh transform)',
+               'Standing + per-person IMU transform')
+# the last Calibrate (trace 'calib_result'); >= CALIB_REFUSED: nothing was saved; CALIB_IMU_*: the standing angle was
+# saved, the per-person IMU part was not (the pelvis models stay blocked)
+CALIB_RESULTS = ('no Calibrate yet', 'ok',
+                 'IMU part failed: an IMU does not read gravity (|g| more than 15% off 9.81: moving, or not reporting)',
+                 "IMU part failed: an IMU's up axis is more than 20 deg from the mount's (not upright, or remounted)",
+                 'IMU part failed (see the Jetson log)',
+                 'REFUSED: a hip moved more than 10 deg during the 5 s. Stand still and Calibrate again',
+                 'REFUSED: no sensor data from the board (too few fresh samples in 10 s)',
+                 'REFUSED: non-finite sensor samples',
+                 'REFUSED: exo not identified (no 0x218 motor-ID status), so the angle sign is unknown')
+CALIB_OK, CALIB_IMU_GRAVITY, CALIB_IMU_TILT, CALIB_IMU_OTHER, CALIB_REFUSED = 1, 2, 3, 4, 5
+CALIB_MOVED, CALIB_NO_DATA, CALIB_NOT_FINITE, CALIB_NO_EXO = 5, 6, 7, 8
 SIGN_CORR = 0.5                                          # |corr(sagittal gyro, encoder velocity)| needed to decide
 
 
@@ -68,6 +83,16 @@ class Calibration:
     gravity_norm: list | None = None                     # (2,) |mean standing accel| per thigh, m/s^2, logged only
     angle_zero_deg: list | None = None                   # (2,) contract sign, subtracted from the hip angle; [0, 0]: not
                                                          # zeroed; None: made before zeroing existed (recalibrate)
+    imu_result: int = CALIB_OK                           # CALIB_RESULTS: CALIB_OK, or why ``rotations`` are not this
+                                                         # wearer's (then they are the fixed transform's)
+
+
+class CalibrationError(ValueError):
+    """A calibration step that was refused; ``code`` indexes ``CALIB_RESULTS`` (what the GUI's banner shows)."""
+
+    def __init__(self, code: int, message: str) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 def get_angle_zero(calibration: Calibration) -> npt.NDArray[np.float64]:
@@ -178,40 +203,91 @@ def get_standing_rotation(acc: npt.NDArray, mount_frame: npt.NDArray, nature_fra
     g = acc.mean(axis = 0)                                                                # (3,) gravity reaction
     norm = float(np.linalg.norm(g))
     if abs(norm - 9.81) > 0.15 * 9.81:
-        raise ValueError(f'{label}: mean standing accel {norm:.2f} m/s^2: not still, or the IMU is not reporting')
+        raise CalibrationError(CALIB_IMU_GRAVITY, f'{label}: mean standing accel {norm:.2f} m/s^2: not still, or the IMU is not reporting')
     up = g / norm
     tilt = float(np.degrees(np.arccos(np.clip(up @ mount_frame[0], -1, 1))))
     if tilt > MAX_TILT_DEG:
-        raise ValueError(f"{label}: standing up axis is {tilt:.0f} deg from the mount's (> {MAX_TILT_DEG:.0f}): not "
+        raise CalibrationError(CALIB_IMU_TILT, f"{label}: standing up axis is {tilt:.0f} deg from the mount's (> {MAX_TILT_DEG:.0f}): not "
                          'standing upright, or the IMU was remounted (redo the mount reference)')
     ml = mount_frame[1] - (mount_frame[1] @ up) * up
     ml = ml / np.linalg.norm(ml)
     return nature_frame.T @ np.vstack([up, ml, np.cross(up, ml)]), tilt, norm
 
 
+def get_standing_angle(angle_deg: npt.NDArray, stand: npt.NDArray[np.bool_], angle_sign: float
+                       ) -> npt.NDArray[np.float64]:
+    """angle_deg (n, 2) firmware sign, stand (n,) mask -> (2,) the standing hip angle, contract sign, deg. Refuses
+    fewer than 50 still samples, non-finite ones, and a hip that moved more than ``STILL_RANGE_DEG`` over them
+    (Calibrate pressed while walking, 2026-12-09: a zero taken mid-stride is silently wrong by tens of degrees)."""
+    if angle_deg.ndim != 2 or angle_deg.shape[1] != 2 or stand.shape != (len(angle_deg),):
+        raise ValueError(f'shapes: angle {angle_deg.shape}, stand {stand.shape}')
+    if stand.sum() < 50:
+        raise CalibrationError(CALIB_NO_DATA, f'{stand.sum()} still samples, need 50')
+    if not np.isfinite(angle_deg[stand]).all():
+        raise CalibrationError(CALIB_NOT_FINITE, 'non-finite hip angle samples')
+    moved = np.ptp(angle_deg[stand], axis = 0)                                          # (2,) deg
+    if (moved > STILL_RANGE_DEG).any():
+        raise CalibrationError(CALIB_MOVED, f'not standing still: the hip angles moved {np.round(moved, 1)} deg (more '
+                               f'than {STILL_RANGE_DEG:g}) during calibration; stand still and calibrate again')
+    return (angle_sign * angle_deg[stand]).mean(axis = 0)
+
+
+def build_angle_calibration(angle_deg: npt.NDArray, stand: npt.NDArray[np.bool_], fixed: Calibration, created: str, *,
+                            angle_sign: float, standing_target_deg: npt.NDArray, imu_result: int) -> Calibration:
+    """The standing hip angle alone (``get_standing_angle``), on the fixed thigh transform ``fixed`` (D12): what is
+    saved when the per-person IMU part of a Calibrate fails (``imu_result``: why). Standing then reads
+    ``standing_target_deg``; no pelvis rotation, so the pelvis models stay blocked."""
+    standing = get_standing_angle(angle_deg, stand, angle_sign)                         # (2,)
+    zero = standing - np.asarray(standing_target_deg, np.float64)
+    return Calibration(fixed.rotations, standing.tolist(), [f'standing angle only: {CALIB_RESULTS[imu_result]}'], created,
+                       None, float(angle_sign), None, zero.tolist(), imu_result)
+
+
+def build_power_on_calibration(fixed: Calibration, angle_sign: float, standing_target_deg: npt.NDArray) -> Calibration:
+    """No Calibrate at all (D12): the fixed thigh transform, and the board's power-on encoder zero taken as upright
+    standing, so it reads ``standing_target_deg``. Wrong by the wearer's posture at motor power-on."""
+    target = np.asarray(standing_target_deg, np.float64)
+    return Calibration(fixed.rotations, [0.0, 0.0], ['power-on zero: assumes the board was powered on standing upright'],
+                       'power-on', None, float(angle_sign), None, (-target).tolist())
+
+
+def resolve_calibration(standing: Calibration | None, fixed: Calibration, per_person: bool, angle_sign: float | None,
+                        standing_target_deg: npt.NDArray) -> tuple[Calibration | None, int]:
+    """The calibration the converter runs on and its ``CALIB_KINDS`` index, for the selected model. ``per_person``
+    (the pelvis models): the Calibrate result as saved, None until one with its IMU part exists. Otherwise (D12) the
+    fixed thigh rotations, with the hip angle from the Calibrate result, or from the power-on zero while there is none
+    (None until the exo's ``angle_sign`` is known)."""
+    out: tuple[Calibration | None, int] = (None, 0)
+    if per_person:
+        if standing is not None and standing.imu_result == CALIB_OK:
+            out = (standing, 3)
+    elif standing is not None:
+        out = (replace(standing, rotations = fixed.rotations), 2)
+    elif angle_sign is not None:
+        out = (build_power_on_calibration(fixed, angle_sign, standing_target_deg), 1)
+    return out
+
+
 def build_standing_calibration(angle_deg: npt.NDArray, acc: npt.NDArray, stand: npt.NDArray[np.bool_],
                                mount: Calibration, nature_frames: npt.NDArray, created: str,
                                pelvis_acc: npt.NDArray | None = None, nature_pelvis: npt.NDArray | None = None, *,
-                               angle_sign: float, standing_range_deg: tuple[float, float] = (-20.0, 5.0),
-                               zero_angle: bool = False) -> Calibration:
-    """The only calibration, live and offline: per IMU (both thighs, and the pelvis when it reports and the mount has
-    one), "up" from gravity while standing still; the mediolateral axis (rotation about vertical, which gravity cannot
-    see) from ``mount``: the IMUs are fixed to the cuffs and belt, so that axis follows the hardware, not the wearer.
-    angle_deg (n, 2) firmware sign, acc (n, 2, 3) m/s^2, pelvis_acc (n, 3) m/s^2; stand (n,) mask. Refuses a standing
-    hip angle (contract sign) outside ``standing_range_deg`` (the encoder zero is the posture at motor power-on), and
-    a hip that moved more than ``STILL_RANGE_DEG`` over the still samples (Calibrate pressed while walking, 2026-12-09).
-    ``zero_angle``: the standing angle becomes ``angle_zero_deg`` (subtracted by ``convert_legs`` / ``LiveConverter``)."""
+                               angle_sign: float, standing_range_deg: tuple[float, float] | None = (-20.0, 5.0),
+                               zero_angle: bool = False, standing_target_deg: npt.NDArray | None = None) -> Calibration:
+    """The per-person calibration, live and offline: per IMU (both thighs, and the pelvis when it reports and the mount
+    has one), "up" from gravity while standing still; the mediolateral axis (rotation about vertical, which gravity
+    cannot see) from ``mount``: the IMUs are fixed to the cuffs and belt, so that axis follows the hardware, not the
+    wearer. angle_deg (n, 2) firmware sign, acc (n, 2, 3) m/s^2, pelvis_acc (n, 3) m/s^2; stand (n,) mask. Refuses a
+    hip that moved (``get_standing_angle``) and, unless ``standing_range_deg`` is None (the live runtime: the zero
+    absorbs the posture at motor power-on), a standing hip angle (contract sign) outside it.
+    ``zero_angle``: the standing angle minus ``standing_target_deg`` (default 0; D12: the Nature subjects' standing
+    angle) becomes ``angle_zero_deg`` (subtracted by ``convert_legs`` / ``LiveConverter``), so standing reads the target."""
     n = len(angle_deg)
-    if acc.shape != (n, 2, 3) or angle_deg.shape != (n, 2) or stand.shape != (n,) or stand.sum() < 50:
+    if acc.shape != (n, 2, 3) or angle_deg.shape != (n, 2) or stand.shape != (n,):
         raise ValueError(f'shapes: angle {angle_deg.shape}, acc {acc.shape}, stand {stand.shape} ({stand.sum()} still)')
-    if not (np.isfinite(angle_deg[stand]).all() and np.isfinite(acc[stand]).all()):
-        raise FloatingPointError('non-finite calibration samples')
-    moved = np.ptp(angle_deg[stand], axis = 0)                                          # (2,) deg
-    if (moved > STILL_RANGE_DEG).any():
-        raise ValueError(f'not standing still: the hip angles moved {np.round(moved, 1)} deg (more than '
-                         f'{STILL_RANGE_DEG:g}) during calibration; stand still and calibrate again')
-    standing = (angle_sign * angle_deg[stand]).mean(axis = 0)                           # (2,) contract sign, deg
-    lo, hi = standing_range_deg
+    standing = get_standing_angle(angle_deg, stand, angle_sign)                         # (2,) contract sign, deg
+    if not np.isfinite(acc[stand]).all():
+        raise CalibrationError(CALIB_NOT_FINITE, 'non-finite calibration samples')
+    lo, hi = standing_range_deg or (-np.inf, np.inf)
     if not ((standing >= lo) & (standing <= hi)).all():
         raise ValueError(f'standing hip angle {np.round(standing, 1)} deg is outside [{lo:g}, {hi:g}] (flexion '
                          'negative): power the exo on while the wearer stands upright, or check angle_sign')
@@ -232,8 +308,9 @@ def build_standing_calibration(angle_deg: npt.NDArray, acc: npt.NDArray, stand: 
         warnings.append(f'pelvis: up {tilt:.1f} deg from the mount reference, |g| {norm:.2f} m/s^2')
     else:
         warnings.append('no pelvis calibration (no pelvis IMU, or the mount has none): pelvis models stay at 0')
-    zero = standing if zero_angle else np.zeros(2)
-    warnings.append(f'hip angle zero {np.round(zero, 2)} deg' + (' (the standing angle)' if zero_angle else ' (not zeroed)'))
+    target = np.zeros(2) if standing_target_deg is None else np.asarray(standing_target_deg, np.float64)
+    zero = standing - target if zero_angle else np.zeros(2)
+    warnings.append(f'hip angle zero {np.round(zero, 2)} deg' + (f' (standing reads {target} deg)' if zero_angle else ' (not zeroed)'))
     return Calibration(np.stack(rotations).tolist(), standing.tolist(), warnings, created, pelvis_rotation,
                        float(angle_sign), norms, zero.tolist())
 

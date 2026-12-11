@@ -30,7 +30,8 @@ NO_REGIME = -1.0                                         # 'regime' when the awa
 TRACE_FIELDS = ('tick', 'sample', 'stm_time_ms', 'angle_fw_l', 'angle_fw_r', 'hip_flex_l', 'hip_flex_r', 'jme',
                 'jme_raw_l', 'jme_raw_r', 'u', 'regime', 'decision_end', 'gain', 'sign_check', 'cmd_l', 'cmd_r',
                 'applied_l', 'applied_r', 'measured_l', 'measured_r', 'bio_l', 'bio_r', 'standing_l', 'standing_r',
-                'g_l', 'g_r', 'firmware_mode', 'control_law', 'board_source')   # board_source: 0x218's torque source
+                'g_l', 'g_r', 'firmware_mode', 'control_law', 'board_source',   # board_source: 0x218's torque source
+                'calib_kind', 'calib_result')   # live_inputs.CALIB_KINDS (in use) / CALIB_RESULTS (last Calibrate)
 TRACE_ID = 0x22
 TRACE_ROWS = 10
 TRACE_SIZE = 2 + 4 * len(TRACE_FIELDS) * TRACE_ROWS + 1

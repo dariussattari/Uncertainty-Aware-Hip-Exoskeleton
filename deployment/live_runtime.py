@@ -23,7 +23,7 @@ Output, 100 Hz, 0x615 / 0x616, depends on ``firmware_mode`` (one 10 Hz filter is
   ``output_sign`` = -1 (the firmware takes ``momentPredicted >= 0`` as flexion and was run with the extension-positive
   Lab Model; D09). The firmware then normalizes, shapes, scales by its BLE weight and clamps.
 - mode 2 (Jetson torque passthrough, not in the firmware yet): N m from ``control_law.compute_command`` (the paper's
-  law: total - measured torque, x 20%, x the awareness gain, delay, 10 Hz, clamp), ``output_sign`` = +1. Refused
+  law: total - measured torque, x 20%, x the awareness gain, delay, 10 Hz, clamp to ``torque_limits_nm``), ``output_sign`` = +1. Refused
   until 0x216 / 0x217 feedback arrives ('firmware mode mismatch'); ``load_config`` refuses it without
   ``body_mass_kg`` and ``signs_verified``.
 CHECK THE MOTOR DIRECTION ON THE BENCH BEFORE ANYONE WEARS IT.
@@ -34,8 +34,15 @@ the selected model has a full window (and, for the Lab Model, a live pelvis IMU)
 walking confirm the hip angle sign and the IMU heading since the last calibration. No decision (warm-up, standing
 still: undefined rhythm features) therefore means 0.
 
-Calibration (UI): stand still 5 s (``live_inputs.build_standing_calibration``: up from gravity, heading from the IMU
-mount reference; no walking bout); saved and reloaded at start, deleted once 0x218 shows the other exo (``angle_sign``).
+Calibration (D12; ``live_inputs.resolve_calibration`` picks it per selected model, the trace's ``calib_kind``):
+- models without a pelvis IMU: the fixed thigh transform (``fixed_thigh_transform``). Hip angle: before any Calibrate
+  the board's power-on zero reads ``nature_standing_deg`` ('Power-on zero'); after one, the wearer's standing angle
+  does ('Standing').
+- pelvis models: the per-person rotations of Calibrate ('Standing + per-person IMU'); no output until one exists.
+Calibrate (UI): stand still 5 s. It always saves the standing angle and, when the IMU checks pass, the per-person
+rotations (``live_inputs.build_standing_calibration``: up from gravity, heading from the mount reference). Refused only
+when a hip moved more than 10 deg or no samples arrived; the trace's ``calib_result`` says why (the GUI's banner).
+Saved and reloaded at start, deleted once 0x218 shows the other exo (``angle_sign``).
 
 Every tick leaves one ``ble_protocol.TRACE_FIELDS`` row: to the session CSV (writer thread, ``session_dir``) and, 10 at
 a time, to the GUI as a 0x22 frame. ``data_processing/python/deployed_replay.py`` runs ``on_tick`` on an SD log and
@@ -91,6 +98,7 @@ OUTPUT_IDS = (0x615, 0x616)
 SOURCE_ID = 0x617                                        # uint8 torque source for the board: the GUI's firmware mode
 SOURCE_EVERY_TICKS = 10                                  # resend at 10 Hz while the board reports another source
 STAND_TICKS, STAND_SKIP_TICKS = int((li.STAND_S + 1) * TICK_HZ), TICK_HZ   # 5 s still, the first 1 s dropped
+CALIB_TIMEOUT_TICKS = 2 * STAND_TICKS                    # Calibrate gives up after 10 s (stale inputs)
 CALIB_STAND, CALIB_WALK = 1, 2                           # ble_protocol.STATES indices
 NOT_CALIBRATED, READY, OUTPUT_ON, ERROR = 0, 3, 4, 5
 MOMENT_LABELS = ('total', 'bio', 'unknown')              # what a JME's training label is (control_law step 1)
@@ -166,6 +174,9 @@ def load_config(path: Path) -> dict:
     bad = [j['name'] for j in config['jmes'] if j.get('moment_label') not in MOMENT_LABELS]
     if bad:
         raise ValueError(f'{path}: moment_label must be one of {MOMENT_LABELS} for {bad}')
+    lo, hi = config['torque_limits_nm']
+    if not lo < 0.0 < hi:
+        raise ValueError(f'{path}: torque_limits_nm must be [extension < 0, flexion > 0] N m, got {[lo, hi]}')
     if config['firmware_mode'] == 2 and not (config['body_mass_kg'] and config['signs_verified']):
         raise ValueError(f'{path}: firmware mode 2 needs body_mass_kg and a signs_verified date (bench sign session)')
     config['output_sign'] = OUTPUT_SIGN[config['firmware_mode']]
@@ -351,6 +362,12 @@ class Control:
     law_delay: npt.NDArray | None = None                 # control_law delay line (delay_ticks, 2)
     feedback: Feedback | None = None
     board_source: float = np.nan                         # the torque source the firmware reports (0x218), NaN: none
+    fixed: li.Calibration | None = None                  # the fixed thigh transform; None (offline replays): the
+                                                         # calibration given at construction is used as is
+    standing: li.Calibration | None = None               # the saved Calibrate result (``calibration``: the one in use)
+    calib_kind: int = 0                                  # li.CALIB_KINDS of ``calibration``
+    calib_result: int = 0                                # li.CALIB_RESULTS of the last Calibrate
+    calib_key: tuple | None = None                       # what ``calibration`` was resolved from (apply_calibration)
 
 
 def sync_source(control: Control, tick: int, send: Callable[[int], None]) -> None:
@@ -413,37 +430,90 @@ def reset_control(control: Control, shared: Shared) -> None:
     calibration, drops the converter, empties every window and filter, zeroes the outputs; output is already off."""
     control.calibration_path.unlink(missing_ok = True)
     control.converter, control.calibration, control.state, control.calib = None, None, NOT_CALIBRATED, []
+    control.standing, control.calib_kind, control.calib_result, control.calib_key = None, 0, 0, None
     control.sample, control.late = 0, 0
     restart_stream(control)
     reset_sign_check(shared)
     log.info('reset: calibration deleted, streams and filters emptied, output off')
 
 
+def apply_calibration(control: Control, shared: Shared, jme: Jme) -> None:
+    """The calibration the selected model runs on (``li.resolve_calibration``), rebuilt only when what it follows
+    changed: the model's kind (pelvis or not), the saved Calibrate result, the exo. A change restarts the stream and
+    the sign monitor; none available (a pelvis model before a full Calibrate, or the exo unknown) turns the output off."""
+    sign = (float(control.config['angle_sign'][control.motor_ids]) if control.motor_ids in li.MOTOR_ID_SETS else None)
+    key = (jme.pelvis, control.standing.created if control.standing is not None else None, sign)
+    if control.fixed is not None and key != control.calib_key:
+        calibration, kind = li.resolve_calibration(control.standing, control.fixed, jme.pelvis, sign,
+                                                   np.asarray(control.config['nature_standing_deg'], np.float64))
+        control.calib_key, control.calibration, control.calib_kind = key, calibration, kind
+        control.converter = li.LiveConverter(calibration) if calibration is not None else None
+        calibrating = control.state in (CALIB_STAND, CALIB_WALK)
+        if calibration is None:
+            with shared.lock:
+                shared.output_on = False
+            control.state = control.state if calibrating else NOT_CALIBRATED
+        elif not calibrating:
+            control.state = READY if control.state == NOT_CALIBRATED else control.state
+        restart_stream(control)
+        reset_sign_check(shared)
+        log.info('calibration in use for %s: %s%s', jme.name, li.CALIB_KINDS[kind],
+                 '' if calibration is None else f'; hip angle zero {np.round(li.get_angle_zero(calibration), 2)} deg')
+    if control.fixed is not None and control.converter is None:
+        with shared.lock:                                                           # an Output click with nothing to run
+            shared.output_on = False                                                # on must not arm the next model
+
+
+def refuse_calibration(control: Control, code: int, why: str) -> None:
+    """A Calibrate that saved nothing: the previous calibration (if any) stays; the GUI's banner shows ``code``. The
+    stream restarts: no rows were converted while calibrating, so no window may span that gap."""
+    log.error('calibration refused: %s', why)
+    control.state, control.calib_result, control.calib = ERROR, code, []
+    restart_stream(control)
+
+
 def finish_calibration(control: Control, shared: Shared) -> None:
-    """Standing samples -> calibration (tilt from gravity, mount's rotation about vertical, the configured angle sign);
-    refused calibrations keep the previous one (if any)."""
+    """Standing samples -> the saved Calibrate result: the per-person calibration (tilt from gravity, the mount's
+    rotation about vertical, the standing angle), or, when only its IMU part fails, the standing angle alone on the
+    fixed transform (the pelvis models then stay blocked). Refused (the previous one, if any, stays): a hip moved, too
+    few samples, the exo unknown."""
     angle, acc = (np.stack([getattr(c, k) for c in control.calib]) for k in ('angle', 'acc'))  # (n, 2), (n, 2, 3)
     pelvis_acc = np.stack([c.pelvis[:3] for c in control.calib])                    # (n, 3)
     stand = np.zeros(len(control.calib), bool)
     stand[STAND_SKIP_TICKS:STAND_TICKS] = True
+    created = datetime.datetime.now().isoformat(timespec = 'seconds')
+    target = np.asarray(control.config['nature_standing_deg'], np.float64)           # (2,)
+    calibration = None
     try:
-        mount = li.load_calibration(REPO / control.config['mount_reference'])
-        calibration = li.build_standing_calibration(
-            angle, acc, stand, mount, control.frames, datetime.datetime.now().isoformat(timespec = 'seconds'), pelvis_acc,
-            li.build_nature_pelvis_frame(REPO / control.config['nature_frames']),
-            angle_sign = li.get_angle_sign(None, control.config, motor_ids = control.motor_ids),
-            standing_range_deg = tuple(control.config['standing_angle_range_deg']),
-            zero_angle = control.config['zero_hip_angle'])
+        sign = li.get_angle_sign(None, control.config, motor_ids = control.motor_ids)
+        li.get_standing_angle(angle, stand, sign)                                    # the refusals, before the IMUs
+        try:
+            calibration = li.build_standing_calibration(
+                angle, acc, stand, li.load_calibration(REPO / control.config['mount_reference']), control.frames, created,
+                pelvis_acc, li.build_nature_pelvis_frame(REPO / control.config['nature_frames']), angle_sign = sign,
+                standing_range_deg = None, zero_angle = control.config['zero_hip_angle'], standing_target_deg = target)
+        except (ValueError, FloatingPointError, np.linalg.LinAlgError, OSError) as error:
+            if control.fixed is None:
+                raise
+            log.error('calibration: IMU part failed, standing angle kept: %s', error)
+            calibration = li.build_angle_calibration(angle, stand, control.fixed, created, angle_sign = sign,
+                                                     standing_target_deg = target,
+                                                     imu_result = getattr(error, 'code', li.CALIB_IMU_OTHER))
+    except li.CalibrationError as error:
+        refuse_calibration(control, error.code, str(error))
     except (ValueError, FloatingPointError, np.linalg.LinAlgError, OSError) as error:
-        log.error('calibration refused: %s', error)
-        control.state = ERROR
-    else:
+        refuse_calibration(control, li.CALIB_NO_EXO if control.motor_ids is None else li.CALIB_IMU_OTHER, str(error))
+    if calibration is not None:
         li.save_calibration(calibration, control.calibration_path)
-        control.converter, control.calibration, control.state = li.LiveConverter(calibration), calibration, READY
-        restart_stream(control)
-        reset_sign_check(shared)
-        log.info('calibration saved: %s; standing %s deg; warnings %s', control.calibration_path.name,
-                 np.round(calibration.standing_deg, 1), calibration.warnings or 'none')
+        control.standing, control.calib_result, control.calib_key = calibration, calibration.imu_result, None
+        if control.fixed is None:                                                    # offline: used as is
+            control.converter, control.calibration = li.LiveConverter(calibration), calibration
+            restart_stream(control)
+            reset_sign_check(shared)
+        control.state = READY
+        log.info('calibration saved: %s; standing %s deg; IMU part: %s; warnings %s', control.calibration_path.name,
+                 np.round(calibration.standing_deg, 1), li.CALIB_RESULTS[calibration.imu_result],
+                 calibration.warnings or 'none')
     control.calib = []
 
 
@@ -478,8 +548,9 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feed
         reported = ((int(feedback.status) >> 24) & 0xF if feedback is not None and np.isfinite(feedback.status)
                     else None)
         ids = li.get_motor_ids(feedback.status) if feedback is not None else None
-        exo_changed = ids is not None and ids != control.motor_ids and control.calibration is not None \
-            and control.calibration.angle_sign != li.get_angle_sign(None, control.config, motor_ids = ids)
+        saved = control.standing if control.fixed is not None else control.calibration
+        exo_changed = ids is not None and ids != control.motor_ids and saved is not None \
+            and saved.angle_sign != li.get_angle_sign(None, control.config, motor_ids = ids)
         if exo_changed:
             shared.output_on = output_on = False                                    # a calibration of the other exo
         refused = output_on and (reported != mode if (mode == 2 or reported is not None) else False)
@@ -507,6 +578,9 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feed
         reset_outputs(control)
         control.jme_index = jme_index
     jme = control.jmes[jme_index]
+    apply_calibration(control, shared, jme)
+    with shared.lock:
+        output_on = shared.output_on                                                # off when no calibration applies
     fresh_decision = decision is not None and decision_age_ms < control.config['decision_max_age_ms']
     control.u = decision.u if fresh_decision else np.nan
     control.regime = float(aw.REGIMES.index(decision.regime)) if fresh_decision else bp.NO_REGIME
@@ -523,6 +597,9 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feed
                      control.calib_ticks)
         if len(control.calib) >= STAND_TICKS:                                       # stand only: no walk bout
             finish_calibration(control, shared)
+            apply_calibration(control, shared, jme)
+        elif control.calib_ticks >= CALIB_TIMEOUT_TICKS:
+            refuse_calibration(control, li.CALIB_NO_DATA, f'{len(control.calib)} fresh samples in {control.calib_ticks} ticks')
     elif control.converter is not None:
         if sample_in is None:
             restart_stream(control)
@@ -574,7 +651,7 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feed
             (y if y is not None else np.zeros(2))[None], tau[None], np.array([ramp]),
             np.array([float(gate and y is not None)]),                                    # no JME output: no torque
             control.config['body_mass_kg'], control.config['assist_scale'], delay_ticks, b, a, control.law_zi,
-            control.law_delay, control.config['peak_torque_nm'], subtract)
+            control.law_delay, tuple(control.config['torque_limits_nm']), subtract)
         control.gain, control.sent, control.bio = ramp * gate, cmd[0], bio[0]
     else:
         control.gain, control.sent = 0.0, np.zeros(2)
@@ -591,7 +668,8 @@ def build_trace_row(tick: int, control: Control, sample_in: LiveSample | None) -
               'jme': control.jme_index, 'u': control.u, 'regime': control.regime,
               'decision_end': control.decision_end if control.decision_end >= 0 else np.nan, 'gain': control.gain,
               'sign_check': li.SIGN_CHECKS.index(control.sign_check), 'firmware_mode': control.config['firmware_mode'],
-              'control_law': CONTROL_LAWS.index(control.config['control_law']), 'board_source': control.board_source}
+              'control_law': CONTROL_LAWS.index(control.config['control_law']), 'board_source': control.board_source,
+              'calib_kind': control.calib_kind, 'calib_result': control.calib_result}
     pairs = {'angle_fw': angle, 'hip_flex': -sign * angle, 'jme_raw': control.jme_raw, 'cmd': control.sent,
              'applied': fb.applied if fb is not None else nan2, 'measured': fb.measured if fb is not None else nan2,
              'bio': control.bio, 'standing': np.asarray(cal.standing_deg) if cal is not None else nan2,
@@ -672,12 +750,14 @@ def main() -> None:
     runtime = ar.load_runtime(REPO, config['awareness_seed'])
     calibration_path = REPO / config['calibration_file']
     calibration = li.load_calibration(calibration_path) if calibration_path.exists() else None
+    target = np.asarray(config['nature_standing_deg'], np.float64)                  # (2,)
     expected_zero = calibration is not None and np.allclose(
-        li.get_angle_zero(calibration), calibration.standing_deg if config['zero_hip_angle'] else 0.0)
+        li.get_angle_zero(calibration), np.asarray(calibration.standing_deg) - target if config['zero_hip_angle'] else 0.0)
     if calibration is not None and (calibration.angle_zero_deg is None or not expected_zero):
-        log.warning('saved calibration %s does not match zero_hip_angle = %s: ignored, calibrate again',
-                    calibration.created, config['zero_hip_angle'])
+        log.warning('saved calibration %s does not match zero_hip_angle = %s, nature_standing_deg = %s: ignored, '
+                    'calibrate again', calibration.created, config['zero_hip_angle'], config['nature_standing_deg'])
         calibration = None
+    fixed = li.load_calibration(REPO / config['fixed_thigh_transform'])
     log.info('JMEs %s; awareness seed %d; firmware mode %d (output_sign %+.0f); calibration %s', [j.name for j in jmes],
              config['awareness_seed'], config['firmware_mode'], config['output_sign'],
              calibration.created if calibration else 'none (calibrate from the UI)')
@@ -694,10 +774,9 @@ def main() -> None:
 
     b, a = butter(2, config['lowpass_hz'], fs = TICK_HZ)
     control = Control(config, jmes, li.build_nature_frames(REPO / config['nature_frames']), calibration_path, windows,
-                      li.LiveConverter(calibration) if calibration else None,
-                      li.RingBuffer(max(li.AWARENESS_WINDOW + 1, max(j.window for j in jmes))), b, a,
-                      READY if calibration else NOT_CALIBRATED, lab = lab, calibration = calibration,
-                      cutoffs = tuple(runtime.bundle.cutoffs))
+                      None, li.RingBuffer(max(li.AWARENESS_WINDOW + 1, max(j.window for j in jmes))), b, a,
+                      NOT_CALIBRATED, lab = lab, cutoffs = tuple(runtime.bundle.cutoffs), fixed = fixed,
+                      standing = calibration, calib_result = calibration.imu_result if calibration else 0)
     reset_outputs(control)
     latest: dict[int, bytes] = {}
     seen_tick: dict[int, int] = {}

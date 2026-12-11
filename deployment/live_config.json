@@ -84,9 +84,11 @@
   "assist_scale": 0.2,
   "control_law": "nature",
   "delay_ticks": 3,
-  "peak_torque_nm": 15.0,
+  "torque_limits_nm": [-24.0, 20.0],
   "jme_floor": 0.3,
   "zero_hip_angle": true,
+  "nature_standing_deg": [-1.9, -2.6],
+  "fixed_thigh_transform": "deployment/artifacts/fixed_thigh_transform.json",
   "standing_angle_range_deg": [
     -20.0,
     5.0
@@ -109,9 +111,11 @@
     "firmware_mode": "1: the lab mapping in moment_control.c (stride-peak normalization, sign flip, scale*weight): the Jetson sends the 10 Hz low-passed JME in N m/kg, output_sign -1. 2: Jetson torque passthrough (not in the firmware yet): the Jetson sends N m from control_law.py, output_sign +1. output_sign is derived from this, never set here.",
     "control_law": "mode 2 only. nature: bio = total JME - measured torque (previous loop) / mass, then scale (Nature 2024 Methods). scirob: scale the total JME as is, no subtraction (Molinaro 2024 Sci. Robot.: 'a percentage of the total estimated moment'). Both then delay, 10 Hz filter, clamp. Switch here, no reflash: the firmware only passes the Jetson N m through.",
     "moment_label": "per JME: what its training label is. total: the Nature total hip moment (moment_data.py, Joint_Moments_Filt), so control_law subtracts the measured actuator torque in mode 2. bio / unknown: no subtraction. Sci-Rob labels are total too (Molinaro 2024 Sci. Robot. Methods: labels 'were the sum of both the biological hip moment and the exoskeleton torque'), so the scirob_* and ft_* runs (Nature-total parents, fine-tuned on Sci-Rob total + Nature total rehearsal) are total. lab_model stays unknown.",
-    "mode_2": "body_mass_kg, assist_scale (paper hip 20%), delay_ticks (100 ms total delay minus the 50 ms label lag and ~20 ms system latency, unresolved), peak_torque_nm (paper 15 N m on AK80-9; lab AK10-9 unresolved), jme_floor (awareness ramp floor, placeholder from notebook 09) and signs_verified (date of the bench sign session) are only read in mode 2, which refuses to start while body_mass_kg or signs_verified is null.",
+    "mode_2": "body_mass_kg, assist_scale (paper hip 20%), delay_ticks (100 ms total delay minus the 50 ms label lag and ~20 ms system latency, unresolved), torque_limits_nm ([extension, flexion] N m, flexion positive, mode-2 command clamp; beta testing: -24 / +20, chosen 2026-12-10: clears the HIP006 mode-2 peaks (-16.4 / +11.1) with margin and stays at half the legacy firmware's own clamp, HipExoController main.c torqueLowerLimit -48 / torqueUpperLimit +27, which the board applies again and where it e-stops on MEASURED torque; was the paper's +-15 on AK80-9; the legacy torque profile peaked at -12 / +8), jme_floor (awareness ramp floor, placeholder from notebook 09) and signs_verified (date of the bench sign session) are only read in mode 2, which refuses to start while body_mass_kg or signs_verified is null.",
     "zero_hip_angle": "subtract each leg's standing hip angle, measured in the same still bout as the IMU calibration, so the angle reads 0 in that stance (D09/D10/D11: HIP001 52% -> 75% ID-safe). On the Jetson, in live_inputs.build_standing_calibration; offline the same function. Off: the angle as the firmware reports it (zero = the posture at motor power-on). Changing it invalidates a saved calibration.",
-    "standing_angle_range_deg": "the stand calibration refuses a standing hip angle (contract sign) outside this range: power the exo on while the wearer stands upright, so the encoder zero matches the Nature frame.",
+    "nature_standing_deg": "(left, right) deg, flexion negative: the median quiet-standing hip angle of the 14 Nature training subjects (D12). With zero_hip_angle, Calibrate makes the wearer's standing angle read this, not 0 (0 biases the JMEs up by 0.004-0.012 N m/kg). Before any Calibrate the board's power-on zero reads this (models without a pelvis IMU only). Changing it invalidates a saved calibration.",
+    "fixed_thigh_transform": "the thigh IMU -> Nature rotations used for every model without a pelvis IMU (D12; deployment/export_fixed_transform.py): no per-person IMU calibration. The pelvis models keep the per-person rotations of Calibrate.",
+    "standing_angle_range_deg": "OFFLINE ONLY (nature_frame.build_calibration; the live runtime skips it since D12: the zero absorbs the power-on posture). the stand calibration refuses a standing hip angle (contract sign) outside this range: power the exo on while the wearer stands upright, so the encoder zero matches the Nature frame.",
     "session_dir": "per-tick trace CSV (ble_protocol.TRACE_FIELDS) and a JSON header per runtime start, written by a writer thread on the Jetson."
   }
 }

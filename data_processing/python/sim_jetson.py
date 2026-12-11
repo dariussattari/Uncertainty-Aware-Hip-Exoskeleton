@@ -168,10 +168,12 @@ def main() -> None:
     calibration_path = Path(tempfile.mkdtemp(prefix = 'sim_jetson_')) / 'live_calibration.json'
     b, a = butter(2, config['lowpass_hz'], fs = lr.TICK_HZ)
     control = lr.Control(config, jmes, li.build_nature_frames(dr.REPO / config['nature_frames']), calibration_path,
-                         queue.Queue(maxsize = 1), li.LiveConverter(calibration) if calibration else None,
+                         queue.Queue(maxsize = 1), None,
                          li.RingBuffer(max(li.AWARENESS_WINDOW + 1, max(j.window for j in jmes))), b, a,
-                         lr.READY if calibration else lr.NOT_CALIBRATED, device = 'cpu', calibration = calibration,
-                         cutoffs = tuple(runtime.bundle.cutoffs), motor_ids = get_motor_ids(config, sign))
+                         lr.NOT_CALIBRATED, device = 'cpu', cutoffs = tuple(runtime.bundle.cutoffs),
+                         motor_ids = get_motor_ids(config, sign), standing = calibration,
+                         fixed = li.load_calibration(dr.REPO / config['fixed_thigh_transform']),
+                         calib_result = calibration.imu_result if calibration else 0)
     lr.reset_outputs(control)
     clock = lr.SimClock()
     shared = lr.Shared(jme = names.index(args.jme) if args.jme else config['default_jme'], now = clock)
@@ -185,7 +187,7 @@ def main() -> None:
     link = tl.TcpLink(SIM_HOST, config['tcp_port'], on_write)
     log.info('%s: %.1f s, angle_sign %+.0f, firmware mode %d, %s; open the GUI with --sim', args.path.name,
              raw['t_s'][-1], sign, config['firmware_mode'],
-             f'calibrated on {stand} s' if calibration else 'not calibrated (seek to a still bout, Calibrate)')
+             f'calibrated on {stand} s' if calibration else 'no Calibrate yet: power-on zero (seek to a still bout, Calibrate)')
     run_ticks(control, shared, clock, runtime, samples, feedbacks, raw['t_s'], player, link)
 
 
