@@ -1,0 +1,123 @@
+{
+  "can_channel": "can1",
+  "jmes": [
+    {
+      "name": "ft_nature_bilateral_aug",
+      "run": "ml/nature/estimator/runs/d08/ft_nature_bilateral_aug_s2",
+      "label": "Nature (perturbed IMU) -> FT Sci-Rob | bilateral",
+      "moment_label": "total"
+    },
+    {
+      "name": "scirob_bilateral",
+      "run": "ml/nature/estimator/runs/d08/scirob_bilateral_s2",
+      "label": "Sci-Rob only | bilateral",
+      "moment_label": "total"
+    },
+    {
+      "name": "scirob_hip_thigh",
+      "run": "ml/nature/estimator/runs/d08/scirob_hip_thigh_s2",
+      "label": "Sci-Rob only | single leg",
+      "moment_label": "total"
+    },
+    {
+      "name": "nature_bilateral_aug",
+      "run": "ml/nature/estimator/runs/d08/nature_bilateral_aug_s2",
+      "label": "Nature only (perturbed IMU) | bilateral",
+      "moment_label": "total"
+    },
+    {
+      "name": "lab_model",
+      "kind": "lab",
+      "code": "lab/models.py",
+      "weights": "deployment/artifacts/lab_model/current_best_TCN.pt",
+      "scaler": "deployment/artifacts/lab_model/fixed_scaler.npz",
+      "label": "Lab Model (HipExoGPU TCN) | single leg + pelvis",
+      "group": "pelvis",
+      "moment_label": "unknown"
+    },
+    {
+      "name": "ft_hip_thigh",
+      "run": "ml/nature/estimator/runs/d08/ft_hip_thigh_s2",
+      "label": "Nature -> FT Sci-Rob | single leg",
+      "moment_label": "total"
+    },
+    {
+      "name": "ft_hip_thigh_aug",
+      "run": "ml/nature/estimator/runs/d08/ft_hip_thigh_aug_s2",
+      "label": "Nature (perturbed IMU) -> FT Sci-Rob | single leg",
+      "moment_label": "total"
+    },
+    {
+      "name": "scirob_hip_thigh_pelvis",
+      "run": "ml/nature/estimator/runs/d08/scirob_hip_thigh_pelvis_s2",
+      "group": "pelvis",
+      "label": "Sci-Rob only | single leg + pelvis",
+      "moment_label": "total"
+    },
+    {
+      "name": "ft_nature_hip_thigh_pelvis_aug",
+      "run": "ml/nature/estimator/runs/d08/ft_nature_hip_thigh_pelvis_aug_s2",
+      "group": "pelvis",
+      "label": "Nature (perturbed IMU) -> FT Sci-Rob | single leg + pelvis",
+      "moment_label": "total"
+    },
+    {
+      "name": "nature_hip_thigh_pelvis_aug",
+      "run": "ml/nature/estimator/runs/d08/nature_hip_thigh_pelvis_aug_s2",
+      "group": "pelvis",
+      "label": "Nature only (perturbed IMU) | single leg + pelvis",
+      "moment_label": "total"
+    },
+    {
+      "name": "nature_hip_thigh_pelvis",
+      "run": "ml/nature/estimator/runs/d08/nature_hip_thigh_pelvis_s2",
+      "group": "pelvis",
+      "label": "Nature only | single leg + pelvis",
+      "moment_label": "total"
+    }
+  ],
+  "default_jme": 0,
+  "awareness_seed": 2,
+  "firmware_mode": 1,
+  "angle_sign": {"1,2": 1.0, "0,1": -1.0},
+  "body_mass_kg": 77.1,
+  "assist_scale": 0.2,
+  "control_law": "nature",
+  "delay_ticks": 3,
+  "torque_limits_nm": [-24.0, 20.0],
+  "jme_floor": 0.3,
+  "zero_hip_angle": true,
+  "nature_standing_deg": [-1.9, -2.6],
+  "fixed_thigh_transform": "deployment/artifacts/fixed_thigh_transform.json",
+  "standing_angle_range_deg": [
+    -20.0,
+    5.0
+  ],
+  "signs_verified": null,
+  "lowpass_hz": 10.0,
+  "decision_max_age_ms": 150,
+  "input_max_age_ticks": 3,
+  "cutoff_regime": "OOD-dangerous",
+  "calibration_file": "deployment/artifacts/live_calibration.json",
+  "nature_frames": "deployment/artifacts/nature_thigh_frames.npz",
+  "status_every_ticks": 10,
+  "link": "tcp",
+  "tcp_host": "192.168.55.1",
+  "tcp_port": 5765,
+  "clock_sync_command": ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "jetson", "sudo", "-n", "/usr/local/sbin/hipexo-clock-set"],
+  "mount_reference": "deployment/artifacts/imu_mount_reference.json",
+  "session_dir": "data/replay/live_sessions",
+  "_notes": {
+    "clock_sync_command": "GUI only, TCP link: run with the laptop's unix epoch appended each time the GUI connects, to set the Jetson's clock (it has no clock battery or network; at boot hipexo-clock.service restores the last saved time, so it is behind by however long it was off). hipexo-clock-set and its sudoers rule were installed on the Jetson 2026-12-11. null or [] turns it off.",
+    "angle_sign": "per exo, keyed by the motor IDs (right, left) the firmware reports in 0x218 (bits 28-29); the runtime picks it before calibrating. {0, 1} exo: -1, bench 2026-12-09 (flexing each link by hand reads positive; +3 N m firmware torque flexes both links). Factor that makes the firmware Position flexion-negative (the models' contract). {1, 2}: +1: the actuators since HipExoController e4c4686 (2026-11-19, motor IDs 1/2) log and send it flexion-negative (HIP389 walks -53..+2 deg). Logs from the older actuators (51-float HIP014) need -1 (live_inputs.get_angle_sign applies that rule to legacy layouts). Bench-confirm by flexing each hip by hand.",
+    "firmware_mode": "1: the lab mapping in moment_control.c (stride-peak normalization, sign flip, scale*weight): the Jetson sends the 10 Hz low-passed JME in N m/kg, output_sign -1. 2: Jetson torque passthrough (not in the firmware yet): the Jetson sends N m from control_law.py, output_sign +1. output_sign is derived from this, never set here.",
+    "control_law": "mode 2 only. nature: bio = total JME - measured torque (previous loop) / mass, then scale (Nature 2024 Methods). scirob: scale the total JME as is, no subtraction (Molinaro 2024 Sci. Robot.: 'a percentage of the total estimated moment'). Both then delay, 10 Hz filter, clamp. Switch here, no reflash: the firmware only passes the Jetson N m through.",
+    "moment_label": "per JME: what its training label is. total: the Nature total hip moment (moment_data.py, Joint_Moments_Filt), so control_law subtracts the measured actuator torque in mode 2. bio / unknown: no subtraction. Sci-Rob labels are total too (Molinaro 2024 Sci. Robot. Methods: labels 'were the sum of both the biological hip moment and the exoskeleton torque'), so the scirob_* and ft_* runs (Nature-total parents, fine-tuned on Sci-Rob total + Nature total rehearsal) are total. lab_model stays unknown.",
+    "mode_2": "body_mass_kg, assist_scale (paper hip 20%), delay_ticks (100 ms total delay minus the 50 ms label lag and ~20 ms system latency, unresolved), torque_limits_nm ([extension, flexion] N m, flexion positive, mode-2 command clamp; beta testing: -24 / +20, chosen 2026-12-10: clears the HIP006 mode-2 peaks (-16.4 / +11.1) with margin and stays at half the legacy firmware's own clamp, HipExoController main.c torqueLowerLimit -48 / torqueUpperLimit +27, which the board applies again and where it e-stops on MEASURED torque; was the paper's +-15 on AK80-9; the legacy torque profile peaked at -12 / +8), jme_floor (awareness ramp floor, placeholder from notebook 09) and signs_verified (date of the bench sign session) are only read in mode 2, which refuses to start while body_mass_kg or signs_verified is null.",
+    "zero_hip_angle": "subtract each leg's standing hip angle, measured in the same still bout as the IMU calibration, so the angle reads 0 in that stance (D09/D10/D11: HIP001 52% -> 75% ID-safe). On the Jetson, in live_inputs.build_standing_calibration; offline the same function. Off: the angle as the firmware reports it (zero = the posture at motor power-on). Changing it invalidates a saved calibration.",
+    "nature_standing_deg": "(left, right) deg, flexion negative: the median quiet-standing hip angle of the 14 Nature training subjects (D12). With zero_hip_angle, Calibrate makes the wearer's standing angle read this, not 0 (0 biases the JMEs up by 0.004-0.012 N m/kg). Before any Calibrate the board's power-on zero reads this (models without a pelvis IMU only). Changing it invalidates a saved calibration.",
+    "fixed_thigh_transform": "the thigh IMU -> Nature rotations used for every model without a pelvis IMU (D12; deployment/export_fixed_transform.py): no per-person IMU calibration. The pelvis models keep the per-person rotations of Calibrate.",
+    "standing_angle_range_deg": "OFFLINE ONLY (nature_frame.build_calibration; the live runtime skips it since D12: the zero absorbs the power-on posture). the stand calibration refuses a standing hip angle (contract sign) outside this range: power the exo on while the wearer stands upright, so the encoder zero matches the Nature frame.",
+    "session_dir": "per-tick trace CSV (ble_protocol.TRACE_FIELDS) and a JSON header per runtime start, written by a writer thread on the Jetson."
+  }
+}

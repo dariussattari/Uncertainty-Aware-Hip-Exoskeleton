@@ -165,6 +165,16 @@ def get_regime(u: npt.NDArray, cutoffs: tuple[float, float]) -> npt.NDArray:
     return np.array(REGIMES)[np.searchsorted(np.asarray(cutoffs), u, side = 'right')]
 
 
+def get_assistance(u: npt.NDArray, cutoffs: tuple[float, float], floor: float) -> npt.NDArray[np.float64]:
+    """Share of the controller's torque given: 1 at JME 1.0; across the ramp band it falls linearly from 1 to
+    ``floor`` as the score rises; 0 from the second cutoff (exo off).
+    (Moved verbatim from ``notebooks/nature/model_exploration/onboard/_regime_classifier.py``: the live gain.)"""
+    # ponytail: linear ramp in the score; fit the ramp to the estimator's error against the score once that is measured
+    t1, t2 = cutoffs
+    ramp = 1 - (1 - floor) * (u - t1) / max(t2 - t1, 1e-12)
+    return np.where(u < t1, 1.0, np.where(u < t2, ramp, 0.0))
+
+
 def save_bundle(bundle: AwarenessBundle, path: Path) -> None:
     """Plain arrays in one .npz (no pickles), written through a temporary file and an atomic rename."""
     novelty = {f'novelty.{k}': np.asarray(v) for k, v in asdict(bundle.novelty).items()}

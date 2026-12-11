@@ -55,9 +55,11 @@ def build_record_dtype(fields: list[str]) -> np.dtype:
     return np.dtype([('head', 'u1', 2)] + [(name, '<f4') for name in fields] + [('foot', 'u1', 2)])
 
 
+# Layout 5201 (Nov 2026 firmware, globals.h LOG_FIELD_COUNT 52): the pelvis IMU without load, then status and meta.
+FIELDS_5201 = ([f for f in build_field_names(True) if f != 'pelvis_load'] + ['status', 'meta'])
 LAYOUTS = {dtype.itemsize: (fields, dtype) for fields, dtype in
-           [(f, build_record_dtype(f)) for f in (build_field_names(False), build_field_names(True))]}
-assert sorted(LAYOUTS) == [160, 208], 'TxData layout changed: update build_field_names from globals.h'
+           [(f, build_record_dtype(f)) for f in (build_field_names(False), build_field_names(True), FIELDS_5201)]}
+assert sorted(LAYOUTS) == [160, 208, 212], 'TxData layout changed: update build_field_names from globals.h'
 
 
 # ----------------------------------------------------------------------------- reading

@@ -157,10 +157,15 @@ def get_spectral_features(angle, ends, length = WINDOW['spectral'], rate = RATE_
     reports dominant frequency 0, stride regularity 0 and no stride lag (NaN), so "no rhythm" reads as 0, not as
     a spurious 0.3 Hz or 0.5 s rhythm. The rule also zeroes a true peak lying exactly on an edge: a 3 s window
     cannot tell a rhythm near 0.3 Hz from drift (its tapered spectrum peaks there too), and stride periods of
-    exactly 0.5 or 1.6 s are rare. A window with missing samples, or a perfectly flat one, is NaN throughout.
+    exactly 0.5 or 1.6 s are rare. A perfectly flat window (a still hip on a 0.1 deg encoder) is the limit of
+    standing: no rhythm (dominant 0, regularity 0, no lag) and entropy 1, the no-preferred-frequency limit that
+    near-still windows approach (0.86-0.93 on 0.1 deg toggles, live 2026-12-09); a frozen encoder is told apart by
+    the caller (``live_inputs.build_awareness_inputs``: flat angle, moving thigh gyro). A window with missing
+    samples is NaN throughout.
     """
     rows = get_windows(angle, ends, length)
     valid = np.isfinite(rows).all(axis = 1)
+    flat = valid & (np.ptp(np.where(valid[:, None], rows, 0.0), axis = 1) == 0)                  # (n,) a still hip
     rows = np.where(valid[:, None], rows, 0.0)
     tapered = (rows - rows.mean(axis = 1, keepdims = True)) * np.hanning(length)
     freq = np.fft.rfftfreq(N_FFT, 1 / rate)
@@ -179,12 +184,14 @@ def get_spectral_features(angle, ends, length = WINDOW['spectral'], rate = RATE_
     with np.errstate(divide = 'ignore', invalid = 'ignore'):
         p = power[:, eb] / power[:, eb].sum(axis = 1, keepdims = True)
         entropy = -np.sum(np.where(p > 0, p * np.log(p), 0.0), axis = 1) / np.log(eb.sum())
-    entropy = np.where(power[:, eb].sum(axis = 1) > 0, entropy, np.nan)  # a flat window (frozen sensor) has no spectrum
+    entropy = np.where(flat, 1.0, entropy)                               # no spectrum at all: the still-hip limit
     ac = get_overlap_autocorrelation(rows)
     lags = np.arange(int(STRIDE_LAG_S[0] * rate), int(STRIDE_LAG_S[1] * rate) + 1)
     best = np.argmax(np.nan_to_num(ac[:, lags], nan = -np.inf), axis = 1)
     no_stride_peak = (best == 0) | (best == len(lags) - 1)
+    no_stride_peak = no_stride_peak | flat                               # a constant autocorrelates perfectly: no rhythm
     regularity = np.where(no_stride_peak, 0.0, ac[np.arange(len(ac)), lags[best]])
+    dominant = np.where(flat, 0.0, dominant)
     usable = valid & np.isfinite(regularity) & np.isfinite(entropy)
     return {'dominant_hz': np.where(usable, dominant, np.nan), 'spectral_entropy': np.where(usable, entropy, np.nan),
             'stride_regularity': np.where(usable, regularity, np.nan),
