@@ -1,0 +1,82 @@
+{
+ "r2_id": 0.6666666666666666,
+ "r2_off": 0.3333333333333333,
+ "n_boot": 4000,
+ "seed": 0,
+ "git_sha": "6a6f9501472d3dedd13067714bfe5c25933aa2e4",
+ "data_version": "5d2aedbd25d263e2",
+ "people": {
+  "ft_nature_bilateral_aug": [
+   "BT07",
+   "BT09",
+   "BT12",
+   "BT13",
+   "BT15",
+   "BT19",
+   "BT21",
+   "BT22"
+  ],
+  "scirob_bilateral": [
+   "BT07",
+   "BT09",
+   "BT12",
+   "BT13",
+   "BT15",
+   "BT19",
+   "BT21",
+   "BT22"
+  ],
+  "scirob_hip_thigh": [
+   "BT07",
+   "BT09",
+   "BT12",
+   "BT13",
+   "BT15",
+   "BT19",
+   "BT21",
+   "BT22"
+  ],
+  "nature_bilateral_aug": [
+   "BT07",
+   "BT09",
+   "BT12",
+   "BT13",
+   "BT15",
+   "BT19",
+   "BT21",
+   "BT22"
+  ],
+  "scirob_hip_thigh_pelvis": [
+   "BT07",
+   "BT09",
+   "BT12",
+   "BT13",
+   "BT15",
+   "BT19",
+   "BT21",
+   "BT22"
+  ],
+  "lab_model": [
+   "BT07",
+   "BT15",
+   "BT19",
+   "BT22"
+  ],
+  "nature_estimator": [
+   "BT13",
+   "BT15",
+   "BT19",
+   "BT21",
+   "BT22"
+  ]
+ },
+ "names": {
+  "ft_nature_bilateral_aug": "Nature \u2192 Sci-Rob: both legs, perturbed",
+  "scirob_bilateral": "Sci-Rob: both legs",
+  "scirob_hip_thigh": "Sci-Rob: hip + thigh",
+  "nature_bilateral_aug": "Nature: both legs, perturbed",
+  "scirob_hip_thigh_pelvis": "Sci-Rob: hip + thigh + pelvis",
+  "lab_model": "Lab Model",
+  "nature_estimator": "Nature Estimator (paper, reference)"
+ }
+}

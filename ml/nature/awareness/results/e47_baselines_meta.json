@@ -1,0 +1,20 @@
+{
+ "experiment": "E47 baselines",
+ "arms": [
+  "ensemble",
+  "rhythm"
+ ],
+ "ensemble_runs": "notebooks/nature/model_exploration/runs/ensemble",
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "classifier": {
+  "class_weight": "balanced",
+  "max_iter": 300
+ },
+ "labels": "e45_jme_regime_labels.csv",
+ "jme": "nature_bilateral_aug",
+ "data_version": "2ada8ca1cb081c76"
+}

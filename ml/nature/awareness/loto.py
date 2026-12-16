@@ -49,7 +49,7 @@ import awareness as aw  # noqa: E402
 LOG = logging.getLogger('loto')
 SEEDS = (0, 1, 2)
 SPLITS = ('train', 'val', 'test')
-OUT_ROOT = HERE / 'runs_loto'
+OUT_ROOT = Path(os.environ.get('HIPEXO_LOTO_RUNS', HERE / 'runs_loto'))      # E47 reruns the sweep into its own folder
 DATA_DIR = Path(os.environ.get('HIPEXO_NATURE_AE_DATA', REPO / 'data' / 'processed_nature' / 'ae'))
 # the deployed pipeline's two encoders (E39, E42): train_vae.py arguments, and the run folder name without the seed
 ENCODERS = {'tcn': ('--arch tcn --inputs raw_3s_spectral --beta 128 --decoder-variance fixed --train-class ID-safe+OOD-safe',
@@ -121,15 +121,12 @@ def get_detector_latents(run: Path, table: pd.DataFrame, keys: pd.DataFrame, spl
     return tuple(rc.get_aligned(export[k][pick], labels, keys) for k in ('z', 'logvar'))
 
 
-def fit(encoder: Path, detector: Path, held: list[str], seed: int, tables: dict[str, pd.DataFrame]) -> dict:
-    """The E42 awareness layer without the tasks in ``held``: novelty on the detector's exported training sample, trees on
-    the training participants (without the novelty fit windows), cutoffs on the validation participants; the test
-    participants scored once. Returns the test windows' smoothed probabilities and u, and the cutoffs."""
+def get_layer_features(encoder: Path, detector: Path, tables: dict[str, pd.DataFrame]
+                       ) -> tuple[dict[str, pd.DataFrame], dict[str, npt.NDArray[np.float64]]]:
+    """Each split's in-task windows (``rc.get_split_rows``) and their E42 classifier features (N, 41): the TCN-VAE latent,
+    the LSTM-VAE novelty scores (fitted on the detector's exported training sample) and the rhythm features."""
     rows = {s: rc.get_split_rows(tables['raw_3s'], s) for s in SPLITS}
     keys = {s: r[['rec', 'end']] for s, r in rows.items()}
-    y = {s: r['controller_class'].astype(str).to_numpy() for s, r in rows.items()}
-    seen = {s: ~r['task'].astype(str).isin(held).to_numpy() for s, r in rows.items()}
-
     export = np.load(detector / 'latents.npz')
     fit_idx, _ = ns.get_fit_split(int(export['is_train'].sum()))
     novelty_fit = aw.fit_novelty(export['z'][export['is_train']][fit_idx], export['logvar'][export['is_train']][fit_idx])
@@ -137,6 +134,17 @@ def fit(encoder: Path, detector: Path, held: list[str], seed: int, tables: dict[
     tcn['test'] = rc.get_latents(encoder, tables['raw_3s_spectral'], {'val': keys['val'], 'test': keys['test']})['test']
     x = {s: aw.get_features(tcn[s], aw.score_novelty(novelty_fit, *get_detector_latents(detector, tables['raw_3s'], keys[s], s)),
                             rows[s][list(aw.RHYTHM)].to_numpy(dtype = np.float64)) for s in SPLITS}   # (N, 41) each
+    return rows, x
+
+
+def fit(encoder: Path, detector: Path, held: list[str], seed: int, tables: dict[str, pd.DataFrame]) -> dict:
+    """The E42 awareness layer without the tasks in ``held``: novelty on the detector's exported training sample, trees on
+    the training participants (without the novelty fit windows), cutoffs on the validation participants; the test
+    participants scored once. Returns the test windows' smoothed probabilities and u, and the cutoffs."""
+    rows, x = get_layer_features(encoder, detector, tables)
+    keys = {s: r[['rec', 'end']] for s, r in rows.items()}
+    y = {s: r['controller_class'].astype(str).to_numpy() for s, r in rows.items()}
+    seen = {s: ~r['task'].astype(str).isin(held).to_numpy() for s, r in rows.items()}
 
     fit_windows = rc.get_score_fit_windows(detector, tables['raw_3s'])
     in_sample = keys['train'].merge(fit_windows.assign(hit = True), on = ['rec', 'end'], how = 'left')['hit'].notna().to_numpy()

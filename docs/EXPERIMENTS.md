@@ -92,11 +92,16 @@ controller, and can we still operate" (E14).
 | [E42](experiments/E42_nature_classifier_without_lof.md) | Oct 29 | Regime classifier without LOF | Test F1 0.877 (0.875 with LOF), 0% dangerous at JME 1.0, 2.4% safe off. **LOF dropped**: no on-device neighbour search |
 | [E43](experiments/E43_nature_leave_task_out_full_pipeline.md) | Nov 19 | Leave-task-out of the whole pipeline (31 folds) | Unseen dangerous ≤0.5% at JME 1.0 but only 35% off (83% seen). Unseen tasks land next to their natural neighbours (overlap 0.93) |
 | [E44](experiments/E44_nature_regime_labels_from_paper_jme_performance.md) | Nov 19 | **WIP.** Regime labels against the JME paper's per-task results (ED Fig. 4, digitized) | E18's quoted R² do not match the paper (sit-to-stand 0.57 vs 0.80). *u* does not follow the paper's R²/nMAE. By paper nMAE only tug of war and ball toss are dangerous. Metric and ID definition pending |
+| [E45](experiments/E45_nature_regime_labels_per_jme.md) | Nov 20 | Regime labels per JME from its own per-task hip R² (≥ 2/3 JME 1.0, < 1/3 off), all six candidates | Nature-trained JMEs: 14 ID / 9 OOD-safe / 3 dangerous (step-ups, lunges); stairs is ID for none. Sci-Rob JMEs and the Lab Model: 0–2 ID tasks on Nature data. Thresholds proposed, not confirmed |
+| [E46](experiments/E46_nature_jme_embedding_probe.md) | Dec 3 | Probe: the frozen JME's features (`nature_bilateral_aug`) as extra regime-classifier inputs, E45 labels, tasks held out of the classifier, 8 people leave-one-out | Passes its pre-set rule: held-out task OOD-safe vs dangerous AUROC 0.658 → 0.705 (seed spread 0.045, 7 of 8 people), held-out family 0.689 → 0.789 (8 of 8). JME features alone ≈ the awareness layer. Unseen stairs gets JME 1.0 about half the time in every arm. Baseline encoders were trained under E18's classes |
+| [E47](experiments/E47_nature_leave_task_out_e45_labels.md) | Dec 3 | E43's leave-task-out sweep under E45's labels (encoders, classifier and cutoffs retrained), with E46's JME-feature arm; 8 people leave-one-out | Arm B passes on tasks and families: held-out task OOD-safe vs dangerous AUROC A 0.707, **B 0.753**, E 0.688; families 0.693 / 0.798 / 0.785. Baselines: gait-phase ensemble 0.440 (0.78 under E18), rhythm-only 0.614. Unseen stairs gets JME 1.0 for over 40% of windows in every arm |
 
 ## Where things stand (as of 2026-10-29)
 
 - **Open (2026-11-19):** the regime labels are being re-derived from the JME paper's reported per-task performance
   (E44, work in progress); E43's leave-task-out sweep used the old labels.
+  E45 (2026-11-20) proposes labels per JME from each JME's own per-task R²; thresholds and the JME to label for are
+  to be confirmed before anything is retrained.
 
 - **Unfamiliar-movement alarm:** LSTM-VAE (β 1, fixed variance) on 3 s raw windows, LOF or Mahalanobis on its latent
   (E31).

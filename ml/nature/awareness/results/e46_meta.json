@@ -1,0 +1,110 @@
+{
+ "experiment": "E46",
+ "jme": "nature_bilateral_aug",
+ "labels": "e45_jme_regime_labels.csv",
+ "arms": {
+  "A": "E42 features (41)",
+  "B": "A + JME embedding (160)",
+  "E": "JME embedding (160)"
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "classifier": {
+  "class_weight": "balanced",
+  "max_iter": 300
+ },
+ "fits": 96,
+ "folds": [
+  "family_jump_run_cut_shuffle",
+  "family_squat_lift_sit_lunge",
+  "family_stairs_curbs_step_ups",
+  "family_standing_unstructured",
+  "family_walking",
+  "none",
+  "task_ball_toss",
+  "task_curb_down",
+  "task_curb_up",
+  "task_cutting",
+  "task_dynamic_walk",
+  "task_incline_walk",
+  "task_jump",
+  "task_lift_weight",
+  "task_lunges",
+  "task_meander",
+  "task_normal_walk",
+  "task_obstacle_walk",
+  "task_poses",
+  "task_push",
+  "task_side_shuffle",
+  "task_sit_to_stand",
+  "task_squats",
+  "task_stairs",
+  "task_start_stop",
+  "task_step_ups",
+  "task_tire_run",
+  "task_tug_of_war",
+  "task_turn_and_step",
+  "task_twister",
+  "task_walk_backward",
+  "task_weighted_walk"
+ ],
+ "git_sha": "6a6f950-dirty",
+ "data_version": "a1af7bf8ab64f99d",
+ "embedding_norm_per_split": {
+  "embedding_s0": {
+   "test": 5.527900218963623,
+   "train": 5.544300079345703,
+   "val": 5.436500072479248
+  },
+  "embedding_s1": {
+   "test": 5.5696001052856445,
+   "train": 5.570799827575684,
+   "val": 5.40910005569458
+  },
+  "embedding_s2": {
+   "test": 5.797100067138672,
+   "train": 5.822999954223633,
+   "val": 5.671599864959717
+  }
+ },
+ "pass_rule": {
+  "primary": "AUROC OOD-safe vs dangerous",
+  "min_people": 7,
+  "guardrails": [
+   "dangerous to JME 1.0 (%)",
+   "safe switched off (%)",
+   "ID given JME 1.0 (%)"
+  ]
+ },
+ "verdict": {
+  "task": {
+   "kind": "task",
+   "gain": 0.047218799728965144,
+   "seed_spread": 0.04513475541991352,
+   "people_better": 7,
+   "people": 8,
+   "guardrail_worse": {
+    "dangerous to JME 1.0 (%)": false,
+    "safe switched off (%)": false,
+    "ID given JME 1.0 (%)": false
+   },
+   "passes": true
+  },
+  "family": {
+   "kind": "family",
+   "gain": 0.10067243484068866,
+   "seed_spread": 0.04855885156979757,
+   "people_better": 8,
+   "people": 8,
+   "guardrail_worse": {
+    "dangerous to JME 1.0 (%)": false,
+    "safe switched off (%)": false,
+    "ID given JME 1.0 (%)": false
+   },
+   "passes": true
+  }
+ }
+}

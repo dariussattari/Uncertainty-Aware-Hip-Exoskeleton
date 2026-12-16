@@ -251,6 +251,7 @@ ml/sci_rob/awareness/slurm/logs/
 data/processed_nature/
 data/processed_scirob/
 ml/nature/awareness/runs/
+ml/nature/awareness/runs_jme_probe/
 ml/nature/awareness/slurm/logs/
 ml/nature/awareness/GIT_SHA
 notebooks/nature/model_exploration/runs/**/*.npz

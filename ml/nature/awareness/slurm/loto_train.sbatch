@@ -13,7 +13,7 @@
 set -euo pipefail
 source "$HIPEXO_REPO/ml/nature/awareness/slurm/env.sh"
 i="${SLURM_ARRAY_TASK_ID:?run as an array}"
-TASK="$(sed -n "$((i + 1))p" ml/nature/awareness/slurm/loto_train_tasks.txt)"
+TASK="$(sed -n "$((i + 1))p" "ml/nature/awareness/slurm/${TASK_FILE:-loto_train_tasks.txt}")"   # e47_train_tasks.txt: the E45-label rerun
 [[ -n "$TASK" ]] || { echo "no line $((i + 1))" >&2; exit 1; }
 # shellcheck disable=SC2086          # TASK is a list of arguments without spaces inside any of them
 python ml/nature/awareness/loto.py $TASK --data-dir "$HIPEXO_NATURE_AE_DATA" ${AE_SMOKE:+--smoke}

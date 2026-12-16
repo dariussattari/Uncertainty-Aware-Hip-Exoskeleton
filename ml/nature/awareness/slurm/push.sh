@@ -6,7 +6,7 @@ REMOTE="${HIPEXO_REMOTE:-Uncertainty-Aware-Hip-Exoskeleton}"
 cd "$(dirname "$0")/../../../.."
 git describe --always --dirty --abbrev=7 > ml/nature/awareness/GIT_SHA          # the code version every run logs
 ssh "$HOST" "mkdir -p ~/$REMOTE/ml/nature/awareness/slurm/logs ~/hipexo_data/nature_ae"
-rsync -az --relative --exclude '__pycache__' --exclude 'runs/' --exclude 'logs/' \
+rsync -az --relative --exclude '__pycache__' --exclude 'runs/' --exclude 'runs_*/' --exclude 'logs/' \
   ml/common ml/nature/awareness deployment/awareness.py \
   notebooks/nature/model_exploration/onboard/_novelty_scores.py notebooks/nature/model_exploration/onboard/_regime_classifier.py \
   "$HOST:~/$REMOTE/" --stats | { grep -E "Number of (regular )?files transferred" || true; }
