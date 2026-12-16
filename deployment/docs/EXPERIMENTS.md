@@ -47,22 +47,28 @@ dataset. *Lab Model*: the lab's TCN in `HipExoGPUCode` (not run yet).
 
 In rough priority; each links to the experiment that motivates it.
 
-1. **Stream the fine-tuned JME on the device** (D06): its engine is built and checked; replay Sci-Rob through it at
-   100 Hz as D03/D04 did for B1, then make it the default run. Standing and transitions stay weak (no such trials in the fine-tuning pool). The
-   16 final Sci-Rob participants are now spent twice: later JME variants need cross-validation or new data. The Lab
-   Model alternative still needs its weights or ONNX.
-2. **Cheap B1 checks on the dev participants** (D03): an output low-pass filter, and how much of the gap the 25–50 ms
-   timing offset explains.
-3. **Live input pipeline** (D02, D03): a streaming converter from the exo's CAN data to B1's input conventions, with
-   per-wearer IMU calibration at donning; the seven rhythm features computed live for the classifier.
-4. **Two-loop controller** (D04, D07): the JME every 10 ms; `awareness_runtime.AwarenessRuntime.step` every 50 ms in its
-   own thread (measured: it costs the JME tick up to 1.9 ms at p99 and 1 late tick in 18,000, D04 update; its own
-   process removes GIL sharing if that matters); logging off the control path. Try `sudo jetson_clocks` (GPU pinned at
-   918 MHz; it runs at 306–408 MHz by default) and re-time. When the retrained JME finishes: `deployment/send_moment.sh <run>`.
-5. **Lab Model engine** (D07, D08): it runs as built under TensorRT 10.7 installed beside 10.3 (`~/venvs/lab107`). To run it in one process with our 10.3 engines, rebuild it for 10.3 from its weights (`current_best_TCN.pt`, confirmed the deployed model in D08; copy in `deployment/artifacts/lab_model/`) or rebuild ours on 10.7.
-6. **Real-time scheduling** (D04): with sudo, `chrt` priority and an isolated core; hold the last command on a late tick.
-7. **Before the real bus:** set the Jetson's CAN sample point to the STM32's 0.857 (it is 0.740 now).
-8. **Estimate to torque** (`deployability_status.md`, "From estimate to torque"; plan steps 13–15): nothing turns an
-   estimate into exo torque yet. The Jetson needs the paper's law (total − exo torque, 20%, 100 ms, 10 Hz low-pass,
-   clamp) times the awareness gain; the firmware needs a mode that applies the Jetson's command with a timeout, and a
-   frame sending the load-cell torque to the Jetson. Then a bench test before anyone wears it.
+1. **Cheap B1 checks on the dev participants** (D03): how much of the gap the 25-50 ms timing offset explains (the
+   output low-pass is in the runtime now; `delay_ticks` is still marked unresolved in `live_config.json`).
+2. **`sudo jetson_clocks`** (D04): GPU pinned at 918 MHz (it runs at 306-408 MHz by default); re-time the two-loop
+   runtime with it. Untested.
+3. **Real-time scheduling** (D04): with sudo, `chrt` priority and an isolated core; hold the last command on a late tick.
+4. **CAN sample point** (D04): the item asked for the STM32's 0.857; the Jetson's gs_usb `can1` was set to 87.5% on
+   2026-12-05 and the bus runs clean (17 IDs, 0 late ticks). Confirm which value the STM32 actually uses.
+5. **Bench sign session before mode 2 on a person**: the control law, firmware torque passthrough (mode 2) and torque
+   feedback frames exist; `signs_verified` in `live_config.json` is still null.
+6. **Pelvis IMU on the bus** (added 2026-12-11): the pelvis models need it live and calibrated. It is a CAN node
+   (PIC18F25K80), so its four wires are power, ground, CANH and CANL, not TX/RX. To tell CANH from CANL: follow each
+   wire to the 8-pin transceiver (pin 7 CANH, pin 6 CANL on MCP2551/2561/2562 and TJA105x); or on a scope while it
+   sends, CANH pulses up to about 3.5 V and CANL down to about 1.5 V; or try it on a bench USB-CAN adapter (120 Ohm
+   across H-L) and swap if no frames arrive. Swapping does no damage, but don't try it on the live exo bus.
+7. **Faster OOD-dangerous response** (added 2026-12-11): the deployed LSTM-VAE reads a **3 s** window (600 samples at
+   200 Hz, `encoder_model.WINDOW`), not 1 s, followed by a 0.5 s causal median on the class probabilities
+   (`awareness.FILTER_S`), so a dangerous movement has to fill much of 3 s before the regime flips. E30: the 1 s VAE
+   flags every dangerous bout within 0.9 s (half within 0.17 s) and alarms on fewer familiar bouts (5-6% vs 11-20%),
+   but the 3 s LSTM-VAE was the best detector per window (E31, 0.963). Options: a 1 s
+   encoder (the raw_1s inputs already exist in `ae_data.py`), or a 1 s fast path for OOD-dangerous only beside the
+   3 s model. Measure onset latency on the lab exo replays (D09/D10) before and after.
+8. **Asymmetric filter on the applied u / gain** (added 2026-12-11): a Kalman-style filter on u, as for detections
+   feeding a track in aerial tracking: fast to turn assistance off (low measurement noise, or no smoothing, when u
+   rises toward OOD-dangerous), slow to turn it back on (high noise or a confirmation count when u falls). It would
+   replace or follow the 0.5 s median. Check that it never delays a cut-off beyond what the median does today.

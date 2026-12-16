@@ -22,6 +22,11 @@ Output, 100 Hz, 0x615 / 0x616, depends on ``firmware_mode`` (one 10 Hz filter is
 - mode 1 (the lab mapping in moment_control.c, the default): the selected JME, N m/kg, 10 Hz low-passed here, times
   ``output_sign`` = -1 (the firmware takes ``momentPredicted >= 0`` as flexion and was run with the extension-positive
   Lab Model; D09). The firmware then normalizes, shapes, scales by its BLE weight and clamps.
+Awareness gain (``apply_uncertainty`` in the config, the GUI's SET_AWARENESS; a switch turns the output off): when on,
+the command is scaled by ``awareness.get_assistance(u)`` (1 below the first cutoff, a linear ramp to ``jme_floor``,
+0 from the second) in BOTH modes: mode 1 scales the N m/kg it sends (the firmware's stride-peak ceiling follows a
+lower gain at once and a higher one over its 3-stride average), mode 2 scales inside the law. Off: gain 1. The hard
+cutoff below applies either way.
 - mode 2 (Jetson torque passthrough, not in the firmware yet): N m from ``control_law.compute_command`` (the paper's
   law: total - measured torque, x 20%, x the awareness gain, delay, 10 Hz, clamp to ``torque_limits_nm``), ``output_sign`` = +1. Refused
   until 0x216 / 0x217 feedback arrives ('firmware mode mismatch'); ``load_config`` refuses it without
@@ -148,6 +153,8 @@ class Shared:
     reset_requested: bool = False
     law: str | None = None                               # SET_LAW from the GUI; None: the config's control_law
     mode: int | None = None                              # SET_MODE from the GUI, until the control loop applies it
+    apply_u: bool | None = None                          # SET_AWARENESS from the GUI, until the control loop applies it
+    mass_kg: float | None = None                         # SET_MASS from the GUI, until the control loop applies it
     decision: ar.Decision | None = None
     decision_time: float = -1.0                          # time.monotonic() of the decision
     decision_end: int = -1                               # 200 Hz sample the decision's window ends on
@@ -304,6 +311,10 @@ def handle_command(data: bytes, parser: bp.CommandParser, shared: Shared, n_jmes
                 shared.law, shared.output_on = CONTROL_LAWS[int(command.values[0])], False   # a switch turns it off
             elif command.header == bp.SET_MODE and int(command.values[0]) in OUTPUT_SIGN:
                 shared.mode, shared.output_on = int(command.values[0]), False        # a switch turns the output off
+            elif command.header == bp.SET_AWARENESS:
+                shared.apply_u, shared.output_on = command.values[0] >= 0.5, False   # a switch turns the output off
+            elif command.header == bp.SET_MASS and bp.MASS_RANGE_KG[0] <= command.values[0] <= bp.MASS_RANGE_KG[1]:
+                shared.mass_kg, shared.output_on = float(command.values[0]), False   # a new mass turns the output off
             elif command.header == bp.SET_OUTPUT:
                 shared.output_on = command.values[0] >= 0.5
             else:
@@ -535,6 +546,16 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feed
     feedback (None in mode 1 or when stale)."""
     with shared.lock:
         mode_request, shared.mode = shared.mode, None
+        apply_request, shared.apply_u = shared.apply_u, None
+        mass_request, shared.mass_kg = shared.mass_kg, None
+    if mass_request is not None and mass_request != control.config['body_mass_kg']:
+        log.info('body mass %.1f -> %.1f kg (mode 2: N m = N m/kg x mass)', control.config['body_mass_kg'] or np.nan,
+                 mass_request)
+        control.config['body_mass_kg'] = mass_request
+        reset_outputs(control)                                                  # the law's filter holds N m of the old mass
+    if apply_request is not None and apply_request != control.config['apply_uncertainty']:
+        control.config['apply_uncertainty'] = apply_request
+        log.info('awareness gain %s the command', 'scales' if apply_request else 'no longer scales')
     if mode_request is not None and mode_request != control.config['firmware_mode']:
         set_mode(control, mode_request)
     mode = control.config['firmware_mode']
@@ -637,12 +658,14 @@ def on_tick(control: Control, sample_in: LiveSample | None, shared: Shared, feed
             and (not jme.lab or lm.pelvis_ok(sample_in.pelvis))
             and (not jme.pelvis or (lm.pelvis_ok(sample_in.pelvis) and control.converter.pelvis_rotation is not None))
             and decision.regime != control.config['cutoff_regime'])
-    if mode == 1:
-        control.gain = 1.0 if gate else 0.0
-        control.sent = control.raw if gate else np.zeros(2)
-    elif control.converter is not None and control.state in (READY, OUTPUT_ON, ERROR):
+    ramp = 0.0                                                                    # the awareness gain; 1 when not applied
+    if np.isfinite(control.u) and sign_check == 'ok':
         ramp = (float(aw.get_assistance(np.array(control.u), control.cutoffs, control.config['jme_floor']))
-                if np.isfinite(control.u) and sign_check == 'ok' else 0.0)
+                if control.config['apply_uncertainty'] else 1.0)
+    if mode == 1:
+        control.gain = ramp if gate else 0.0
+        control.sent = control.gain * control.raw                                   # (2,) N m/kg
+    elif control.converter is not None and control.state in (READY, OUTPUT_ON, ERROR):
         subtract = (control.config['control_law'] == 'nature' and jme.moment_label == 'total'
                     and feedback is not None and y is not None)                         # no -tau into the filter
         tau = np.asarray(feedback.measured, np.float64) if feedback is not None else np.zeros(2)
@@ -669,7 +692,9 @@ def build_trace_row(tick: int, control: Control, sample_in: LiveSample | None) -
               'decision_end': control.decision_end if control.decision_end >= 0 else np.nan, 'gain': control.gain,
               'sign_check': li.SIGN_CHECKS.index(control.sign_check), 'firmware_mode': control.config['firmware_mode'],
               'control_law': CONTROL_LAWS.index(control.config['control_law']), 'board_source': control.board_source,
-              'calib_kind': control.calib_kind, 'calib_result': control.calib_result}
+              'calib_kind': control.calib_kind, 'calib_result': control.calib_result,
+              'apply_u': float(control.config['apply_uncertainty']),
+              'mass_kg': control.config['body_mass_kg'] or np.nan}
     pairs = {'angle_fw': angle, 'hip_flex': -sign * angle, 'jme_raw': control.jme_raw, 'cmd': control.sent,
              'applied': fb.applied if fb is not None else nan2, 'measured': fb.measured if fb is not None else nan2,
              'bio': control.bio, 'standing': np.asarray(cal.standing_deg) if cal is not None else nan2,

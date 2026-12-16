@@ -31,7 +31,9 @@ TRACE_FIELDS = ('tick', 'sample', 'stm_time_ms', 'angle_fw_l', 'angle_fw_r', 'hi
                 'jme_raw_l', 'jme_raw_r', 'u', 'regime', 'decision_end', 'gain', 'sign_check', 'cmd_l', 'cmd_r',
                 'applied_l', 'applied_r', 'measured_l', 'measured_r', 'bio_l', 'bio_r', 'standing_l', 'standing_r',
                 'g_l', 'g_r', 'firmware_mode', 'control_law', 'board_source',   # board_source: 0x218's torque source
-                'calib_kind', 'calib_result')   # live_inputs.CALIB_KINDS (in use) / CALIB_RESULTS (last Calibrate)
+                'calib_kind', 'calib_result',   # live_inputs.CALIB_KINDS (in use) / CALIB_RESULTS (last Calibrate)
+                'apply_u',                      # 1: the awareness gain ramp scales the command (SET_AWARENESS), 0: not
+                'mass_kg')                      # the body mass the mode-2 law multiplies N m/kg by (SET_MASS)
 TRACE_ID = 0x22
 TRACE_ROWS = 10
 TRACE_SIZE = 2 + 4 * len(TRACE_FIELDS) * TRACE_ROWS + 1
@@ -41,6 +43,9 @@ SELECT_JME, CALIBRATE, SET_OUTPUT = 0x10, 0x11, 0x12      # command headers; pay
 RESET = 0x13                                             # output off, calibration deleted, every stream and filter emptied
 SET_LAW = 0x14                                           # payload[0]: live_runtime.CONTROL_LAWS index; turns the output off
 SET_MODE = 0x15                                          # payload[0]: firmware mode 1 or 2; turns the output off
+SET_AWARENESS = 0x16                                     # payload[0]: 1 scale the command by the awareness gain, 0 not; turns the output off
+SET_MASS = 0x17                                          # payload[0]: body mass kg (MASS_RANGE_KG); turns the output off
+MASS_RANGE_KG = (30.0, 150.0)
 SIM_SEEK, SIM_PAUSE, SIM_SPEED = 0x30, 0x31, 0x32        # sim_jetson.py only (recording s / 1 pause, 0 play / x real time)
 COMMAND_FLOATS = 8
 COMMAND_SIZE = 2 + 2 + 4 * COMMAND_FLOATS + 2

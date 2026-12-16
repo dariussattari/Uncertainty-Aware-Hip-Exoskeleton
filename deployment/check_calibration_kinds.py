@@ -110,4 +110,37 @@ press(lr.bp.SELECT_JME, 1.0)
 run(100, 0.1)
 assert control.calib_kind == 0
 print('IMU failure:', li.CALIB_RESULTS[control.calib_result], '-> non-pelvis Standing, pelvis blocked')
+
+# awareness gain switch, mode 1: on -> every nonzero gain is get_assistance(u); off -> 0 or 1; a switch turns the output off
+press(lr.bp.SELECT_JME, 0.0)
+press(lr.bp.SET_OUTPUT, 1.0)
+u_seen = np.array([r['u'] for r in run(100, 12) if np.isfinite(r['u'])])
+lr.restart_stream(control)
+control.cutoffs = (u_seen.min() - 1e-6, 2 * u_seen.max() - u_seen.min())      # this walk's u inside the ramp band
+gains = {}
+for apply in (True, False):
+    press(lr.bp.SELECT_JME, 0.0)
+    press(lr.bp.SET_OUTPUT, 1.0)
+    press(lr.bp.SET_AWARENESS, float(apply))
+    assert not shared.output_on, 'SET_AWARENESS left the output on'
+    press(lr.bp.SET_OUTPUT, 1.0)
+    rows = [r for r in run(100, 12) if r['gain'] > 0]
+    assert rows and all(r['apply_u'] == float(apply) for r in rows), (apply, len(rows))
+    ramp = lr.aw.get_assistance(np.array([r['u'] for r in rows]), control.cutoffs, config['jme_floor'])
+    gains[apply] = np.array([r['gain'] for r in rows])
+    np.testing.assert_allclose(gains[apply], ramp if apply else 1.0)
+    lr.restart_stream(control)
+assert (gains[True] < 1).any(), 'the ramp was never below 1: the check did not exercise it'
+print(f'awareness gain, mode 1: applied -> gain = ramp(u), {gains[True].min():.2f}..{gains[True].max():.2f} '
+      f'({np.mean(gains[True] < 1):.0%} of output ticks below 1); not applied -> 1')
+
+# weight box: SET_MASS sets the mass the mode-2 law multiplies by and turns the output off; out of range is ignored
+press(lr.bp.SET_OUTPUT, 1.0)
+press(lr.bp.SET_MASS, 80.0)
+assert not shared.output_on, 'SET_MASS left the output on'
+row = run(100, 0.1)[-1]
+assert control.config['body_mass_kg'] == 80.0 and row['mass_kg'] == 80.0, (control.config['body_mass_kg'], row['mass_kg'])
+press(lr.bp.SET_MASS, 5.0)
+assert run(100, 0.1)[-1]['mass_kg'] == 80.0, 'a mass outside MASS_RANGE_KG was applied'
+print('weight: SET_MASS 80 kg applied, output off; 5 kg ignored')
 print('check_kinds: OK')

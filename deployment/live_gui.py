@@ -289,6 +289,18 @@ class LiveGui:
         for i, law in enumerate(('nature', 'scirob')):
             tk.Radiobutton(modes, text = law, variable = self.law_var, value = law,
                            command = lambda i = i: self.send(bp.SET_LAW, float(i))).pack(side = tk.LEFT, padx = 4)
+        self.apply_var = tk.BooleanVar(value = bool(self.config['apply_uncertainty']))
+        tk.Checkbutton(modes, text = 'scale the torque by the uncertainty score (both modes)', variable = self.apply_var,
+                       command = lambda: self.send(bp.SET_AWARENESS, float(self.apply_var.get()))
+                       ).pack(side = tk.LEFT, padx = 12)
+        tk.Label(modes, text = 'weight (kg):').pack(side = tk.LEFT)
+        self.mass_var = tk.StringVar(value = f'{self.config["body_mass_kg"] or 0:g}')
+        entry = tk.Entry(modes, textvariable = self.mass_var, width = 6)
+        entry.pack(side = tk.LEFT)
+        entry.bind('<Return>', lambda _event: self.set_mass())
+        tk.Button(modes, text = 'Set', command = self.set_mass).pack(side = tk.LEFT, padx = 2)
+        self.mass_label = tk.Label(modes, text = 'runtime: ?')                 # what the runtime multiplies by (trace)
+        self.mass_label.pack(side = tk.LEFT, padx = 4)
         self.status = tk.Label(self.root, text = '', anchor = 'w', font = ('Helvetica', 14))
         self.status.pack(side = tk.TOP, fill = tk.X, padx = 6)
         self.banner = tk.Label(self.root, text = 'Calibration status: waiting for the runtime', anchor = 'w',
@@ -349,6 +361,19 @@ class LiveGui:
             self.trace.clear()
             self.status_rows.clear()
         self.set_text('reset: Calibrate result deleted (models without a pelvis IMU are back on the power-on zero)')
+
+    def set_mass(self) -> None:
+        """The weight box -> SET_MASS (mode 2: N m = N m/kg x mass; the runtime turns the output off). Mode 1's mass is
+        the firmware's own weight (lab app), which the Jetson cannot set."""
+        lo, hi = bp.MASS_RANGE_KG
+        try:
+            mass = float(self.mass_var.get())
+        except ValueError:
+            mass = np.nan
+        if lo <= mass <= hi:
+            self.send(bp.SET_MASS, mass)
+        else:
+            self.set_text(f'weight not sent: type a number from {lo:g} to {hi:g} kg')
 
     def toggle_output(self) -> None:
         self.send(bp.SET_OUTPUT, 0.0 if self.output_on else 1.0)                   # the Jetson's state confirms it
@@ -444,6 +469,10 @@ class LiveGui:
         if rows and from_trace:                                              # the buttons show what the runtime runs
             self.mode_var.set(int(rows[-1]['firmware_mode']))
             self.law_var.set(('nature', 'scirob')[int(rows[-1]['control_law'])])
+            if np.isfinite(rows[-1].get('apply_u', np.nan)):                 # traces before 2026-12-11 lack it
+                self.apply_var.set(bool(rows[-1]['apply_u']))
+            if np.isfinite(rows[-1].get('mass_kg', np.nan)):
+                self.mass_label.config(text = f'runtime: {rows[-1]["mass_kg"]:g} kg')
         with self.lock:
             last_status = self.status_rows[-1] if self.status_rows else None
             for fh, _ in (self.trace_log, self.status_log):
