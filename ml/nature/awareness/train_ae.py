@@ -100,8 +100,9 @@ class AeConfig:
 
 
 # controller classes a run can train on ('+' joins classes): the ankle paper's ID-safe tasks, every safe movement, or the
-# OOD-safe tasks alone (when an upstream heuristic recognizes ID movement). OOD-dangerous is never trained on.
-TRAIN_CLASSES = ('ID-safe', 'ID-safe+OOD-safe', 'OOD-safe')
+# OOD-safe tasks alone (when an upstream heuristic recognizes ID movement). OOD-dangerous is trained on only by the
+# regime-shaped VAE (train_vae.py --supcon, E48), whose contrastive term needs all three regimes.
+TRAIN_CLASSES = ('ID-safe', 'ID-safe+OOD-safe', 'OOD-safe', 'ID-safe+OOD-safe+OOD-dangerous')
 VARIANTS = {'vanilla': {'sparsity_weight': 0.0}, 'sparse': {'sparsity_weight': SPARSITY_WEIGHT},
             'gaussian': {'sparsity_weight': 0.0, 'linear_latent': True, 'objective': 'gaussian_nll'}}
 INPUTS = {'raw_1s': {'pool': (5, 5)}, 'raw_3s_spectral': {'pool': (5, 15)},        # every setting gives a 4 x 8 latent

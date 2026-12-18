@@ -541,7 +541,8 @@ data/
   processed/            windowed model-ready arrays + scaler + config — gitignored
 ml/
   common/               dataset-agnostic
-    models/             ConvAutoencoder, ensembles, GAN, ConvVAE, LSTMVAE, TransformerVAE and TCNVAE (seq_vae.py)
+    models/             ConvAutoencoder, ensembles, GAN, ConvVAE, LSTMVAE, TransformerVAE and TCNVAE (seq_vae.py),
+                        regime heads and the supervised contrastive loss (regime_head.py)
     features.py         engineered features: jerk, polar phase, spectral, thigh pitch (all causal)
     signals.py          bouts, lagged correlation, stride period, IMU frame solver
     test_*.py           one runnable check per module
@@ -557,7 +558,8 @@ ml/
     awareness/          autoencoders: ae_data.py (arrays; four inputs, 1 s / 3 s x with / without spectral), train_ae.py
                         (vanilla, sparse, gaussian), encode_split.py (any split's latents, AE or VAE), train_vae.py (conv, LSTM and
                         Transformer VAEs), ensemble_data.py + train_ensemble.py (the ankle paper's gait-phase ensemble
-                        baseline), test_ae.py, test_vae.py, test_ensemble.py, slurm/
+                        baseline), regime_heads.py (E48: smooth regime heads and the regime-shaped TCN-VAE against the
+                        boosted tree), test_ae.py, test_vae.py, test_ensemble.py, test_regime_heads.py, slurm/
 notebooks/
   sci_rob/
     data_exploration/   01 load, 02 build windows, 03 feature plots, 04 NIS, 05 synthetic targets

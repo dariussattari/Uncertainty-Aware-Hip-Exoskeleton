@@ -48,7 +48,7 @@ def check() -> None:
     table = pd.DataFrame({'split': ['train'] * 5 + ['val'], 'in_task': [True, True, True, False, True, True],
                           'controller_class': ['ID-safe', 'OOD-safe', 'OOD-dangerous', 'OOD-safe', 'ID-safe', 'OOD-safe']})
     picked = {c: ta.get_set_rows(table, 'train', c).tolist() for c in ta.TRAIN_CLASSES}
-    assert picked == {'ID-safe': [0, 4], 'ID-safe+OOD-safe': [0, 1, 4], 'OOD-safe': [1]}, picked
+    assert picked == {'ID-safe': [0, 4], 'ID-safe+OOD-safe': [0, 1, 4], 'OOD-safe': [1], 'ID-safe+OOD-safe+OOD-dangerous': [0, 1, 2, 4]}, picked
     assert ta.get_set_rows(table, 'train', None).tolist() == [0, 1, 2, 4]
     table['task'] = ['a', 'b', 'c', 'b', 'd', 'b']                       # leave-task-out: '+' joins excluded tasks
     assert ta.get_set_rows(table, 'train', 'ID-safe+OOD-safe', 'b+d').tolist() == [0], ta.get_set_rows(table, 'train', 'ID-safe+OOD-safe', 'b+d')

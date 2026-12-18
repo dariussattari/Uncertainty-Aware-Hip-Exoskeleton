@@ -56,6 +56,13 @@ ENCODERS = {'tcn': ('--arch tcn --inputs raw_3s_spectral --beta 128 --decoder-va
                     'tcn_vae_raw_3s_spectral_b128_fixed'),
             'lstm': ('--arch lstm --inputs raw_3s --beta 1 --decoder-variance fixed --train-class ID-safe',
                      'lstm_vae_raw_3s_b1_fixed')}
+# E48's regime-shaped TCN-VAE: the 'tcn' encoder trained on all three regimes with a supervised contrastive term on its
+# posterior mean (train_vae.py --supcon). The weight comes from the pilot (regime_heads.py pilot); it is part of the run
+# folder's name, so runs at different weights never collide.
+SUPCON = float(os.environ.get('HIPEXO_SUPCON', 100))
+ENCODERS['tcn_sup'] = (f'--arch tcn --inputs raw_3s_spectral --beta 128 --decoder-variance fixed '
+                       f'--train-class ID-safe+OOD-safe+OOD-dangerous --supcon {SUPCON:g}',
+                       f'tcn_vae_raw_3s_spectral_b128_fixed_sc{SUPCON:g}')
 CLASSIFIER = {'class_weight': 'balanced', 'max_iter': 300}                     # notebook 06's choice, random state = seed
 
 
@@ -83,7 +90,7 @@ def get_id_tasks(table: pd.DataFrame) -> set[str]:
 
 def get_run(fold: str, arch: str, seed: int, held: list[str], id_tasks: set[str]) -> Path:
     """The encoder run a fold uses: its own, except the LSTM-VAE of a fold that holds out no ID task ('none''s)."""
-    own = arch == 'tcn' or bool(set(held) & id_tasks)
+    own = arch != 'lstm' or bool(set(held) & id_tasks)
     return OUT_ROOT / (fold if own else 'none') / 'vae' / f'{ENCODERS[arch][1]}_s{seed}'
 
 

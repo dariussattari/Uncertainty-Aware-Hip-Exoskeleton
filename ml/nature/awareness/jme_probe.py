@@ -162,12 +162,9 @@ def embed(seed: int, data_dir: Path, device, smoke: bool) -> Path:
 
 # ----------------------------------------------------------------------------- the classifier arms
 
-def fit(fold: str, seed: int, held: list[str], tables: dict[str, pd.DataFrame], smoke: bool, encoder: Path, detector: Path) -> dict:
-    """The three arms' trees fitted on the training participants without ``held``, on the features of one TCN-VAE run
-    (``encoder``) and one LSTM-VAE run (``detector``); the 8 other people's smoothed regime probabilities per arm.
-    ``tables`` carry E45's labels."""
-    from sklearn.ensemble import HistGradientBoostingClassifier
-    rows, x = loto.get_layer_features(encoder, detector, tables)
+def add_embedding(rows: dict[str, pd.DataFrame], x: dict[str, npt.NDArray], seed: int, smoke: bool) -> dict[str, npt.NDArray[np.float32]]:
+    """The frozen JME's features (N, 160) for each split's windows. A smoke embedding covers every 25th window, so
+    ``rows`` and ``x`` are cut down, in place, to the windows that have one."""
     export = np.load(OUT_ROOT / f'embedding_s{seed}{"_smoke" if smoke else ""}.npz')
     emb_keys = pd.DataFrame({'rec': export['rec'], 'end': export['end']})
     emb = {}
@@ -177,14 +174,31 @@ def fit(fold: str, seed: int, held: list[str], tables: dict[str, pd.DataFrame], 
             raise KeyError(f'{int((~have).sum())} {s} windows have no JME embedding')
         rows[s], x[s] = rows[s][have].reset_index(drop = True), x[s][have]
         emb[s] = rc.get_aligned(export['emb'], emb_keys, rows[s][['rec', 'end']])     # (N, 160)
-    features = {'A': x, 'B': {s: np.hstack([x[s], emb[s]]) for s in loto.SPLITS}, 'E': emb}
+    return emb
 
-    y = rows['train']['controller_class'].astype(str).to_numpy()
+
+def get_fit_mask(train: pd.DataFrame, detector: Path, tables: dict[str, pd.DataFrame], held: list[str]) -> npt.NDArray[np.bool_]:
+    """Training-participant windows a classifier is fitted on: not the fold's tasks, and not the windows the detector's
+    novelty scores were fitted on (in-sample scores). Raises when that leaves a regime without windows."""
     fit_windows = rc.get_score_fit_windows(detector, tables['raw_3s'])
-    in_sample = rows['train'][['rec', 'end']].merge(fit_windows.assign(hit = True), on = ['rec', 'end'], how = 'left')['hit'].notna().to_numpy()
-    keep = ~in_sample & ~rows['train']['task'].astype(str).isin(held).to_numpy()
-    if set(y[keep]) != set(aw.REGIMES):
-        raise ValueError(f'holding out {held} leaves the classifier without a regime: {sorted(set(y[keep]))}')
+    in_sample = train[['rec', 'end']].merge(fit_windows.assign(hit = True), on = ['rec', 'end'], how = 'left')['hit'].notna().to_numpy()
+    keep = ~in_sample & ~train['task'].astype(str).isin(held).to_numpy()
+    left = set(train['controller_class'].astype(str).to_numpy()[keep])
+    if left != set(aw.REGIMES):
+        raise ValueError(f'holding out {held} leaves the classifier without a regime: {sorted(left)}')
+    return keep
+
+
+def fit(fold: str, seed: int, held: list[str], tables: dict[str, pd.DataFrame], smoke: bool, encoder: Path, detector: Path) -> dict:
+    """The three arms' trees fitted on the training participants without ``held``, on the features of one TCN-VAE run
+    (``encoder``) and one LSTM-VAE run (``detector``); the 8 other people's smoothed regime probabilities per arm.
+    ``tables`` carry E45's labels."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    rows, x = loto.get_layer_features(encoder, detector, tables)
+    emb = add_embedding(rows, x, seed, smoke)
+    features = {'A': x, 'B': {s: np.hstack([x[s], emb[s]]) for s in loto.SPLITS}, 'E': emb}
+    y = rows['train']['controller_class'].astype(str).to_numpy()
+    keep = get_fit_mask(rows['train'], detector, tables, held)
     settings = {**loto.CLASSIFIER, **({'max_iter': 20} if smoke else {})}
     scored = pd.concat([rows[s] for s in SCORED], ignore_index = True)
     out = {'rec': scored['rec'].to_numpy(), 'end': scored['end'].to_numpy(), 'held_out': np.array(held, dtype = str),
@@ -260,14 +274,15 @@ def get_metrics(g: pd.DataFrame) -> pd.Series:
     return pd.Series(values, index = list(METRICS))
 
 
-def get_verdict(summary: pd.DataFrame, per_person: pd.DataFrame, kind: str = 'task') -> dict:
-    """E46's pass rule for arm B against arm A on one fold kind (fixed before the run; see the experiment file)."""
+def get_verdict(summary: pd.DataFrame, per_person: pd.DataFrame, kind: str = 'task', arm: str = 'B', against: str = 'A') -> dict:
+    """E46's pass rule for ``arm`` against ``against`` (B against A in E46 and E47) on one fold kind (fixed before the
+    run; see the experiment file)."""
     s = summary[summary['kind'] == kind].groupby('arm')[list(METRICS)].agg(['mean', 'std'])
-    gain = float(s.loc['B', (PRIMARY, 'mean')] - s.loc['A', (PRIMARY, 'mean')])
-    spread = float(max(s.loc['A', (PRIMARY, 'std')], s.loc['B', (PRIMARY, 'std')]))
+    gain = float(s.loc[arm, (PRIMARY, 'mean')] - s.loc[against, (PRIMARY, 'mean')])
+    spread = float(max(s.loc[against, (PRIMARY, 'std')], s.loc[arm, (PRIMARY, 'std')]))
     person = per_person[per_person['kind'] == kind].groupby(['arm', 'subject'])[PRIMARY].mean().unstack('arm')
-    better = int(((person['B'] - person['A']) > 0).sum())
-    worse = {m: bool(sign * (s.loc['B', (m, 'mean')] - s.loc['A', (m, 'mean')]) > max(s.loc['A', (m, 'std')], s.loc['B', (m, 'std')]))
+    better = int(((person[arm] - person[against]) > 0).sum())
+    worse = {m: bool(sign * (s.loc[arm, (m, 'mean')] - s.loc[against, (m, 'mean')]) > max(s.loc[against, (m, 'std')], s.loc[arm, (m, 'std')]))
              for m, sign in GUARDRAILS.items()}
     return {'kind': kind, 'gain': gain, 'seed_spread': spread, 'people_better': better, 'people': int(person.notna().all(axis = 1).sum()),
             'guardrail_worse': worse, 'passes': bool(gain > spread and better >= MIN_PEOPLE and not any(worse.values()))}

@@ -6,6 +6,7 @@
     python ml/nature/awareness/train_vae.py --inputs raw_3s_spectral --index 0    # the 3 s + spectral grid (GRIDS)
     python ml/nature/awareness/train_vae.py --arch lstm --inputs raw_3s --index 0  # an LSTM-VAE cell (CORE_CELLS)
     python ml/nature/awareness/train_vae.py --arch lstm --inputs raw_3s --beta 1 --seed 0 --train-class OOD-safe   # training-class ablation
+    python ml/nature/awareness/train_vae.py --arch tcn --inputs raw_3s_spectral --beta 128 --train-class ID-safe+OOD-safe+OOD-dangerous --supcon 100   # regime-shaped latent (E48)
 
 Grid: beta in ``BETAS`` x decoder variance in ``DECODER_VARIANCES`` x seeds 0-2 = 30 cells. Indices 0-14 use the fixed
 unit-variance likelihood, 15-29 the learned one; within each, beta in order, three seeds each. Indices 0-2 are the
@@ -32,7 +33,14 @@ validation objective decodes the posterior mean, so early stopping is not driven
 ``--train-class`` (``train_ae.TRAIN_CLASSES``) trains on every safe movement or on the OOD-safe tasks alone instead of the
 ID-safe tasks (the training-class ablation; ``train_class_tasks.py``).
 
-Outputs, under ``<out-root>/<arch prefix><_inputs>_b<beta>_<variance>_s<seed>/`` (prefix vae, lstm_vae, xformer_vae; the
+``--supcon W`` (E48) adds W times a supervised contrastive loss on the posterior mean (``models.regime_head.get_supcon_loss``,
+the 32 values L2-normalized, labels = the windows' controller classes), so windows of one regime are pulled together
+whatever their task: the training objective is NLL + beta KL + W SupCon. Early stopping stays on the validation
+negative ELBO alone, so no regime label of the validation participants (who are scored later) picks the epoch; the
+validation SupCon is only logged (the mean over batches of a fixed shuffle of the validation windows, since the loss
+depends on which windows share a batch). It needs at least two classes in ``--train-class``; the run name gains ``_sc<W>``.
+
+Outputs, under ``<out-root>/<arch prefix><_inputs>_b<beta>_<variance>[_sc<W>]_s<seed>/`` (prefix vae, lstm_vae, xformer_vae; the
 input is omitted for raw_1s): config.json, history.json, summary.json, best.pt (weights
 and the channel standardization), last.pt (weights, optimizer, RNG states, epoch), and two exports in the format the
 notebooks read (``rows``, ``rec``, ``end``, ``z``, ``recon_mse``, ``is_train``, plus ``logvar``, ``nll``, ``kl``):
@@ -51,12 +59,14 @@ import time
 
 import numpy as np
 import numpy.typing as npt
+import pandas as pd
 import torch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'common'))                 # ml/common: dataset-agnostic models
 sys.path.insert(0, str(HERE))
 from models.autoencoder import BATCH_SIZE, DEFAULT_LR  # noqa: E402
+from models.regime_head import get_supcon_loss  # noqa: E402
 from models.seq_vae import LSTMVAE, TCNVAE, TransformerVAE  # noqa: E402
 from models.vae import ConvVAE, get_decoder_logvar, loss_terms  # noqa: E402
 from train_ae import (INPUTS, TRAIN_CLASSES, AeData, get_autocast, get_batch, get_git_sha, get_set_rows, load_data,  # noqa: E402
@@ -87,6 +97,8 @@ class VaeConfig:
     latent: str = '4x8'                          # latent filters x time steps, for the notebooks' unit labels
     train_class: str = 'ID-safe'                 # controller classes trained on ('+'-joined; train_ae.TRAIN_CLASSES)
     exclude_tasks: str = ''                      # tasks never trained on ('+'-joined; the leave-task-out sweep, loto.py)
+    supcon: float = 0.0                          # weight of the supervised contrastive loss on the posterior mean (E48)
+    supcon_temperature: float = 0.1
     lr: float = DEFAULT_LR                       # 0.003
     batch_size: int = BATCH_SIZE                 # 1,024
     max_epochs: int = 200
@@ -141,7 +153,18 @@ def get_grid_cell(index: int, inputs: str = 'raw_1s', arch: str = 'conv') -> tup
 def get_run_name(cfg: VaeConfig) -> str:
     """e.g. vae_b8_learned_s2, vae_raw_3s_spectral_b32_fixed_s0, lstm_vae_raw_3s_b1_fixed_s0."""
     inputs = '' if cfg.inputs == 'raw_1s' else f'_{cfg.inputs}'
-    return f'{ARCHS[cfg.arch]}{inputs}_b{cfg.beta:g}_{cfg.decoder_variance}_s{cfg.seed}'
+    supcon = f'_sc{cfg.supcon:g}' if cfg.supcon > 0 else ''
+    return f'{ARCHS[cfg.arch]}{inputs}_b{cfg.beta:g}_{cfg.decoder_variance}{supcon}_s{cfg.seed}'
+
+
+def get_regime_codes(data: AeData, cfg: VaeConfig) -> torch.Tensor | None:
+    """Each window's controller class as an integer on the device, (n_windows,), or None without the SupCon term."""
+    if cfg.supcon <= 0:
+        return None
+    if '+' not in cfg.train_class:
+        raise ValueError(f'--supcon needs at least two classes to contrast; --train-class is {cfg.train_class!r}')
+    codes, _ = pd.factorize(data.windows['controller_class'].astype(str), sort = True)
+    return torch.from_numpy(codes.astype(np.int64)).to(data.train.device)
 
 
 
@@ -157,15 +180,20 @@ def get_losses(model: ConvVAE, x: torch.Tensor, cfg: VaeConfig, device: torch.de
 
 
 @torch.inference_mode()
-def evaluate(model: ConvVAE, data: AeData, rows: torch.Tensor, cfg: VaeConfig) -> dict[str, float]:
-    """Validation means per window of NLL, KL, MSE and the objective NLL + beta KL, decoding the posterior mean."""
+def evaluate(model: ConvVAE, data: AeData, rows: torch.Tensor, cfg: VaeConfig, regime: torch.Tensor | None = None
+             ) -> dict[str, float]:
+    """Validation means per window of NLL, KL, MSE and the objective NLL + beta KL, decoding the posterior mean; with
+    ``regime``, also the SupCon loss (logged, not part of the objective: see the module docstring)."""
     model.eval()
-    sums = torch.zeros(3, device = rows.device)
+    if regime is not None:                                                      # SupCon needs mixed batches: a fixed shuffle
+        rows = rows[torch.randperm(len(rows), generator = torch.Generator().manual_seed(0)).to(rows.device)]
+    sums = torch.zeros(4, device = rows.device)
     for batch in rows.split(cfg.batch_size):
-        nll, kl, mse, _, _ = get_losses(model, get_batch(data, batch), cfg, rows.device, sample = False)
-        sums += torch.stack([nll.sum(), kl.sum(), mse.sum()])
-    nll, kl, mse = (sums / len(rows)).tolist()
-    return {'nll': nll, 'kl': kl, 'mse': mse, 'objective': nll + cfg.beta * kl}
+        nll, kl, mse, mu, _ = get_losses(model, get_batch(data, batch), cfg, rows.device, sample = False)
+        supcon = get_supcon_loss(mu, regime[batch], cfg.supcon_temperature) if regime is not None else mu.new_zeros(())
+        sums += torch.stack([nll.sum(), kl.sum(), mse.sum(), supcon * len(batch)])
+    nll, kl, mse, supcon = (sums / len(rows)).tolist()
+    return {'nll': nll, 'kl': kl, 'mse': mse, 'supcon': supcon, 'objective': nll + cfg.beta * kl}
 
 
 def train(model: ConvVAE, data: AeData, cfg: VaeConfig, out: Path, generator: torch.Generator) -> list[dict]:
@@ -173,27 +201,29 @@ def train(model: ConvVAE, data: AeData, cfg: VaeConfig, out: Path, generator: to
     opt = torch.optim.Adam(model.parameters(), lr = cfg.lr)
     device = data.train.device
     forward = torch.compile(model) if cfg.compile_on_cuda and device.type == 'cuda' else model   # shares the parameters
+    regime = get_regime_codes(data, cfg)
     history, best, stale = [], float('inf'), 0
     for epoch in range(cfg.max_epochs):
         t0 = time.perf_counter()
         model.train()
         order = data.train[torch.randperm(len(data.train), generator = generator).to(device)]
         n_full = len(order) // cfg.batch_size * cfg.batch_size                 # drop the ragged last batch (BatchNorm)
-        sums = torch.zeros(3, device = device)
+        sums = torch.zeros(4, device = device)
         for batch in order[:n_full].split(cfg.batch_size):
-            nll, kl, mse, _, _ = get_losses(forward, get_batch(data, batch), cfg, device, sample = True)
-            loss = (nll + cfg.beta * kl).mean()
+            nll, kl, mse, mu, _ = get_losses(forward, get_batch(data, batch), cfg, device, sample = True)
+            supcon = get_supcon_loss(mu, regime[batch], cfg.supcon_temperature) if regime is not None else mu.new_zeros(())
+            loss = (nll + cfg.beta * kl).mean() + cfg.supcon * supcon
             opt.zero_grad(set_to_none = True)
             loss.backward()
             opt.step()
-            sums += torch.stack([nll.mean().detach(), kl.mean().detach(), mse.mean().detach()])
-        train_nll, train_kl, train_mse = (sums / max(n_full // cfg.batch_size, 1)).tolist()
+            sums += torch.stack([nll.mean().detach(), kl.mean().detach(), mse.mean().detach(), supcon.detach()])
+        train_nll, train_kl, train_mse, train_supcon = (sums / max(n_full // cfg.batch_size, 1)).tolist()
         if not np.isfinite([train_nll, train_kl, train_mse]).all():
             raise FloatingPointError(f'epoch {epoch}: training loss is not finite (NLL {train_nll}, KL {train_kl}); '
                                      'lower the learning rate or check the arrays for NaN inside windows.')
         recalibrate_batchnorm(model, data, cfg, generator)
-        val = evaluate(model, data, data.val, cfg)
-        record = {'epoch': epoch, 'train_nll': train_nll, 'train_kl': train_kl, 'train_mse': train_mse,
+        val = evaluate(model, data, data.val, cfg, regime)
+        record = {'epoch': epoch, 'train_nll': train_nll, 'train_kl': train_kl, 'train_mse': train_mse, 'train_supcon': train_supcon,
                   **{f'val_{k}': v for k, v in val.items()}, 'seconds': round(time.perf_counter() - t0, 2)}
         history.append(record)
         if val['objective'] < best:
@@ -205,8 +235,8 @@ def train(model: ConvVAE, data: AeData, cfg: VaeConfig, out: Path, generator: to
         save_atomic({'model': model.state_dict(), 'optimizer': opt.state_dict(), 'epoch': epoch, 'history': history,
                      'torch_rng': torch.get_rng_state(), 'generator': generator.get_state(),
                      'cuda_rng': torch.cuda.get_rng_state_all() if torch.cuda.is_available() else []}, out / 'last.pt')
-        LOG.info('epoch %3d  train NLL %.1f KL %.2f MSE %.4f  val NLL %.1f KL %.2f MSE %.4f  objective %.1f%s  %.1fs', epoch,
-                 train_nll, train_kl, train_mse, val['nll'], val['kl'], val['mse'], val['objective'],
+        LOG.info('epoch %3d  train NLL %.1f KL %.2f MSE %.4f SupCon %.3f  val NLL %.1f KL %.2f MSE %.4f SupCon %.3f  objective %.1f%s  %.1fs',
+                 epoch, train_nll, train_kl, train_mse, train_supcon, val['nll'], val['kl'], val['mse'], val['supcon'], val['objective'],
                  '  *' if stale == 0 else '', record['seconds'])
         if stale >= cfg.patience:
             LOG.info('early stop: no improvement for %d epochs', cfg.patience)
@@ -267,6 +297,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--arch', choices = sorted(ARCHS), default = 'conv')
     parser.add_argument('--train-class', choices = TRAIN_CLASSES, default = 'ID-safe', help = 'controller classes to train on')
     parser.add_argument('--exclude-tasks', default = '', help = "tasks never trained on, '+'-joined (loto.py)")
+    parser.add_argument('--supcon', type = float, default = 0.0, help = 'weight of the supervised contrastive loss on the posterior mean (E48)')
     parser.add_argument('--list', action = 'store_true', help = 'print the grid and exit')
     parser.add_argument('--data-dir', type = Path,
                         default = Path(os.environ.get('HIPEXO_NATURE_AE_DATA', HERE.parents[2] / 'data' / 'processed_nature' / 'ae')))
@@ -283,7 +314,7 @@ def main(argv: list[str] | None = None) -> None:
     beta, variance, seed = get_grid_cell(a.index, a.inputs, a.arch) if a.index is not None else (a.beta, a.decoder_variance, a.seed)
     cfg = replace(VaeConfig(beta = beta, decoder_variance = variance, seed = seed, inputs = a.inputs, arch = a.arch,
                             pool = INPUTS[a.inputs]['pool'], bf16_on_cuda = a.arch != 'lstm', train_class = a.train_class,
-                            exclude_tasks = a.exclude_tasks,
+                            exclude_tasks = a.exclude_tasks, supcon = a.supcon,
                             # TCN-VAE: memory-bound BatchNorm and elementwise kernels dominate its step; compiling fuses
                             # them, 299 -> 164 ms per step on an A100 (23 x 600 windows, batch 1,024; slurm/profile_tcn.py)
                             compile_on_cuda = a.arch == 'tcn'),
@@ -315,7 +346,7 @@ def main(argv: list[str] | None = None) -> None:
     best = min(history, key = lambda h: h['val_objective'])
     sigma = (None if model.decoder_logvar is None
              else [round(float(v), 5) for v in torch.exp(0.5 * get_decoder_logvar(model.decoder_logvar.detach().float().cpu()))])
-    summary = {**provenance, 'arch': cfg.arch, 'inputs': cfg.inputs, 'train_class': cfg.train_class, 'n_parameters': sum(p.numel() for p in model.parameters()), 'beta': cfg.beta, 'decoder_variance': cfg.decoder_variance, 'seed': cfg.seed,
+    summary = {**provenance, 'arch': cfg.arch, 'inputs': cfg.inputs, 'train_class': cfg.train_class, 'supcon': cfg.supcon, 'n_parameters': sum(p.numel() for p in model.parameters()), 'beta': cfg.beta, 'decoder_variance': cfg.decoder_variance, 'seed': cfg.seed,
                'best_epoch': best['epoch'], 'epochs_run': len(history), **{k: v for k, v in best.items() if k.startswith('val_')},
                'active_dims': active, 'median_posterior_variance': median_sigma2, 'decoder_sigma': sigma,
                'exported_windows': counts, 'minutes': round((time.time() - t0) / 60, 2)}
