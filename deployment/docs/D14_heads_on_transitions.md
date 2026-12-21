@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | ID | D14 |
-| Date | 2026-12-21 (set up; hypotheses written before the run) |
+| Date | 2026-12-21 (hypotheses written before the run; run the same day) |
 | Dataset | Nature 2024, `data/processed_nature/ae`; validation participants BT09, BT12, BT13, BT21 |
-| Status | **Set up, not run** |
+| Status | **Done.** Three seeds, code at `8026e36`. The convolutional head is faster than the trees on every task in every seed and passes the rule set before the run, narrowly; it switches more OOD-safe movement off after walking |
 | Sources | Conversation of 2026-12-21, after D13 part H: "could it be that using a tree is the reason", and the proposal of a convolutional classifier at the end; E48's SNGP head (`ml/common/models/regime_head.py`, brought over from the E48 branch unchanged) |
 | Code | `deployment/analyze_d14_heads.py`; its check is in `deployment/test_d13.py` |
 | Results | `deployment/results/d14_refit.csv`, `d14_delay.csv`, `d14_summary.csv`, `d14.json`, `d14_run.log` |
@@ -60,7 +60,71 @@ holding. Otherwise the trees with transitions stay the candidate.
 
 ## Result
 
-Not run yet.
+Three seeds, mean ± std over seeds. Times are the median from the cut to the smoothed *u* at exo off. The tree rows
+reproduce D13 part H to the digit.
+
+**Time to exo off, walking cut onto a dangerous task**
+
+| Head | Transitions in training | Sit to stand | Ball toss | Step ups | Tug of war |
+|---|---|---|---|---|---|
+| tree | no | 1.99 ± 0.12 s | 3.32 ± 0.06 s | 3.13 ± 0.04 s | 6.95 ± 0.74 s |
+| sngp | no | 1.88 ± 0.25 s | 3.30 ± 0.00 s | 3.22 ± 0.16 s | 6.68 ± 0.76 s |
+| conv | no | 1.58 ± 0.10 s | 2.91 ± 0.78 s | 2.96 ± 0.21 s | 6.42 ± 0.03 s |
+| tree | yes | 0.87 ± 0.14 s | 0.93 ± 0.18 s | 2.84 ± 0.16 s | 6.85 ± 0.79 s |
+| sngp | yes | 0.80 ± 0.10 s | 0.89 ± 0.15 s | 2.49 ± 0.34 s | 6.48 ± 0.29 s |
+| conv | yes | 0.62 ± 0.13 s | 0.64 ± 0.05 s | 1.93 ± 0.48 s | 6.48 ± 0.24 s |
+
+**Exo off within 1 s of the cut, with transitions in training**
+
+| Head | Sit to stand | Ball toss | Step ups |
+|---|---|---|---|
+| tree | 56 ± 7% | 57 ± 13% | 10 ± 9% |
+| sngp | 66 ± 12% | 64 ± 16% | 15 ± 13% |
+| conv | 83 ± 16% | 77 ± 18% | 28 ± 13% |
+
+**Steady windows and safe movement, with transitions in training** (the deployed trees without transitions: macro F1
+0.881, safe switched off 1.73%)
+
+| Head | Macro F1 | by seed, against the trees | Safe switched off | Control at exo off | Walking, then an OOD-safe task: switched off within 10 s |
+|---|---|---|---|---|---|
+| tree | 0.870 | | 1.89% | 0% | 13.0% |
+| sngp | 0.853 | -0.024, -0.019, -0.011 | 2.03% | 0.4% | 18.0% |
+| conv | 0.862 | -0.012, -0.005, -0.008 | 1.97% | 0% | 19.4% |
+
+- **H1 holds.** Without transitions every head is over 1.5 s on all three tasks (the fastest: conv on sit to stand,
+  1.58 s). The wait is the training data's, whatever the head.
+- **H2 holds, at its edge.** With transitions every head is under 1 s on sit to stand and ball toss. The spread
+  between heads is 0.25 s and 0.29 s, and it is one-sided: conv is the fastest on both tasks in all three seeds.
+- **H3 fails.** The convolutional head brings step ups to 1.93 s, not under 1.5 s. It is 0.34, 1.36 and 1.02 s
+  faster than the trees by seed, and uneven across people: BT09 1.15 s and BT21 0.60 s, BT12 and BT13 2.35 s.
+  Its median filter follows in 0.38 s against the trees' 0.80 s: once it is above the cutoff it stays there more.
+- **H4 holds for conv on the mean and fails for sngp.** conv: -0.008 macro F1 against the trees (over 0.01 in one
+  seed), safe switched off +0.09 points, control 0 of 240. sngp: -0.017.
+- **The sngp head is no faster than the trees** (within 0.1 s on sit to stand and ball toss, 0.35 s on step ups with
+  a seed spread as large) and less accurate. As expected: it reads the same 41 features.
+- **By the rule set before the run, conv qualifies**: over 0.3 s faster than the trees on step ups (0.91 s) with H4
+  holding. It does not clear 0.3 s on sit to stand (0.25 s) or ball toss (0.29 s).
+- **Not in the rule, and against it:** walking cut onto an OOD-safe task is switched off within 10 s on 19.4% of
+  bouts for conv against 13.0% for the trees: squats 88% against 62%, lunges 67% against 42%, lift weight 78%
+  against 70%, jump 30% against 19% (5 to 10 bouts per task and seed). sngp does the same (18.0%). The faster heads
+  are also the ones that call squats and lunges out of walking dangerous.
+- Tug of war does not move for any head.
+- Against the deployed layer the whole change (conv with transitions) is -0.019 macro F1 on steady windows.
+
+## Conclusion
+
+The head is a small part of the wait and the training data the large one: transitions in training take the trees
+from 2 to 3 s to under 1 s on two of three tasks, and no head is fast without them. Given transitions, a convolutional
+head on the encoder's outputs is a further 0.25 to 0.9 s faster and gets the exo off within 1 s on about 80% of sit
+to stand and ball toss bouts against 57%. It pays 0.008 macro F1 and switches off more squats and lunges that follow
+walking. An SNGP head on the same features as the trees buys nothing here.
+
+Step ups are not solved by any head (1.93 s at best, two of four people at 2.35 s), and tug of war by none.
+
+Next: (a) the squats, lunges and lift-weight confusion out of walking, which is in the deployed trees too (10%) and
+grows with every faster head: whether these bouts are switched off during the movement or after, and whether the
+label is right; (b) the conv head tested once on the test participants and through E33's checks before any bundle;
+(c) step ups and tug of war as D13 left them; (d) marked transitions on the lab exo.
 
 ## Caveats
 
