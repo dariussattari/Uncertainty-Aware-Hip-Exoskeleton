@@ -5,7 +5,7 @@
 | ID | D15 |
 | Date | 2026-12-21 (hypotheses written before the run; run the same day) |
 | Dataset | Nature 2024, `data/processed_nature/ae`; validation participants BT09, BT12, BT13, BT21 |
-| Status | **Done.** Three seeds, code at `7fe623d`. The recent-signal inputs, not the gate, are the result: the one head with them and no gate gets exo off in 0.55 to 0.67 s on sit to stand, ball toss and step ups, with a higher macro F1 than the deployed layer. The splice may flatter the timing: see the caveat |
+| Status | **Done.** Three seeds, code at `7fe623d`. The recent-signal inputs, not the gate, are the result: the one head with them and no gate gets exo off in 0.55 to 0.67 s on sit to stand, ball toss and step ups, with a higher macro F1 than the deployed layer. A follow-up (code `8364b56`) finds the speed is not the splice: movement-only inputs keep it, and on onsets with no splice the response is 0.27 to 0.35 s |
 | Sources | Conversation of 2026-12-21, after D14's follow-up: "maybe we need to specifically have turn on and off be controlled by signals that fire directly at the start of the movement? Or make that our training set for what we already have" |
 | Code | `deployment/analyze_d15_onset.py`; its check is in `deployment/test_d13.py` |
 | Results | `deployment/results/d15_refit.csv`, `d15_bouts.csv`, `d15_summary.csv`, `d15.json`, `d15_run.log` |
@@ -141,7 +141,8 @@ Tug of war is still unsolved: its first seconds are quiet in every signal.
 
 ## Caveats
 
-- **The splice may flatter the timing, and the recent signal is the input best placed to profit from it.** A cut goes
+- **(Tested in the follow-up above: the speed holds without posture inputs and without a splice.)** The splice may
+  flatter the timing, and the recent signal is the input best placed to profit from it. A cut goes
   from walking straight to the first sample of the task's recording: a person seated before a sit to stand, or
   standing still before a step up or a ball toss. The posture changes over the blend (a fraction of a second), which
   a body cannot do, and 0.5 s after the cut the recent-signal inputs hold only the new posture. The response times
@@ -149,7 +150,7 @@ Tug of war is still unsolved: its first seconds are quiet in every signal.
   first; whether that gives the same lead is not known from spliced data. Three things say the gain is not only the
   splice: the walking-to-walking control is never switched off, fewer OOD-safe bouts are switched off and not more,
   and macro F1 on steady windows, which hold no splice, rises in every seed.
-- Which of the 64 inputs carry it (the means, which are posture, or the spreads, which are movement) is not measured.
+- Which of the 64 inputs carry it: measured in the follow-up (both; the spreads give the speed).
 - The recent signals are in raw units. The validation participants are not in training, so the result does hold
   across people in this dataset; another sensor mounting or exo is not covered.
 - The test participants have not been touched.
@@ -184,6 +185,56 @@ movement.
   them in exo off before or at the onset: the share whose state before the onset is exo off rises by at most 2 points.
 
 No expectation on H6. H7 and H8 I expect to hold.
+
+### Result (three seeds, mean ± std over seeds, code `8364b56`)
+
+The rerun reproduces every per-bout time of the first run.
+
+**Splices (walking to a dangerous task): median time to exo off, share within 1 s**
+
+| Steady head with | Sit to stand | Ball toss | Step ups | OOD-safe bouts off | Macro F1, steady windows |
+|---|---|---|---|---|---|
+| layer features only | 0.87 ± 0.14 s, 56% | 0.93 ± 0.18 s, 57% | 2.84 ± 0.16 s, 10% | 13.0 ± 1.1% | 0.870 |
+| + recent spread (movement, 32 inputs) | 0.62 ± 0.03 s, 86% | 0.76 ± 0.04 s, 80% | 0.79 ± 0.01 s, 74% | 12.8 ± 1.9% | 0.894 |
+| + recent level (posture, 16 inputs) | 0.58 ± 0.05 s, 72% | 0.73 ± 0.04 s, 75% | 0.65 ± 0.00 s, 95% | 9.0 ± 2.3% | 0.891 |
+| + both (64 inputs) | 0.55 ± 0.05 s, 95% | 0.67 ± 0.03 s, 90% | 0.64 ± 0.01 s, 96% | 8.8 ± 1.5% | 0.898 |
+
+The control is never switched off by any of them.
+
+**Recorded onsets of dangerous tasks, no splice** (640 sit to stand, 107 ball toss, 95 step up onsets per seed)
+
+| Steady head with | Already in exo off before the onset (sit to stand / ball toss / step ups) | Median response of the rest | Of the rest, off inside the repetition (step ups) |
+|---|---|---|---|
+| layer features only | 91.5% / 14.3% / 37.9% | 0.38 / 0.44 / 0.45 s | 82% |
+| + recent spread | 86.1% / 8.4% / 40.4% | 0.17 / 0.38 / 0.31 s | 100% |
+| + recent level | 86.1% / 2.8% / 37.5% | 0.23 / 0.35 / 0.30 s | 99% |
+| + both | 86.4% / 2.5% / 31.2% | 0.27 / 0.35 / 0.30 s | 99.5% |
+
+Std over seeds of the medians is at most 0.05 s. Every onset not already off is answered, and over 96% within 1 s
+for every head with recent inputs. OOD-safe recorded onsets whose state before the onset is exo off: 0.76% (layer
+only), 0.35% (both), 0.88% (spread), 0.21% (level); ID-safe: 0% for all.
+
+**Hypotheses**
+
+- **H6 holds.** Movement alone, with no posture input, gives 0.62 / 0.76 / 0.79 s on the splices and 0.894 macro F1.
+  Posture alone passes as well. They add up: the spread gives the speed, the level is what cuts the OOD-safe
+  switch-offs (9.0% against 12.8%) and takes step ups from 74% to 95% within 1 s.
+- **H7 holds on time and fails on the share already off.** With no splice the response is 0.27 to 0.35 s against
+  0.38 to 0.45 s. But the head with both inputs is in exo off before the onset less often: ball toss 2.5% against
+  14.3%, step ups 31.2% against 37.9%, sit to stand 86.4% against 91.5% (more than the 5 points allowed on two of
+  three). It no longer calls standing still before a ball toss dangerous, and then answers the toss in 0.35 s.
+- **H8 holds.** Fewer OOD-safe onsets are preceded by exo off, not more.
+
+### What this says
+
+The speed is not made by the splice. Inputs that hold no posture keep almost all of it, and where there is no splice
+at all the head with recent inputs is faster still: about 0.3 s from the start of the movement, with every step up
+repetition caught inside the repetition (82% before).
+
+A real approach is walking, then the stance, then the movement. From walking into the stance the measured time is
+0.55 to 0.67 s (splice, an upper kind of jump); from the stance into the movement it is 0.27 to 0.35 s (recorded). In
+both the exo is off before or within about half a second of the dangerous movement starting. What remains unmeasured
+is the slow part in between, a person decelerating and turning, which no recording here holds.
 
 ## Caveats known before the run
 

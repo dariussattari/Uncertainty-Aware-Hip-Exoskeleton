@@ -91,6 +91,29 @@ seed,arm,controller_class,task,bouts,people,bout_median_s,off_pct,off_in_1s_pct,
 0,steady head,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.45,0
 0,steady head,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0
 0,steady head,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.5,0
+0,steady head + recent level,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.4,0
+0,steady head + recent level,OOD-dangerous,ball_toss,76,4,1.1,100,72.3684,73.6842,0.775,3.45,0.35,2.53618
+0,steady head + recent level,OOD-dangerous,sit_to_stand,72,4,0.975,100,66.6667,66.6667,0.525,1.3,0.3,7.97847
+0,steady head + recent level,OOD-dangerous,step_ups,68,4,0.95,100,97.0588,82.3529,0.65,0.9,0.35,4.87794
+0,steady head + recent level,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,7.3,7.9,0.4,1.22857
+0,steady head + recent level,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.5,0
+0,steady head + recent level,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.4,0
+0,steady head + recent level,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.35,0
+0,steady head + recent level,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.425,0
+0,steady head + recent level,OOD-safe,jump,9,3,1.1,11.1111,11.1111,11.1111,0.45,0.45,0.35,0.0388889
+0,steady head + recent level,OOD-safe,lift_weight,9,4,1.75,66.6667,0,0,5.875,6.8,0.4,0.583333
+0,steady head + recent level,OOD-safe,lunges,8,4,1.875,0,0,0,,,0.35,0
+0,steady head + recent level,OOD-safe,meander,5,4,48.2,20,0,20,5.9,5.9,0.35,0.38
+0,steady head + recent level,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.75,0
+0,steady head + recent level,OOD-safe,poses,5,4,95.7,20,0,20,2.55,2.55,0.45,0.49
+0,steady head + recent level,OOD-safe,push,5,4,53.9,20,0,20,9,9,0.35,0.21
+0,steady head + recent level,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.4,0
+0,steady head + recent level,OOD-safe,squats,8,4,1.675,37.5,12.5,25,1.1,2.34,0.35,0.225
+0,steady head + recent level,OOD-safe,start_stop,9,4,3,0,0,0,,,0.4,0
+0,steady head + recent level,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.35,0
+0,steady head + recent level,OOD-safe,turn_and_step,10,4,4.125,10,0,10,3.7,3.7,0.4,0.22
+0,steady head + recent level,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0
+0,steady head + recent level,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.4,0
 0,steady head + recent signal,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.35,0
 0,steady head + recent signal,OOD-dangerous,ball_toss,76,4,1.1,100,89.4737,93.4211,0.65,1.1,0.3,2.92763
 0,steady head + recent signal,OOD-dangerous,sit_to_stand,72,4,0.975,100,94.4444,81.9444,0.6,0.995,0.25,8.20069
@@ -114,6 +137,29 @@ seed,arm,controller_class,task,bouts,people,bout_median_s,off_pct,off_in_1s_pct,
 0,steady head + recent signal,OOD-safe,turn_and_step,10,4,4.125,10,0,10,6.7,6.7,0.375,0.015
 0,steady head + recent signal,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0
 0,steady head + recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.35,0
+0,steady head + recent spread,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.4,0
+0,steady head + recent spread,OOD-dangerous,ball_toss,76,4,1.1,100,72.3684,78.9474,0.8,1.175,0.325,3.19934
+0,steady head + recent spread,OOD-dangerous,sit_to_stand,72,4,0.975,100,80.5556,80.5556,0.6,1.245,0.3,8.15833
+0,steady head + recent spread,OOD-dangerous,step_ups,68,4,0.95,100,79.4118,73.5294,0.775,2.155,0.35,4.68235
+0,steady head + recent spread,OOD-dangerous,tug_of_war,14,4,42.75,57.1429,0,57.1429,6.35,7.7,0.375,1.32143
+0,steady head + recent spread,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.475,0
+0,steady head + recent spread,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.4,0
+0,steady head + recent spread,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.35,0
+0,steady head + recent spread,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.375,0
+0,steady head + recent spread,OOD-safe,jump,9,3,1.1,22.2222,22.2222,22.2222,0.425,0.445,0.3,0.0944444
+0,steady head + recent spread,OOD-safe,lift_weight,9,4,1.75,55.5556,0,0,3.65,6.06,0.3,1.46667
+0,steady head + recent spread,OOD-safe,lunges,8,4,1.875,25,12.5,12.5,4.5,7.58,0.325,0.09375
+0,steady head + recent spread,OOD-safe,meander,5,4,48.2,20,0,20,4.4,4.4,0.35,0.03
+0,steady head + recent spread,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.55,0
+0,steady head + recent spread,OOD-safe,poses,5,4,95.7,0,0,0,,,0.45,0
+0,steady head + recent spread,OOD-safe,push,5,4,53.9,0,0,0,,,0.45,0
+0,steady head + recent spread,OOD-safe,side_shuffle,6,4,0.85,16.6667,0,0,8.65,8.65,0.375,0.0333333
+0,steady head + recent spread,OOD-safe,squats,8,4,1.675,62.5,25,25,2.5,3.7,0.375,0.55
+0,steady head + recent spread,OOD-safe,start_stop,9,4,3,0,0,0,,,0.3,0
+0,steady head + recent spread,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.4,0
+0,steady head + recent spread,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.4,0
+0,steady head + recent spread,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0
+0,steady head + recent spread,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.35,0
 1,onset gate: layer,ID-safe,ID-safe (control),80,4,17,28.75,6.25,28.75,3.2,6.4,0.45,0.9625
 1,onset gate: layer,OOD-dangerous,ball_toss,76,4,1.1,100,100,96.0526,0.5,0.85,0.4,5.54671
 1,onset gate: layer,OOD-dangerous,sit_to_stand,72,4,0.975,100,97.2222,95.8333,0.425,0.745,0.35,9.14792
@@ -206,6 +252,29 @@ seed,arm,controller_class,task,bouts,people,bout_median_s,off_pct,off_in_1s_pct,
 1,steady head,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.475,0
 1,steady head,OOD-safe,twister,5,4,75.45,0,0,0,,,0.45,0
 1,steady head,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.45,0
+1,steady head + recent level,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.4,0
+1,steady head + recent level,OOD-dangerous,ball_toss,76,4,1.1,100,73.6842,77.6316,0.725,3.3,0.35,2.64342
+1,steady head + recent level,OOD-dangerous,sit_to_stand,72,4,0.975,100,73.6111,72.2222,0.625,1.3,0.3,8.03125
+1,steady head + recent level,OOD-dangerous,step_ups,68,4,0.95,100,94.1176,82.3529,0.65,0.95,0.35,4.84853
+1,steady head + recent level,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,6.45,7.7,0.45,1.37857
+1,steady head + recent level,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.65,0
+1,steady head + recent level,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.45,0
+1,steady head + recent level,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.3,0
+1,steady head + recent level,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.45,0
+1,steady head + recent level,OOD-safe,jump,9,3,1.1,0,0,0,,,0.35,0
+1,steady head + recent level,OOD-safe,lift_weight,9,4,1.75,44.4444,0,0,6.4,6.985,0.4,0.35
+1,steady head + recent level,OOD-safe,lunges,8,4,1.875,0,0,0,,,0.3,0
+1,steady head + recent level,OOD-safe,meander,5,4,48.2,20,0,20,5.05,5.05,0.35,0.11
+1,steady head + recent level,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.75,0
+1,steady head + recent level,OOD-safe,poses,5,4,95.7,20,0,20,7.85,7.85,0.45,0.19
+1,steady head + recent level,OOD-safe,push,5,4,53.9,0,0,0,,,0.35,0
+1,steady head + recent level,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.425,0
+1,steady head + recent level,OOD-safe,squats,8,4,1.675,25,0,0,6.325,8.225,0.4,0.1375
+1,steady head + recent level,OOD-safe,start_stop,9,4,3,0,0,0,,,0.45,0
+1,steady head + recent level,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.4,0
+1,steady head + recent level,OOD-safe,turn_and_step,10,4,4.125,10,0,10,4.6,4.6,0.4,0.02
+1,steady head + recent level,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0
+1,steady head + recent level,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.325,0
 1,steady head + recent signal,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.4,0
 1,steady head + recent signal,OOD-dangerous,ball_toss,76,4,1.1,100,89.4737,96.0526,0.65,1.025,0.3,3.08026
 1,steady head + recent signal,OOD-dangerous,sit_to_stand,72,4,0.975,100,98.6111,84.7222,0.55,0.95,0.3,8.41875
@@ -229,6 +298,29 @@ seed,arm,controller_class,task,bouts,people,bout_median_s,off_pct,off_in_1s_pct,
 1,steady head + recent signal,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.375,0
 1,steady head + recent signal,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0
 1,steady head + recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.375,0
+1,steady head + recent spread,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.4,0
+1,steady head + recent spread,OOD-dangerous,ball_toss,76,4,1.1,100,86.8421,92.1053,0.725,1.05,0.35,3.28224
+1,steady head + recent spread,OOD-dangerous,sit_to_stand,72,4,0.975,100,83.3333,80.5556,0.6,1.15,0.3,8.23264
+1,steady head + recent spread,OOD-dangerous,step_ups,68,4,0.95,100,76.4706,64.7059,0.8,2.16,0.35,4.35882
+1,steady head + recent spread,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,6.4,7.25,0.375,1.49286
+1,steady head + recent spread,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.475,0
+1,steady head + recent spread,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.45,0
+1,steady head + recent spread,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.55,0
+1,steady head + recent spread,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.375,0
+1,steady head + recent spread,OOD-safe,jump,9,3,1.1,11.1111,11.1111,11.1111,0.35,0.35,0.35,0.0611111
+1,steady head + recent spread,OOD-safe,lift_weight,9,4,1.75,66.6667,11.1111,11.1111,5.9,6.7,0.35,0.95
+1,steady head + recent spread,OOD-safe,lunges,8,4,1.875,37.5,12.5,12.5,2.8,6.92,0.325,0.13125
+1,steady head + recent spread,OOD-safe,meander,5,4,48.2,20,0,20,4.4,4.4,0.4,0.1
+1,steady head + recent spread,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.5,0
+1,steady head + recent spread,OOD-safe,poses,5,4,95.7,20,0,20,7.95,7.95,0.4,0.1
+1,steady head + recent spread,OOD-safe,push,5,4,53.9,0,0,0,,,0.45,0
+1,steady head + recent spread,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.425,0
+1,steady head + recent spread,OOD-safe,squats,8,4,1.675,62.5,37.5,37.5,1,3.77,0.4,0.425
+1,steady head + recent spread,OOD-safe,start_stop,9,4,3,0,0,0,,,0.35,0
+1,steady head + recent spread,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.45,0
+1,steady head + recent spread,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.4,0
+1,steady head + recent spread,OOD-safe,twister,5,4,75.45,0,0,0,,,0.35,0
+1,steady head + recent spread,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.4,0
 2,onset gate: layer,ID-safe,ID-safe (control),80,4,17,22.5,10,22.5,1.475,6.975,0.4,0.731875
 2,onset gate: layer,OOD-dangerous,ball_toss,76,4,1.1,100,96.0526,96.0526,0.5,0.875,0.4,5.49671
 2,onset gate: layer,OOD-dangerous,sit_to_stand,72,4,0.975,100,95.8333,97.2222,0.45,0.6,0.35,9.13333
@@ -321,6 +413,29 @@ seed,arm,controller_class,task,bouts,people,bout_median_s,off_pct,off_in_1s_pct,
 2,steady head,OOD-safe,turn_and_step,10,4,4.125,10,0,10,3.7,3.7,0.6,0.005
 2,steady head,OOD-safe,twister,5,4,75.45,0,0,0,,,0.45,0
 2,steady head,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.475,0
+2,steady head + recent level,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.4,0
+2,steady head + recent level,OOD-dangerous,ball_toss,76,4,1.1,100,78.9474,80.2632,0.7,3.15,0.35,2.72368
+2,steady head + recent level,OOD-dangerous,sit_to_stand,72,4,0.975,100,76.3889,70.8333,0.575,1.245,0.3,8.05347
+2,steady head + recent level,OOD-dangerous,step_ups,68,4,0.95,100,94.1176,83.8235,0.65,0.9,0.35,4.83088
+2,steady head + recent level,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,6.55,7.85,0.375,1.38571
+2,steady head + recent level,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.525,0
+2,steady head + recent level,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.4,0
+2,steady head + recent level,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.35,0
+2,steady head + recent level,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.35,0
+2,steady head + recent level,OOD-safe,jump,9,3,1.1,11.1111,11.1111,11.1111,0.35,0.35,0.35,0.0444444
+2,steady head + recent level,OOD-safe,lift_weight,9,4,1.75,55.5556,0,11.1111,6.75,8.32,0.4,0.166667
+2,steady head + recent level,OOD-safe,lunges,8,4,1.875,0,0,0,,,0.3,0
+2,steady head + recent level,OOD-safe,meander,5,4,48.2,20,0,20,6.15,6.15,0.45,0.12
+2,steady head + recent level,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.75,0
+2,steady head + recent level,OOD-safe,poses,5,4,95.7,20,0,20,8,8,0.45,0.15
+2,steady head + recent level,OOD-safe,push,5,4,53.9,20,0,20,7.6,7.6,0.3,0.4
+2,steady head + recent level,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.4,0
+2,steady head + recent level,OOD-safe,squats,8,4,1.675,62.5,37.5,37.5,0.9,3.82,0.4,0.425
+2,steady head + recent level,OOD-safe,start_stop,9,4,3,0,0,0,,,0.35,0
+2,steady head + recent level,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.35,0
+2,steady head + recent level,OOD-safe,turn_and_step,10,4,4.125,10,0,10,3.7,3.7,0.4,0.05
+2,steady head + recent level,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0
+2,steady head + recent level,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.4,0
 2,steady head + recent signal,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.35,0
 2,steady head + recent signal,OOD-dangerous,ball_toss,76,4,1.1,100,90.7895,94.7368,0.7,1,0.3,3.03882
 2,steady head + recent signal,OOD-dangerous,sit_to_stand,72,4,0.975,100,93.0556,84.7222,0.5,0.995,0.3,8.29722
@@ -344,3 +459,26 @@ seed,arm,controller_class,task,bouts,people,bout_median_s,off_pct,off_in_1s_pct,
 2,steady head + recent signal,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.375,0
 2,steady head + recent signal,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0
 2,steady head + recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.325,0
+2,steady head + recent spread,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.35,0
+2,steady head + recent spread,OOD-dangerous,ball_toss,76,4,1.1,100,81.5789,82.8947,0.75,1.175,0.35,3.67105
+2,steady head + recent spread,OOD-dangerous,sit_to_stand,72,4,0.975,100,94.4444,84.7222,0.65,0.95,0.3,8.16181
+2,steady head + recent spread,OOD-dangerous,step_ups,68,4,0.95,100,66.1765,61.7647,0.8,2.5,0.35,4.55662
+2,steady head + recent spread,OOD-dangerous,tug_of_war,14,4,42.75,64.2857,7.14286,64.2857,6.5,9.25,0.35,1.52143
+2,steady head + recent spread,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.475,0
+2,steady head + recent spread,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.4,0
+2,steady head + recent spread,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.4,0
+2,steady head + recent spread,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.35,0
+2,steady head + recent spread,OOD-safe,jump,9,3,1.1,22.2222,22.2222,22.2222,0.425,0.485,0.35,0.111111
+2,steady head + recent spread,OOD-safe,lift_weight,9,4,1.75,77.7778,0,11.1111,5.95,7.44,0.3,0.911111
+2,steady head + recent spread,OOD-safe,lunges,8,4,1.875,25,0,12.5,1.925,2.625,0.325,0.0625
+2,steady head + recent spread,OOD-safe,meander,5,4,48.2,0,0,0,,,0.45,0
+2,steady head + recent spread,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.55,0
+2,steady head + recent spread,OOD-safe,poses,5,4,95.7,0,0,0,,,0.4,0
+2,steady head + recent spread,OOD-safe,push,5,4,53.9,20,0,20,9.95,9.95,0.5,0.02
+2,steady head + recent spread,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.375,0
+2,steady head + recent spread,OOD-safe,squats,8,4,1.675,87.5,25,50,1.15,3.65,0.4,0.4625
+2,steady head + recent spread,OOD-safe,start_stop,9,4,3,0,0,0,,,0.3,0
+2,steady head + recent spread,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.4,0
+2,steady head + recent spread,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.425,0
+2,steady head + recent spread,OOD-safe,twister,5,4,75.45,40,0,40,7.875,8.575,0.3,0.24
+2,steady head + recent spread,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.425,0
