@@ -1,0 +1,865 @@
+seed,arm,controller_class,task,bouts,people,bout_median_s,off_pct,off_in_1s_pct,off_in_task_pct,response_s_median,response_s_p90,left_jme1_s_median,off_total_s_mean,labelling
+0,+ recent signal,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.65,0,e18_label
+0,+ recent signal,OOD-dangerous,ball_toss,76,4,1.1,96.0526,15.7895,26.3158,3.25,3.54,0.5,2.37632,e18_label
+0,+ recent signal,OOD-dangerous,sit_to_stand,72,4,0.975,100,50,36.1111,1.025,2.84,0.45,7.65208,e18_label
+0,+ recent signal,OOD-dangerous,step_ups,68,4,0.95,100,23.5294,19.1176,2.2,3.505,0.6,4.08088,e18_label
+0,+ recent signal,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,6.6,7.65,0.525,1.42857,e18_label
+0,+ recent signal,OOD-safe,curb_down,10,4,1.65,0,0,0,,,1.05,0,e18_label
+0,+ recent signal,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.8,0,e18_label
+0,+ recent signal,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.6,0,e18_label
+0,+ recent signal,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.6,0,e18_label
+0,+ recent signal,OOD-safe,jump,9,3,1.1,0,0,0,,,0.5,0,e18_label
+0,+ recent signal,OOD-safe,lift_weight,9,4,1.75,66.6667,0,0,6.125,8.575,0.5,0.494444,e18_label
+0,+ recent signal,OOD-safe,lunges,8,4,1.875,12.5,0,0,8.1,8.1,0.5,0.05625,e18_label
+0,+ recent signal,OOD-safe,meander,5,4,48.2,0,0,0,,,0.45,0,e18_label
+0,+ recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.7,0,e18_label
+0,+ recent signal,OOD-safe,poses,5,4,95.7,20,0,20,2.55,2.55,0.55,0.53,e18_label
+0,+ recent signal,OOD-safe,push,5,4,53.9,20,0,20,8,8,0.5,0.21,e18_label
+0,+ recent signal,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.675,0,e18_label
+0,+ recent signal,OOD-safe,squats,8,4,1.675,37.5,0,0,8.4,8.4,0.525,0.24375,e18_label
+0,+ recent signal,OOD-safe,start_stop,9,4,3,0,0,0,,,0.55,0,e18_label
+0,+ recent signal,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.55,0,e18_label
+0,+ recent signal,OOD-safe,turn_and_step,10,4,4.125,10,0,10,6.3,6.3,0.525,0.055,e18_label
+0,+ recent signal,OOD-safe,twister,5,4,75.45,0,0,0,,,0.45,0,e18_label
+0,+ recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.525,0,e18_label
+0,+ transitions,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.45,0,e18_label
+0,+ transitions,OOD-dangerous,ball_toss,76,4,1.1,100,43.4211,48.6842,1.125,3.45,0.4,2.76053,e18_label
+0,+ transitions,OOD-dangerous,sit_to_stand,72,4,0.975,100,50,41.6667,1.025,2.2,0.35,7.75972,e18_label
+0,+ transitions,OOD-dangerous,step_ups,68,4,0.95,100,16.1765,16.1765,2.725,5.39,0.4,3.66985,e18_label
+0,+ transitions,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,7.7,8.3,0.45,1.12857,e18_label
+0,+ transitions,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.45,0,e18_label
+0,+ transitions,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.4,0,e18_label
+0,+ transitions,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.45,0,e18_label
+0,+ transitions,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.45,0,e18_label
+0,+ transitions,OOD-safe,jump,9,3,1.1,22.2222,22.2222,22.2222,0.7,0.74,0.4,0.0666667,e18_label
+0,+ transitions,OOD-safe,lift_weight,9,4,1.75,66.6667,0,11.1111,4.475,7.9,0.4,1.48333,e18_label
+0,+ transitions,OOD-safe,lunges,8,4,1.875,37.5,12.5,12.5,4.05,7.49,0.45,0.13125,e18_label
+0,+ transitions,OOD-safe,meander,5,4,48.2,20,0,20,3.15,3.15,0.4,0.05,e18_label
+0,+ transitions,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.85,0,e18_label
+0,+ transitions,OOD-safe,poses,5,4,95.7,20,0,20,3.85,3.85,0.45,0.33,e18_label
+0,+ transitions,OOD-safe,push,5,4,53.9,20,0,20,8.85,8.85,0.4,0.11,e18_label
+0,+ transitions,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.4,0,e18_label
+0,+ transitions,OOD-safe,squats,8,4,1.675,75,37.5,37.5,1.675,4.125,0.4,0.55625,e18_label
+0,+ transitions,OOD-safe,start_stop,9,4,3,0,0,0,,,0.4,0,e18_label
+0,+ transitions,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.45,0,e18_label
+0,+ transitions,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.45,0,e18_label
+0,+ transitions,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0,e18_label
+0,+ transitions,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.5,0,e18_label
+0,+ transitions + recent signal,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.35,0,e18_label
+0,+ transitions + recent signal,OOD-dangerous,ball_toss,76,4,1.1,100,89.4737,93.4211,0.65,1.1,0.3,2.92763,e18_label
+0,+ transitions + recent signal,OOD-dangerous,sit_to_stand,72,4,0.975,100,94.4444,81.9444,0.6,0.995,0.25,8.20069,e18_label
+0,+ transitions + recent signal,OOD-dangerous,step_ups,68,4,0.95,100,95.5882,86.7647,0.625,0.815,0.3,4.70074,e18_label
+0,+ transitions + recent signal,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,6.3,7.75,0.35,1.43571,e18_label
+0,+ transitions + recent signal,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.5,0,e18_label
+0,+ transitions + recent signal,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.4,0,e18_label
+0,+ transitions + recent signal,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.35,0,e18_label
+0,+ transitions + recent signal,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.325,0,e18_label
+0,+ transitions + recent signal,OOD-safe,jump,9,3,1.1,22.2222,22.2222,22.2222,0.425,0.485,0.3,0.0944444,e18_label
+0,+ transitions + recent signal,OOD-safe,lift_weight,9,4,1.75,55.5556,0,0,6.25,6.94,0.3,0.561111,e18_label
+0,+ transitions + recent signal,OOD-safe,lunges,8,4,1.875,12.5,0,0,8.05,8.05,0.3,0.03125,e18_label
+0,+ transitions + recent signal,OOD-safe,meander,5,4,48.2,0,0,0,,,0.35,0,e18_label
+0,+ transitions + recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.65,0,e18_label
+0,+ transitions + recent signal,OOD-safe,poses,5,4,95.7,20,0,20,8.8,8.8,0.45,0.25,e18_label
+0,+ transitions + recent signal,OOD-safe,push,5,4,53.9,20,0,20,7.75,7.75,0.35,0.32,e18_label
+0,+ transitions + recent signal,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.4,0,e18_label
+0,+ transitions + recent signal,OOD-safe,squats,8,4,1.675,37.5,25,25,0.55,5.51,0.4,0.4125,e18_label
+0,+ transitions + recent signal,OOD-safe,start_stop,9,4,3,0,0,0,,,0.35,0,e18_label
+0,+ transitions + recent signal,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.35,0,e18_label
+0,+ transitions + recent signal,OOD-safe,turn_and_step,10,4,4.125,10,0,10,6.7,6.7,0.375,0.015,e18_label
+0,+ transitions + recent signal,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0,e18_label
+0,+ transitions + recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.35,0,e18_label
+0,steady,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.6,0,e18_label
+0,steady,OOD-dangerous,ball_toss,76,4,1.1,100,0,0,3.25,3.5,0.55,2.38618,e18_label
+0,steady,OOD-dangerous,sit_to_stand,72,4,0.975,100,0,0,2.05,3.3,0.55,7.14722,e18_label
+0,steady,OOD-dangerous,step_ups,68,4,0.95,100,0,2.94118,3.175,5.05,0.6,4.00368,e18_label
+0,steady,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,7.75,8.1,0.55,1.03571,e18_label
+0,steady,OOD-safe,curb_down,10,4,1.65,0,0,0,,,1,0,e18_label
+0,steady,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.8,0,e18_label
+0,steady,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.6,0,e18_label
+0,steady,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.675,0,e18_label
+0,steady,OOD-safe,jump,9,3,1.1,0,0,0,,,0.5,0,e18_label
+0,steady,OOD-safe,lift_weight,9,4,1.75,66.6667,0,22.2222,3.525,5.95,0.5,1.5,e18_label
+0,steady,OOD-safe,lunges,8,4,1.875,25,0,0,7.675,8.055,0.55,0.125,e18_label
+0,steady,OOD-safe,meander,5,4,48.2,0,0,0,,,0.5,0,e18_label
+0,steady,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.85,0,e18_label
+0,steady,OOD-safe,poses,5,4,95.7,20,0,20,3.9,3.9,0.6,0.07,e18_label
+0,steady,OOD-safe,push,5,4,53.9,20,0,20,8.8,8.8,0.5,0.17,e18_label
+0,steady,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.75,0,e18_label
+0,steady,OOD-safe,squats,8,4,1.675,50,0,0,4.15,7.595,0.575,0.3375,e18_label
+0,steady,OOD-safe,start_stop,9,4,3,0,0,0,,,0.6,0,e18_label
+0,steady,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.6,0,e18_label
+0,steady,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.625,0,e18_label
+0,steady,OOD-safe,twister,5,4,75.45,0,0,0,,,0.5,0,e18_label
+0,steady,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.575,0,e18_label
+0,+ recent signal,ID-safe,ID-safe (control),40,4,17,0,0,0,,,2.075,0,nature_bilateral_aug
+0,+ recent signal,OOD-dangerous,lunges,38,4,1.7,100,34.2105,78.9474,1.15,3.05,1,4.92632,nature_bilateral_aug
+0,+ recent signal,OOD-dangerous,step_ups,36,4,0.925,100,41.6667,33.3333,1.325,2.675,0.975,6.68333,nature_bilateral_aug
+0,+ recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,1.225,0,nature_bilateral_aug
+0,+ recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,1.5,0,nature_bilateral_aug
+0,+ recent signal,OOD-safe,meander,5,4,48.2,20,0,20,1.95,1.95,1.8,0.31,nature_bilateral_aug
+0,+ recent signal,OOD-safe,poses,5,4,95.7,20,0,20,5.05,5.05,1.4,0.23,nature_bilateral_aug
+0,+ recent signal,OOD-safe,push,5,4,53.9,40,0,40,2.875,3.295,1.9,0.5,nature_bilateral_aug
+0,+ recent signal,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,1.55,0,nature_bilateral_aug
+0,+ recent signal,OOD-safe,sit_to_stand,9,4,0.8,0,0,0,,,1,0,nature_bilateral_aug
+0,+ recent signal,OOD-safe,squats,8,3,1.6,0,0,0,,,0.825,0,nature_bilateral_aug
+0,+ recent signal,OOD-safe,twister,5,4,75.45,20,0,20,2.25,2.25,2,0.25,nature_bilateral_aug
+0,+ recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,1.25,0,nature_bilateral_aug
+0,+ transitions,ID-safe,ID-safe (control),40,4,17,0,0,0,,,0.5,0,nature_bilateral_aug
+0,+ transitions,OOD-dangerous,lunges,38,4,1.7,100,26.3158,81.5789,1.2,2.375,0.575,5.58421,nature_bilateral_aug
+0,+ transitions,OOD-dangerous,step_ups,36,4,0.925,100,38.8889,38.8889,1.125,2.8,0.55,7.13611,nature_bilateral_aug
+0,+ transitions,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,0.5,0,nature_bilateral_aug
+0,+ transitions,OOD-safe,jump,10,4,1.025,0,0,0,,,0.525,0,nature_bilateral_aug
+0,+ transitions,OOD-safe,meander,5,4,48.2,20,0,20,1.85,1.85,0.85,0.31,nature_bilateral_aug
+0,+ transitions,OOD-safe,poses,5,4,95.7,20,0,20,4.5,4.5,0.75,0.39,nature_bilateral_aug
+0,+ transitions,OOD-safe,push,5,4,53.9,80,0,80,5.225,7.47,0.55,0.78,nature_bilateral_aug
+0,+ transitions,OOD-safe,side_shuffle,7,3,0.9,14.2857,14.2857,14.2857,0.55,0.55,0.55,0.0214286,nature_bilateral_aug
+0,+ transitions,OOD-safe,sit_to_stand,9,4,0.8,22.2222,22.2222,11.1111,0.825,0.965,0.4,0.0666667,nature_bilateral_aug
+0,+ transitions,OOD-safe,squats,8,3,1.6,0,0,0,,,0.5,0,nature_bilateral_aug
+0,+ transitions,OOD-safe,twister,5,4,75.45,60,0,60,3.7,4.5,0.55,0.59,nature_bilateral_aug
+0,+ transitions,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.6,0,nature_bilateral_aug
+0,+ transitions + recent signal,ID-safe,ID-safe (control),40,4,17,0,0,0,,,0.35,0,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-dangerous,lunges,38,4,1.7,100,92.1053,100,0.725,0.865,0.4,4.93158,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-dangerous,step_ups,36,4,0.925,100,100,97.2222,0.575,0.75,0.35,6.93472,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,0.325,0,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,0.35,0,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,meander,5,4,48.2,20,0,20,2.5,2.5,1.65,0.07,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,poses,5,4,95.7,0,0,0,,,1,0,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,push,5,4,53.9,0,0,0,,,1.7,0,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,0.45,0,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,sit_to_stand,9,4,0.8,0,0,0,,,0.3,0,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,squats,8,3,1.6,0,0,0,,,0.3,0,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,twister,5,4,75.45,20,0,20,2.5,2.5,1.45,0.11,nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.375,0,nature_bilateral_aug
+0,steady,ID-safe,ID-safe (control),40,4,17,0,0,0,,,2.05,0,nature_bilateral_aug
+0,steady,OOD-dangerous,lunges,38,4,1.7,100,5.26316,60.5263,1.625,2.915,1.35,5.225,nature_bilateral_aug
+0,steady,OOD-dangerous,step_ups,36,4,0.925,100,8.33333,22.2222,2.3,3.4,1.9,6.59583,nature_bilateral_aug
+0,steady,OOD-safe,ball_toss,10,2,1.1,10,10,10,1,1,1.375,0.025,nature_bilateral_aug
+0,steady,OOD-safe,jump,10,4,1.025,0,0,0,,,1.775,0,nature_bilateral_aug
+0,steady,OOD-safe,meander,5,4,48.2,20,0,20,2.3,2.3,1.9,0.2,nature_bilateral_aug
+0,steady,OOD-safe,poses,5,4,95.7,20,0,20,5.8,5.8,2,0.1,nature_bilateral_aug
+0,steady,OOD-safe,push,5,4,53.9,60,0,60,4.8,4.96,2.05,0.51,nature_bilateral_aug
+0,steady,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,1.95,0,nature_bilateral_aug
+0,steady,OOD-safe,sit_to_stand,9,4,0.8,0,0,0,,,1.15,0,nature_bilateral_aug
+0,steady,OOD-safe,squats,8,3,1.6,0,0,0,,,0.925,0,nature_bilateral_aug
+0,steady,OOD-safe,twister,5,4,75.45,40,0,40,3.55,4.43,2.15,0.3,nature_bilateral_aug
+0,steady,OOD-safe,walk_backward,10,4,20,0,0,0,,,1.8,0,nature_bilateral_aug
+0,+ recent signal,ID-safe,ID-safe (control),40,4,17,0,0,0,,,1.75,0,ft_nature_bilateral_aug
+0,+ recent signal,OOD-dangerous,lunges,38,4,1.7,100,28.9474,81.5789,1.175,2.315,1.05,4.79605,ft_nature_bilateral_aug
+0,+ recent signal,OOD-dangerous,step_ups,40,4,0.925,100,55,50,0.925,2.31,0.725,5.5025,ft_nature_bilateral_aug
+0,+ recent signal,OOD-dangerous,walk_backward,40,4,20,100,0,100,2.65,3.055,1.75,7.52375,ft_nature_bilateral_aug
+0,+ recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,1.15,0,ft_nature_bilateral_aug
+0,+ recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,1.5,0,ft_nature_bilateral_aug
+0,+ recent signal,OOD-safe,meander,5,4,48.2,20,0,20,2.15,2.15,1.95,0.23,ft_nature_bilateral_aug
+0,+ recent signal,OOD-safe,poses,5,4,95.7,20,0,20,5.85,5.85,2.05,0.07,ft_nature_bilateral_aug
+0,+ recent signal,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,1.8,0,ft_nature_bilateral_aug
+0,+ recent signal,OOD-safe,sit_to_stand,8,3,0.975,0,0,0,,,0.95,0,ft_nature_bilateral_aug
+0,+ recent signal,OOD-safe,squats,9,4,1.7,11.1111,0,0,2.1,2.1,1.1,0.0444444,ft_nature_bilateral_aug
+0,+ recent signal,OOD-safe,twister,5,4,75.45,20,0,20,2.65,2.65,1.8,0.08,ft_nature_bilateral_aug
+0,+ transitions,ID-safe,ID-safe (control),40,4,17,12.5,2.5,12.5,1.1,1.94,0.625,0.09375,ft_nature_bilateral_aug
+0,+ transitions,OOD-dangerous,lunges,38,4,1.7,100,23.6842,81.5789,1.3,2.425,0.7,4.91974,ft_nature_bilateral_aug
+0,+ transitions,OOD-dangerous,step_ups,40,4,0.925,100,35,32.5,1.35,2.875,0.5,5.79375,ft_nature_bilateral_aug
+0,+ transitions,OOD-dangerous,walk_backward,40,4,20,100,30,100,1.525,2.655,0.525,8.20375,ft_nature_bilateral_aug
+0,+ transitions,OOD-safe,ball_toss,10,2,1.1,20,20,20,0.975,0.995,0.6,0.045,ft_nature_bilateral_aug
+0,+ transitions,OOD-safe,jump,10,4,1.025,0,0,0,,,0.6,0,ft_nature_bilateral_aug
+0,+ transitions,OOD-safe,meander,5,4,48.2,80,20,80,3,7.93,0.65,0.95,ft_nature_bilateral_aug
+0,+ transitions,OOD-safe,poses,5,4,95.7,40,20,40,0.9,1.06,0.8,0.58,ft_nature_bilateral_aug
+0,+ transitions,OOD-safe,side_shuffle,7,3,0.9,42.8571,14.2857,0,1.3,1.3,0.45,0.228571,ft_nature_bilateral_aug
+0,+ transitions,OOD-safe,sit_to_stand,8,3,0.975,12.5,12.5,12.5,0.75,0.75,0.475,0.025,ft_nature_bilateral_aug
+0,+ transitions,OOD-safe,squats,9,4,1.7,22.2222,11.1111,22.2222,1.225,1.645,0.65,0.0833333,ft_nature_bilateral_aug
+0,+ transitions,OOD-safe,twister,5,4,75.45,40,20,40,1.2,1.72,0.5,0.41,ft_nature_bilateral_aug
+0,+ transitions + recent signal,ID-safe,ID-safe (control),40,4,17,2.5,2.5,2.5,0.5,0.5,0.325,0.00125,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-dangerous,lunges,38,4,1.7,100,89.4737,97.3684,0.7,1.03,0.475,4.975,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-dangerous,step_ups,40,4,0.925,100,100,97.5,0.5,0.705,0.35,6.10875,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-dangerous,walk_backward,40,4,20,100,95,100,0.6,0.8,0.4,9.405,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,0.375,0,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,0.35,0,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,meander,5,4,48.2,0,0,0,,,1.9,0,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,poses,5,4,95.7,0,0,0,,,2.05,0,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,side_shuffle,7,3,0.9,14.2857,0,0,1.6,1.6,0.4,0.0428571,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,sit_to_stand,8,3,0.975,0,0,0,,,0.3,0,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,squats,9,4,1.7,0,0,0,,,0.3,0,ft_nature_bilateral_aug
+0,+ transitions + recent signal,OOD-safe,twister,5,4,75.45,20,20,20,0.25,0.25,1.5,0.09,ft_nature_bilateral_aug
+0,steady,ID-safe,ID-safe (control),40,4,17,0,0,0,,,0.325,0,ft_nature_bilateral_aug
+0,steady,OOD-dangerous,lunges,38,4,1.7,100,10.5263,42.1053,2.2,3.65,1.525,4.80395,ft_nature_bilateral_aug
+0,steady,OOD-dangerous,step_ups,40,4,0.925,100,17.5,15,2.475,4.605,1.675,5.255,ft_nature_bilateral_aug
+0,steady,OOD-dangerous,walk_backward,40,4,20,100,0,100,2.9,3.15,2,7.19125,ft_nature_bilateral_aug
+0,steady,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,1.25,0,ft_nature_bilateral_aug
+0,steady,OOD-safe,jump,10,4,1.025,0,0,0,,,1.725,0,ft_nature_bilateral_aug
+0,steady,OOD-safe,meander,5,4,48.2,60,0,60,7.7,9.18,1.95,0.48,ft_nature_bilateral_aug
+0,steady,OOD-safe,poses,5,4,95.7,20,0,20,5.75,5.75,2.1,0.13,ft_nature_bilateral_aug
+0,steady,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,2.15,0,ft_nature_bilateral_aug
+0,steady,OOD-safe,sit_to_stand,8,3,0.975,0,0,0,,,1.225,0,ft_nature_bilateral_aug
+0,steady,OOD-safe,squats,9,4,1.7,11.1111,0,11.1111,1.55,1.55,1.2,0.0722222,ft_nature_bilateral_aug
+0,steady,OOD-safe,twister,5,4,75.45,60,0,60,3.65,4.61,1.95,0.27,ft_nature_bilateral_aug
+0,+ recent signal,ID-safe,ID-safe (control),40,4,17,2.5,0,2.5,1.1,1.1,0.65,0.005,scirob_bilateral
+0,+ recent signal,OOD-dangerous,ball_toss,38,4,1.15,100,65.7895,73.6842,0.9,1.73,0.6,8.90526,scirob_bilateral
+0,+ recent signal,OOD-dangerous,cutting,34,4,1.35,100,94.1176,88.2353,0.65,0.835,0.3,5.14853,scirob_bilateral
+0,+ recent signal,OOD-dangerous,jump,34,4,1.15,100,88.2353,94.1176,0.75,1.035,0.575,9.04118,scirob_bilateral
+0,+ recent signal,OOD-dangerous,lift_weight,40,4,1.825,100,87.5,100,0.825,1.065,0.55,9.15375,scirob_bilateral
+0,+ recent signal,OOD-dangerous,lunges,38,4,2,100,44.7368,94.7368,1.1,1.565,0.65,8.70395,scirob_bilateral
+0,+ recent signal,OOD-dangerous,meander,10,4,48.2,100,10,100,1.7,1.925,0.475,6.715,scirob_bilateral
+0,+ recent signal,OOD-dangerous,poses,10,4,95.7,100,10,100,1.65,2.6,0.55,7.695,scirob_bilateral
+0,+ recent signal,OOD-dangerous,push,10,4,53.9,100,10,100,1.425,1.955,0.4,8.24,scirob_bilateral
+0,+ recent signal,OOD-dangerous,side_shuffle,26,3,0.85,100,42.3077,26.9231,1.125,1.725,0.55,8.825,scirob_bilateral
+0,+ recent signal,OOD-dangerous,sit_to_stand,38,4,0.95,100,76.3158,86.8421,0.75,1.15,0.55,8.94079,scirob_bilateral
+0,+ recent signal,OOD-dangerous,squats,36,4,1.675,100,77.7778,97.2222,0.85,1.675,0.65,8.94583,scirob_bilateral
+0,+ recent signal,OOD-dangerous,step_ups,30,4,0.85,100,80,53.3333,0.8,1.605,0.55,8.91667,scirob_bilateral
+0,+ recent signal,OOD-dangerous,tire_run,36,4,3.775,100,77.7778,100,0.85,1.3,0.35,8.97639,scirob_bilateral
+0,+ recent signal,OOD-dangerous,twister,10,4,75.45,100,0,100,1.4,1.66,0.525,8.62,scirob_bilateral
+0,+ recent signal,OOD-dangerous,walk_backward,40,4,20,100,10,100,1.35,1.755,0.575,8.64375,scirob_bilateral
+0,+ recent signal,OOD-safe,curb_up,9,4,2.55,22.2222,0,0,6.5,8.7,0.65,0.0666667,scirob_bilateral
+0,+ recent signal,OOD-safe,dynamic_walk,10,3,20,70,40,70,1,2.99,0.45,1.06,scirob_bilateral
+0,+ recent signal,OOD-safe,normal_walk,10,4,20,20,0,20,1.25,1.33,0.525,0.25,scirob_bilateral
+0,+ recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.5,0,scirob_bilateral
+0,+ recent signal,OOD-safe,start_stop,10,4,3.225,100,0,40,3.675,7.795,0.65,1.28,scirob_bilateral
+0,+ recent signal,OOD-safe,tug_of_war,7,4,42.75,100,0,100,1.5,1.91,0.5,7.57143,scirob_bilateral
+0,+ recent signal,OOD-safe,turn_and_step,10,4,3.475,70,0,50,1.95,9.1,0.525,2.6,scirob_bilateral
+0,+ recent signal,OOD-safe,weighted_walk,7,4,20,0,0,0,,,0.65,0,scirob_bilateral
+0,+ transitions,ID-safe,ID-safe (control),40,4,17,7.5,2.5,7.5,9.3,9.3,0.35,0.015,scirob_bilateral
+0,+ transitions,OOD-dangerous,ball_toss,38,4,1.15,100,84.2105,89.4737,0.65,1.15,0.35,9.21711,scirob_bilateral
+0,+ transitions,OOD-dangerous,cutting,34,4,1.35,100,88.2353,88.2353,0.6,1.07,0.35,5.15588,scirob_bilateral
+0,+ transitions,OOD-dangerous,jump,34,4,1.15,100,94.1176,94.1176,0.55,0.755,0.375,9.24412,scirob_bilateral
+0,+ transitions,OOD-dangerous,lift_weight,40,4,1.825,100,80,100,0.7,1.305,0.4,9.22875,scirob_bilateral
+0,+ transitions,OOD-dangerous,lunges,38,4,2,100,39.4737,100,1.1,1.6,0.375,8.42237,scirob_bilateral
+0,+ transitions,OOD-dangerous,meander,10,4,48.2,100,40,100,1.425,1.915,0.35,7.705,scirob_bilateral
+0,+ transitions,OOD-dangerous,poses,10,4,95.7,100,20,100,1.575,2.55,0.4,7.955,scirob_bilateral
+0,+ transitions,OOD-dangerous,push,10,4,53.9,100,30,100,1.4,1.965,0.4,8.27,scirob_bilateral
+0,+ transitions,OOD-dangerous,side_shuffle,26,3,0.85,100,7.69231,3.84615,1.675,1.975,0.4,8.27308,scirob_bilateral
+0,+ transitions,OOD-dangerous,sit_to_stand,38,4,0.95,100,97.3684,97.3684,0.6,0.8,0.35,9.29342,scirob_bilateral
+0,+ transitions,OOD-dangerous,squats,36,4,1.675,100,97.2222,100,0.7,0.85,0.375,9.27917,scirob_bilateral
+0,+ transitions,OOD-dangerous,step_ups,30,4,0.85,100,73.3333,60,0.85,1.385,0.325,8.85833,scirob_bilateral
+0,+ transitions,OOD-dangerous,tire_run,36,4,3.775,100,66.6667,100,0.975,1.475,0.4,8.85278,scirob_bilateral
+0,+ transitions,OOD-dangerous,twister,10,4,75.45,100,30,100,1.425,2.33,0.375,7.995,scirob_bilateral
+0,+ transitions,OOD-dangerous,walk_backward,40,4,20,100,42.5,100,1.325,2.26,0.4,8.49625,scirob_bilateral
+0,+ transitions,OOD-safe,curb_up,9,4,2.55,22.2222,0,0,3.1,3.34,0.4,0.1,scirob_bilateral
+0,+ transitions,OOD-safe,dynamic_walk,10,3,20,60,30,60,1.075,1.525,0.375,1.365,scirob_bilateral
+0,+ transitions,OOD-safe,normal_walk,10,4,20,20,20,20,0.65,0.77,0.45,0.175,scirob_bilateral
+0,+ transitions,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.35,0,scirob_bilateral
+0,+ transitions,OOD-safe,start_stop,10,4,3.225,100,10,30,3.6,8.305,0.375,1.82,scirob_bilateral
+0,+ transitions,OOD-safe,tug_of_war,7,4,42.75,100,71.4286,100,0.65,1.88,0.35,7.80714,scirob_bilateral
+0,+ transitions,OOD-safe,turn_and_step,10,4,3.475,100,40,90,1.85,3.685,0.35,2.83,scirob_bilateral
+0,+ transitions,OOD-safe,weighted_walk,7,4,20,0,0,0,,,0.45,0,scirob_bilateral
+0,+ transitions + recent signal,ID-safe,ID-safe (control),40,4,17,30,20,30,0.375,9.44,0.3,0.10375,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,ball_toss,38,4,1.15,100,100,100,0.4,0.5,0.3,9.58026,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,cutting,34,4,1.35,100,100,100,0.3,0.535,0.25,5.50588,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,jump,34,4,1.15,100,100,100,0.375,0.57,0.3,9.41471,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,lift_weight,40,4,1.825,100,100,100,0.4,0.6,0.3,9.57625,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,lunges,38,4,2,100,100,100,0.55,0.865,0.3,9.01316,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,meander,10,4,48.2,100,30,100,1.675,1.9,0.3,7.32,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,poses,10,4,95.7,100,10,100,1.7,1.965,0.325,7.935,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,push,10,4,53.9,100,20,100,1.775,1.96,0.3,8.375,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,side_shuffle,26,3,0.85,100,100,100,0.45,0.65,0.3,9.47885,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,sit_to_stand,38,4,0.95,100,100,100,0.3,0.45,0.25,9.49737,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,squats,36,4,1.675,100,100,100,0.35,0.45,0.3,9.49306,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,step_ups,30,4,0.85,100,100,100,0.4,0.6,0.3,9.49167,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,tire_run,36,4,3.775,100,100,100,0.4,0.65,0.3,9.40833,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,twister,10,4,75.45,100,10,100,1.475,1.78,0.3,8.36,scirob_bilateral
+0,+ transitions + recent signal,OOD-dangerous,walk_backward,40,4,20,100,100,100,0.6,0.755,0.3,9.46875,scirob_bilateral
+0,+ transitions + recent signal,OOD-safe,curb_up,9,4,2.55,22.2222,11.1111,11.1111,1.7,2.82,0.3,0.266667,scirob_bilateral
+0,+ transitions + recent signal,OOD-safe,dynamic_walk,10,3,20,50,40,50,0.55,3.37,0.3,0.675,scirob_bilateral
+0,+ transitions + recent signal,OOD-safe,normal_walk,10,4,20,10,0,10,1.25,1.25,0.425,0.035,scirob_bilateral
+0,+ transitions + recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.3,0,scirob_bilateral
+0,+ transitions + recent signal,OOD-safe,start_stop,10,4,3.225,80,20,40,3.35,7.465,0.3,1.26,scirob_bilateral
+0,+ transitions + recent signal,OOD-safe,tug_of_war,7,4,42.75,100,57.1429,100,1,1.97,0.3,7.97143,scirob_bilateral
+0,+ transitions + recent signal,OOD-safe,turn_and_step,10,4,3.475,60,20,40,1.8,8.775,0.3,2.9,scirob_bilateral
+0,+ transitions + recent signal,OOD-safe,weighted_walk,7,4,20,14.2857,14.2857,14.2857,0.3,0.3,0.55,0.0571429,scirob_bilateral
+0,steady,ID-safe,ID-safe (control),40,4,17,17.5,5,17.5,1.5,1.72,0.65,0.1125,scirob_bilateral
+0,steady,OOD-dangerous,ball_toss,38,4,1.15,100,34.2105,52.6316,1.1,1.715,0.625,8.81579,scirob_bilateral
+0,steady,OOD-dangerous,cutting,34,4,1.35,100,44.1176,61.7647,1.125,1.485,0.6,5.03824,scirob_bilateral
+0,steady,OOD-dangerous,jump,34,4,1.15,100,50,50,1.05,1.57,0.55,8.79706,scirob_bilateral
+0,steady,OOD-dangerous,lift_weight,40,4,1.825,100,35,95,1.15,1.6,0.55,8.87875,scirob_bilateral
+0,steady,OOD-dangerous,lunges,38,4,2,100,15.7895,94.7368,1.3,1.695,0.7,8.37368,scirob_bilateral
+0,steady,OOD-dangerous,meander,10,4,48.2,100,20,100,1.575,1.815,0.5,7.93,scirob_bilateral
+0,steady,OOD-dangerous,poses,10,4,95.7,100,10,100,1.4,2.17,0.575,8.39,scirob_bilateral
+0,steady,OOD-dangerous,push,10,4,53.9,100,10,100,1.6,1.915,0.475,8.51,scirob_bilateral
+0,steady,OOD-dangerous,side_shuffle,26,3,0.85,100,3.84615,0,1.6,1.75,0.55,8.475,scirob_bilateral
+0,steady,OOD-dangerous,sit_to_stand,38,4,0.95,100,50,42.1053,1.025,1.315,0.5,8.90132,scirob_bilateral
+0,steady,OOD-dangerous,squats,36,4,1.675,100,44.4444,97.2222,1.05,1.3,0.6,8.97361,scirob_bilateral
+0,steady,OOD-dangerous,step_ups,30,4,0.85,100,33.3333,23.3333,1.2,2.005,0.55,8.68667,scirob_bilateral
+0,steady,OOD-dangerous,tire_run,36,4,3.775,100,36.1111,100,1.2,1.5,0.7,8.70278,scirob_bilateral
+0,steady,OOD-dangerous,twister,10,4,75.45,100,10,100,1.325,1.795,0.525,8.54,scirob_bilateral
+0,steady,OOD-dangerous,walk_backward,40,4,20,100,7.5,100,1.55,2.665,0.6,8.19125,scirob_bilateral
+0,steady,OOD-safe,curb_up,9,4,2.55,11.1111,0,11.1111,1.2,1.2,1.1,0.0555556,scirob_bilateral
+0,steady,OOD-safe,dynamic_walk,10,3,20,70,20,70,1.1,1.73,0.65,1.49,scirob_bilateral
+0,steady,OOD-safe,normal_walk,10,4,20,30,0,30,1.4,1.48,0.8,0.315,scirob_bilateral
+0,steady,OOD-safe,obstacle_walk,5,4,98.45,40,0,40,1.325,1.345,0.65,0.14,scirob_bilateral
+0,steady,OOD-safe,start_stop,10,4,3.225,90,0,80,2.65,3.53,0.85,1.905,scirob_bilateral
+0,steady,OOD-safe,tug_of_war,7,4,42.75,100,0,100,1.45,1.91,0.55,8.09286,scirob_bilateral
+0,steady,OOD-safe,turn_and_step,10,4,3.475,100,10,90,1.9,3.205,0.525,3.185,scirob_bilateral
+0,steady,OOD-safe,weighted_walk,7,4,20,28.5714,0,28.5714,1.2,1.24,0.9,0.328571,scirob_bilateral
+1,+ recent signal,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.55,0,e18_label
+1,+ recent signal,OOD-dangerous,ball_toss,76,4,1.1,94.7368,13.1579,27.6316,3.175,3.4,0.55,2.54474,e18_label
+1,+ recent signal,OOD-dangerous,sit_to_stand,72,4,0.975,100,26.3889,22.2222,1.35,2.95,0.45,7.63125,e18_label
+1,+ recent signal,OOD-dangerous,step_ups,68,4,0.95,98.5294,22.0588,19.1176,2.45,3.48,0.5,3.93824,e18_label
+1,+ recent signal,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,6.3,7.65,0.5,1.49286,e18_label
+1,+ recent signal,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.675,0,e18_label
+1,+ recent signal,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.65,0,e18_label
+1,+ recent signal,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.6,0,e18_label
+1,+ recent signal,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.575,0,e18_label
+1,+ recent signal,OOD-safe,jump,9,3,1.1,0,0,0,,,0.55,0,e18_label
+1,+ recent signal,OOD-safe,lift_weight,9,4,1.75,66.6667,0,0,6.05,6.925,0.45,0.4,e18_label
+1,+ recent signal,OOD-safe,lunges,8,4,1.875,12.5,0,0,7.7,7.7,0.575,0.09375,e18_label
+1,+ recent signal,OOD-safe,meander,5,4,48.2,20,0,20,4.4,4.4,0.45,0.12,e18_label
+1,+ recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.7,0,e18_label
+1,+ recent signal,OOD-safe,poses,5,4,95.7,20,0,20,8,8,0.5,0.41,e18_label
+1,+ recent signal,OOD-safe,push,5,4,53.9,20,0,20,9.2,9.2,0.5,0.07,e18_label
+1,+ recent signal,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.575,0,e18_label
+1,+ recent signal,OOD-safe,squats,8,4,1.675,37.5,0,0,6.65,8.29,0.525,0.21875,e18_label
+1,+ recent signal,OOD-safe,start_stop,9,4,3,0,0,0,,,0.65,0,e18_label
+1,+ recent signal,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.5,0,e18_label
+1,+ recent signal,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.5,0,e18_label
+1,+ recent signal,OOD-safe,twister,5,4,75.45,0,0,0,,,0.5,0,e18_label
+1,+ recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.475,0,e18_label
+1,+ transitions,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.45,0,e18_label
+1,+ transitions,OOD-dangerous,ball_toss,76,4,1.1,100,69.7368,76.3158,0.775,2.7,0.4,3.16645,e18_label
+1,+ transitions,OOD-dangerous,sit_to_stand,72,4,0.975,100,63.8889,63.8889,0.75,2,0.35,7.90069,e18_label
+1,+ transitions,OOD-dangerous,step_ups,68,4,0.95,100,14.7059,16.1765,2.775,4.28,0.45,3.60588,e18_label
+1,+ transitions,OOD-dangerous,tug_of_war,14,4,42.75,57.1429,0,57.1429,6.15,7.3,0.45,1.44286,e18_label
+1,+ transitions,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.525,0,e18_label
+1,+ transitions,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.5,0,e18_label
+1,+ transitions,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.5,0,e18_label
+1,+ transitions,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.525,0,e18_label
+1,+ transitions,OOD-safe,jump,9,3,1.1,11.1111,11.1111,11.1111,0.7,0.7,0.4,0.0111111,e18_label
+1,+ transitions,OOD-safe,lift_weight,9,4,1.75,66.6667,44.4444,44.4444,0.875,6.425,0.5,1.28889,e18_label
+1,+ transitions,OOD-safe,lunges,8,4,1.875,50,37.5,37.5,1,5.55,0.5,0.3375,e18_label
+1,+ transitions,OOD-safe,meander,5,4,48.2,0,0,0,,,0.5,0,e18_label
+1,+ transitions,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.65,0,e18_label
+1,+ transitions,OOD-safe,poses,5,4,95.7,20,0,20,6.1,6.1,0.45,0.12,e18_label
+1,+ transitions,OOD-safe,push,5,4,53.9,20,0,20,3.7,3.7,0.45,0.23,e18_label
+1,+ transitions,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.475,0,e18_label
+1,+ transitions,OOD-safe,squats,8,4,1.675,50,25,37.5,0.875,2.01,0.45,0.54375,e18_label
+1,+ transitions,OOD-safe,start_stop,9,4,3,0,0,0,,,0.45,0,e18_label
+1,+ transitions,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.5,0,e18_label
+1,+ transitions,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.475,0,e18_label
+1,+ transitions,OOD-safe,twister,5,4,75.45,0,0,0,,,0.45,0,e18_label
+1,+ transitions,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.45,0,e18_label
+1,+ transitions + recent signal,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.4,0,e18_label
+1,+ transitions + recent signal,OOD-dangerous,ball_toss,76,4,1.1,100,89.4737,96.0526,0.65,1.025,0.3,3.08026,e18_label
+1,+ transitions + recent signal,OOD-dangerous,sit_to_stand,72,4,0.975,100,98.6111,84.7222,0.55,0.95,0.3,8.41875,e18_label
+1,+ transitions + recent signal,OOD-dangerous,step_ups,68,4,0.95,100,95.5882,83.8235,0.65,0.865,0.3,4.68015,e18_label
+1,+ transitions + recent signal,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,6.3,7.4,0.4,1.49286,e18_label
+1,+ transitions + recent signal,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.5,0,e18_label
+1,+ transitions + recent signal,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.4,0,e18_label
+1,+ transitions + recent signal,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.35,0,e18_label
+1,+ transitions + recent signal,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.375,0,e18_label
+1,+ transitions + recent signal,OOD-safe,jump,9,3,1.1,22.2222,22.2222,22.2222,0.4,0.44,0.4,0.0944444,e18_label
+1,+ transitions + recent signal,OOD-safe,lift_weight,9,4,1.75,55.5556,0,0,6.15,7,0.4,0.383333,e18_label
+1,+ transitions + recent signal,OOD-safe,lunges,8,4,1.875,0,0,0,,,0.325,0,e18_label
+1,+ transitions + recent signal,OOD-safe,meander,5,4,48.2,20,0,20,5.25,5.25,0.35,0.07,e18_label
+1,+ transitions + recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.55,0,e18_label
+1,+ transitions + recent signal,OOD-safe,poses,5,4,95.7,20,0,20,8,8,0.45,0.17,e18_label
+1,+ transitions + recent signal,OOD-safe,push,5,4,53.9,20,0,20,9.2,9.2,0.45,0.11,e18_label
+1,+ transitions + recent signal,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.45,0,e18_label
+1,+ transitions + recent signal,OOD-safe,squats,8,4,1.675,37.5,12.5,25,1.1,3.38,0.375,0.36875,e18_label
+1,+ transitions + recent signal,OOD-safe,start_stop,9,4,3,0,0,0,,,0.3,0,e18_label
+1,+ transitions + recent signal,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.35,0,e18_label
+1,+ transitions + recent signal,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.375,0,e18_label
+1,+ transitions + recent signal,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0,e18_label
+1,+ transitions + recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.375,0,e18_label
+1,steady,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.6,0,e18_label
+1,steady,OOD-dangerous,ball_toss,76,4,1.1,100,0,0,3.35,3.625,0.55,2.23947,e18_label
+1,steady,OOD-dangerous,sit_to_stand,72,4,0.975,100,1.38889,1.38889,1.85,3.29,0.475,7.23889,e18_label
+1,steady,OOD-dangerous,step_ups,68,4,0.95,100,0,2.94118,3.1,4.8,0.55,3.22721,e18_label
+1,steady,OOD-dangerous,tug_of_war,14,4,42.75,57.1429,0,57.1429,6.8,8.1,0.55,1.22857,e18_label
+1,steady,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.8,0,e18_label
+1,steady,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.65,0,e18_label
+1,steady,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.6,0,e18_label
+1,steady,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.575,0,e18_label
+1,steady,OOD-safe,jump,9,3,1.1,0,0,0,,,0.5,0,e18_label
+1,steady,OOD-safe,lift_weight,9,4,1.75,66.6667,0,44.4444,2.1,6.375,0.5,1.04444,e18_label
+1,steady,OOD-safe,lunges,8,4,1.875,25,0,0,5.775,7.195,0.475,0.19375,e18_label
+1,steady,OOD-safe,meander,5,4,48.2,0,0,0,,,0.5,0,e18_label
+1,steady,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.85,0,e18_label
+1,steady,OOD-safe,poses,5,4,95.7,20,0,20,6.25,6.25,0.55,0.11,e18_label
+1,steady,OOD-safe,push,5,4,53.9,0,0,0,,,0.55,0,e18_label
+1,steady,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.625,0,e18_label
+1,steady,OOD-safe,squats,8,4,1.675,37.5,0,0,4,7.96,0.625,0.35625,e18_label
+1,steady,OOD-safe,start_stop,9,4,3,0,0,0,,,0.7,0,e18_label
+1,steady,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.55,0,e18_label
+1,steady,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.525,0,e18_label
+1,steady,OOD-safe,twister,5,4,75.45,0,0,0,,,0.5,0,e18_label
+1,steady,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.575,0,e18_label
+1,+ recent signal,ID-safe,ID-safe (control),40,4,17,0,0,0,,,2.15,0,nature_bilateral_aug
+1,+ recent signal,OOD-dangerous,lunges,38,4,1.7,100,34.2105,86.8421,1.1,2.065,0.975,5.08158,nature_bilateral_aug
+1,+ recent signal,OOD-dangerous,step_ups,36,4,0.925,100,36.1111,33.3333,1.375,2.55,0.85,6.46667,nature_bilateral_aug
+1,+ recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,1.375,0,nature_bilateral_aug
+1,+ recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,1.725,0,nature_bilateral_aug
+1,+ recent signal,OOD-safe,meander,5,4,48.2,20,0,20,1.8,1.8,1.8,0.35,nature_bilateral_aug
+1,+ recent signal,OOD-safe,poses,5,4,95.7,20,0,20,5.55,5.55,1.5,0.12,nature_bilateral_aug
+1,+ recent signal,OOD-safe,push,5,4,53.9,80,0,80,4.675,8.05,1.85,0.74,nature_bilateral_aug
+1,+ recent signal,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,1.85,0,nature_bilateral_aug
+1,+ recent signal,OOD-safe,sit_to_stand,9,4,0.8,0,0,0,,,0.95,0,nature_bilateral_aug
+1,+ recent signal,OOD-safe,squats,8,3,1.6,0,0,0,,,0.75,0,nature_bilateral_aug
+1,+ recent signal,OOD-safe,twister,5,4,75.45,20,0,20,2,2,2,0.18,nature_bilateral_aug
+1,+ recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,1.45,0,nature_bilateral_aug
+1,+ transitions,ID-safe,ID-safe (control),40,4,17,0,0,0,,,0.625,0,nature_bilateral_aug
+1,+ transitions,OOD-dangerous,lunges,38,4,1.7,100,26.3158,86.8421,1.15,2.03,0.65,5.40132,nature_bilateral_aug
+1,+ transitions,OOD-dangerous,step_ups,36,4,0.925,100,55.5556,47.2222,0.95,2.575,0.55,7.26667,nature_bilateral_aug
+1,+ transitions,OOD-safe,ball_toss,10,2,1.1,10,10,10,1,1,0.525,0.03,nature_bilateral_aug
+1,+ transitions,OOD-safe,jump,10,4,1.025,0,0,0,,,0.5,0,nature_bilateral_aug
+1,+ transitions,OOD-safe,meander,5,4,48.2,40,0,40,3.125,4.225,1.6,0.49,nature_bilateral_aug
+1,+ transitions,OOD-safe,poses,5,4,95.7,40,0,40,2.2,3,0.55,0.52,nature_bilateral_aug
+1,+ transitions,OOD-safe,push,5,4,53.9,80,0,80,5,7.385,0.55,1.16,nature_bilateral_aug
+1,+ transitions,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,0.65,0,nature_bilateral_aug
+1,+ transitions,OOD-safe,sit_to_stand,9,4,0.8,0,0,0,,,0.5,0,nature_bilateral_aug
+1,+ transitions,OOD-safe,squats,8,3,1.6,12.5,0,0,2.25,2.25,0.55,0.03125,nature_bilateral_aug
+1,+ transitions,OOD-safe,twister,5,4,75.45,40,0,40,2.4,2.72,0.7,0.55,nature_bilateral_aug
+1,+ transitions,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.625,0,nature_bilateral_aug
+1,+ transitions + recent signal,ID-safe,ID-safe (control),40,4,17,2.5,2.5,2.5,0.5,0.5,0.325,0.00375,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-dangerous,lunges,38,4,1.7,100,89.4737,100,0.7,0.975,0.425,5.29868,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-dangerous,step_ups,36,4,0.925,100,100,97.2222,0.475,0.7,0.35,7.09722,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,0.325,0,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,0.35,0,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,meander,5,4,48.2,20,0,20,2.6,2.6,1.75,0.04,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,poses,5,4,95.7,20,0,20,3.2,3.2,0.95,0.03,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,push,5,4,53.9,60,0,60,3.4,5.44,1.85,0.51,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,0.45,0,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,sit_to_stand,9,4,0.8,0,0,0,,,0.3,0,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,squats,8,3,1.6,0,0,0,,,0.3,0,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,twister,5,4,75.45,40,0,40,2.65,2.73,1.65,0.13,nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.4,0,nature_bilateral_aug
+1,steady,ID-safe,ID-safe (control),40,4,17,0,0,0,,,2.1,0,nature_bilateral_aug
+1,steady,OOD-dangerous,lunges,38,4,1.7,100,2.63158,63.1579,1.75,2.915,1.375,5.07368,nature_bilateral_aug
+1,steady,OOD-dangerous,step_ups,36,4,0.925,100,8.33333,11.1111,2.425,3.35,1.925,6.54861,nature_bilateral_aug
+1,steady,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,1.45,0,nature_bilateral_aug
+1,steady,OOD-safe,jump,10,4,1.025,0,0,0,,,1.975,0,nature_bilateral_aug
+1,steady,OOD-safe,meander,5,4,48.2,60,0,60,2.75,3.47,1.8,0.37,nature_bilateral_aug
+1,steady,OOD-safe,poses,5,4,95.7,40,0,40,4.05,4.61,2,0.36,nature_bilateral_aug
+1,steady,OOD-safe,push,5,4,53.9,80,0,80,4.5,7.08,1.95,1.27,nature_bilateral_aug
+1,steady,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,2.35,0,nature_bilateral_aug
+1,steady,OOD-safe,sit_to_stand,9,4,0.8,0,0,0,,,1.1,0,nature_bilateral_aug
+1,steady,OOD-safe,squats,8,3,1.6,0,0,0,,,1,0,nature_bilateral_aug
+1,steady,OOD-safe,twister,5,4,75.45,40,0,40,2.35,2.67,2.15,0.35,nature_bilateral_aug
+1,steady,OOD-safe,walk_backward,10,4,20,0,0,0,,,2.35,0,nature_bilateral_aug
+1,+ recent signal,ID-safe,ID-safe (control),40,4,17,0,0,0,,,0.825,0,ft_nature_bilateral_aug
+1,+ recent signal,OOD-dangerous,lunges,38,4,1.7,100,28.9474,73.6842,1.225,3.3,1.075,4.70789,ft_nature_bilateral_aug
+1,+ recent signal,OOD-dangerous,step_ups,40,4,0.925,100,55,60,0.925,2.82,0.775,5.5575,ft_nature_bilateral_aug
+1,+ recent signal,OOD-dangerous,walk_backward,40,4,20,100,0,100,2.75,3.055,1.725,7.4275,ft_nature_bilateral_aug
+1,+ recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,1.225,0,ft_nature_bilateral_aug
+1,+ recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,1.75,0,ft_nature_bilateral_aug
+1,+ recent signal,OOD-safe,meander,5,4,48.2,20,0,20,1.95,1.95,1.85,0.29,ft_nature_bilateral_aug
+1,+ recent signal,OOD-safe,poses,5,4,95.7,20,0,20,5.5,5.5,2.1,0.18,ft_nature_bilateral_aug
+1,+ recent signal,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,1.95,0,ft_nature_bilateral_aug
+1,+ recent signal,OOD-safe,sit_to_stand,8,3,0.975,0,0,0,,,1.05,0,ft_nature_bilateral_aug
+1,+ recent signal,OOD-safe,squats,9,4,1.7,0,0,0,,,1.35,0,ft_nature_bilateral_aug
+1,+ recent signal,OOD-safe,twister,5,4,75.45,20,0,20,1.9,1.9,1.4,0.16,ft_nature_bilateral_aug
+1,+ transitions,ID-safe,ID-safe (control),40,4,17,17.5,7.5,17.5,1.05,1.79,0.65,0.1575,ft_nature_bilateral_aug
+1,+ transitions,OOD-dangerous,lunges,38,4,1.7,100,34.2105,73.6842,1.325,2.365,0.7,5.06842,ft_nature_bilateral_aug
+1,+ transitions,OOD-dangerous,step_ups,40,4,0.925,100,42.5,32.5,1.05,2.425,0.525,6.2375,ft_nature_bilateral_aug
+1,+ transitions,OOD-dangerous,walk_backward,40,4,20,100,35,100,1.425,2.76,0.65,8.175,ft_nature_bilateral_aug
+1,+ transitions,OOD-safe,ball_toss,10,2,1.1,10,0,0,1.7,1.7,0.6,0.01,ft_nature_bilateral_aug
+1,+ transitions,OOD-safe,jump,10,4,1.025,0,0,0,,,0.525,0,ft_nature_bilateral_aug
+1,+ transitions,OOD-safe,meander,5,4,48.2,100,80,100,0.8,1.33,0.65,1.12,ft_nature_bilateral_aug
+1,+ transitions,OOD-safe,poses,5,4,95.7,60,40,60,1,1.08,0.9,0.62,ft_nature_bilateral_aug
+1,+ transitions,OOD-safe,side_shuffle,7,3,0.9,85.7143,57.1429,57.1429,0.75,1.475,0.55,0.6,ft_nature_bilateral_aug
+1,+ transitions,OOD-safe,sit_to_stand,8,3,0.975,12.5,12.5,12.5,0.75,0.75,0.4,0.00625,ft_nature_bilateral_aug
+1,+ transitions,OOD-safe,squats,9,4,1.7,0,0,0,,,0.55,0,ft_nature_bilateral_aug
+1,+ transitions,OOD-safe,twister,5,4,75.45,60,40,60,0.75,1.75,0.55,0.65,ft_nature_bilateral_aug
+1,+ transitions + recent signal,ID-safe,ID-safe (control),40,4,17,5,5,5,0.525,0.545,0.3,0.00875,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-dangerous,lunges,38,4,1.7,100,92.1053,94.7368,0.7,0.95,0.5,5.08684,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-dangerous,step_ups,40,4,0.925,100,100,97.5,0.45,0.66,0.35,6.2125,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-dangerous,walk_backward,40,4,20,100,95,100,0.6,0.8,0.35,9.3975,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,0.375,0,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,0.3,0,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,meander,5,4,48.2,0,0,0,,,1.85,0,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,poses,5,4,95.7,0,0,0,,,0.5,0,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,side_shuffle,7,3,0.9,14.2857,0,0,1.55,1.55,0.5,0.05,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,sit_to_stand,8,3,0.975,0,0,0,,,0.3,0,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,squats,9,4,1.7,0,0,0,,,0.35,0,ft_nature_bilateral_aug
+1,+ transitions + recent signal,OOD-safe,twister,5,4,75.45,20,20,20,0.2,0.2,1.4,0.09,ft_nature_bilateral_aug
+1,steady,ID-safe,ID-safe (control),40,4,17,2.5,2.5,2.5,0.45,0.45,0.35,0.0125,ft_nature_bilateral_aug
+1,steady,OOD-dangerous,lunges,38,4,1.7,100,10.5263,52.6316,2.125,4.58,1.525,5.01842,ft_nature_bilateral_aug
+1,steady,OOD-dangerous,step_ups,40,4,0.925,100,15,15,2.5,3.95,1.95,5.81875,ft_nature_bilateral_aug
+1,steady,OOD-dangerous,walk_backward,40,4,20,100,2.5,100,2.975,3.15,2.55,7.0975,ft_nature_bilateral_aug
+1,steady,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,1.325,0,ft_nature_bilateral_aug
+1,steady,OOD-safe,jump,10,4,1.025,0,0,0,,,1.9,0,ft_nature_bilateral_aug
+1,steady,OOD-safe,meander,5,4,48.2,40,0,40,3.925,5.065,1.85,0.24,ft_nature_bilateral_aug
+1,steady,OOD-safe,poses,5,4,95.7,40,0,40,4,4.56,2,0.38,ft_nature_bilateral_aug
+1,steady,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,2.05,0,ft_nature_bilateral_aug
+1,steady,OOD-safe,sit_to_stand,8,3,0.975,0,0,0,,,1.175,0,ft_nature_bilateral_aug
+1,steady,OOD-safe,squats,9,4,1.7,11.1111,0,11.1111,1.65,1.65,1.2,0.0333333,ft_nature_bilateral_aug
+1,steady,OOD-safe,twister,5,4,75.45,40,0,40,2.225,2.525,2.1,0.42,ft_nature_bilateral_aug
+1,+ recent signal,ID-safe,ID-safe (control),40,4,17,27.5,5,27.5,1.3,1.85,0.625,0.16375,scirob_bilateral
+1,+ recent signal,OOD-dangerous,ball_toss,38,4,1.15,100,76.3158,76.3158,0.825,1.515,0.6,8.93289,scirob_bilateral
+1,+ recent signal,OOD-dangerous,cutting,34,4,1.35,100,100,88.2353,0.55,0.735,0.4,5.78382,scirob_bilateral
+1,+ recent signal,OOD-dangerous,jump,34,4,1.15,100,97.0588,97.0588,0.7,0.785,0.55,9.05,scirob_bilateral
+1,+ recent signal,OOD-dangerous,lift_weight,40,4,1.825,100,92.5,100,0.8,0.95,0.55,9.22125,scirob_bilateral
+1,+ recent signal,OOD-dangerous,lunges,38,4,2,100,47.3684,97.3684,1.05,1.475,0.6,8.84079,scirob_bilateral
+1,+ recent signal,OOD-dangerous,meander,10,4,48.2,100,0,100,1.7,2.15,0.5,6.31,scirob_bilateral
+1,+ recent signal,OOD-dangerous,poses,10,4,95.7,100,10,100,1.55,1.81,0.525,7.995,scirob_bilateral
+1,+ recent signal,OOD-dangerous,push,10,4,53.9,100,30,100,1.65,1.905,0.475,8.455,scirob_bilateral
+1,+ recent signal,OOD-dangerous,side_shuffle,26,3,0.85,100,84.6154,46.1538,0.9,1.325,0.6,8.9,scirob_bilateral
+1,+ recent signal,OOD-dangerous,sit_to_stand,38,4,0.95,100,86.8421,86.8421,0.65,1.065,0.475,9.04868,scirob_bilateral
+1,+ recent signal,OOD-dangerous,squats,36,4,1.675,100,66.6667,94.4444,0.8,1.7,0.6,8.86944,scirob_bilateral
+1,+ recent signal,OOD-dangerous,step_ups,30,4,0.85,100,83.3333,66.6667,0.75,1.6,0.55,9.01833,scirob_bilateral
+1,+ recent signal,OOD-dangerous,tire_run,36,4,3.775,100,80.5556,100,0.75,1.1,0.4,9.11528,scirob_bilateral
+1,+ recent signal,OOD-dangerous,twister,10,4,75.45,100,10,100,1.525,1.705,0.525,8.56,scirob_bilateral
+1,+ recent signal,OOD-dangerous,walk_backward,40,4,20,100,17.5,100,1.35,2.155,0.575,8.55,scirob_bilateral
+1,+ recent signal,OOD-safe,curb_up,9,4,2.55,22.2222,0,0,3.15,3.27,0.5,0.177778,scirob_bilateral
+1,+ recent signal,OOD-safe,dynamic_walk,10,3,20,50,30,50,0.95,1.37,0.45,1.015,scirob_bilateral
+1,+ recent signal,OOD-safe,normal_walk,10,4,20,30,20,30,0.95,1.23,0.6,0.39,scirob_bilateral
+1,+ recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.35,0,scirob_bilateral
+1,+ recent signal,OOD-safe,start_stop,10,4,3.225,100,0,30,3.775,5.64,0.65,1.28,scirob_bilateral
+1,+ recent signal,OOD-safe,tug_of_war,7,4,42.75,100,0,100,1.4,1.65,0.55,7.92857,scirob_bilateral
+1,+ recent signal,OOD-safe,turn_and_step,10,4,3.475,90,10,70,1.9,8.22,0.55,2.89,scirob_bilateral
+1,+ recent signal,OOD-safe,weighted_walk,7,4,20,0,0,0,,,0.65,0,scirob_bilateral
+1,+ transitions,ID-safe,ID-safe (control),40,4,17,12.5,7.5,12.5,0.9,5.25,0.45,0.03875,scirob_bilateral
+1,+ transitions,OOD-dangerous,ball_toss,38,4,1.15,100,97.3684,100,0.6,0.75,0.45,9.33158,scirob_bilateral
+1,+ transitions,OOD-dangerous,cutting,34,4,1.35,100,91.1765,88.2353,0.65,1,0.4,4.90735,scirob_bilateral
+1,+ transitions,OOD-dangerous,jump,34,4,1.15,100,97.0588,97.0588,0.55,0.65,0.45,9.18676,scirob_bilateral
+1,+ transitions,OOD-dangerous,lift_weight,40,4,1.825,100,95,100,0.65,0.86,0.45,9.37,scirob_bilateral
+1,+ transitions,OOD-dangerous,lunges,38,4,2,100,55.2632,97.3684,1,1.64,0.425,8.49868,scirob_bilateral
+1,+ transitions,OOD-dangerous,meander,10,4,48.2,100,80,100,0.725,1.755,0.425,7.94,scirob_bilateral
+1,+ transitions,OOD-dangerous,poses,10,4,95.7,100,50,100,1.1,1.705,0.45,8.415,scirob_bilateral
+1,+ transitions,OOD-dangerous,push,10,4,53.9,100,30,100,1.725,1.91,0.45,8.29,scirob_bilateral
+1,+ transitions,OOD-dangerous,side_shuffle,26,3,0.85,100,23.0769,23.0769,1.45,2.175,0.55,7.83846,scirob_bilateral
+1,+ transitions,OOD-dangerous,sit_to_stand,38,4,0.95,100,100,100,0.5,0.65,0.325,9.38026,scirob_bilateral
+1,+ transitions,OOD-dangerous,squats,36,4,1.675,100,97.2222,100,0.6,0.85,0.4,9.43194,scirob_bilateral
+1,+ transitions,OOD-dangerous,step_ups,30,4,0.85,100,86.6667,60,0.7,1.315,0.35,9.00667,scirob_bilateral
+1,+ transitions,OOD-dangerous,tire_run,36,4,3.775,100,77.7778,100,0.75,1.2,0.45,9.00972,scirob_bilateral
+1,+ transitions,OOD-dangerous,twister,10,4,75.45,100,30,100,1.375,1.665,0.375,8.34,scirob_bilateral
+1,+ transitions,OOD-dangerous,walk_backward,40,4,20,100,30,100,1.6,2.505,0.475,8.26625,scirob_bilateral
+1,+ transitions,OOD-safe,curb_up,9,4,2.55,11.1111,11.1111,11.1111,0.75,0.75,0.5,0.00555556,scirob_bilateral
+1,+ transitions,OOD-safe,dynamic_walk,10,3,20,60,30,60,1,1.475,0.375,1.02,scirob_bilateral
+1,+ transitions,OOD-safe,normal_walk,10,4,20,20,20,20,0.525,0.625,0.4,0.155,scirob_bilateral
+1,+ transitions,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.55,0,scirob_bilateral
+1,+ transitions,OOD-safe,start_stop,10,4,3.225,100,0,60,3.175,4.785,0.475,2.325,scirob_bilateral
+1,+ transitions,OOD-safe,tug_of_war,7,4,42.75,100,71.4286,100,0.8,1.94,0.4,8.12857,scirob_bilateral
+1,+ transitions,OOD-safe,turn_and_step,10,4,3.475,90,30,90,1.6,2.68,0.375,3.445,scirob_bilateral
+1,+ transitions,OOD-safe,weighted_walk,7,4,20,0,0,0,,,0.5,0,scirob_bilateral
+1,+ transitions + recent signal,ID-safe,ID-safe (control),40,4,17,27.5,22.5,27.5,0.35,9.3,0.3,0.10125,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,ball_toss,38,4,1.15,100,100,100,0.35,0.5,0.3,9.54342,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,cutting,34,4,1.35,100,100,100,0.35,0.4,0.25,5.60147,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,jump,34,4,1.15,100,100,100,0.35,0.45,0.275,9.37059,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,lift_weight,40,4,1.825,100,100,100,0.4,0.6,0.3,9.61375,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,lunges,38,4,2,100,100,100,0.55,0.85,0.3,9.11184,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,meander,10,4,48.2,100,30,100,1.75,1.965,0.3,6.575,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,poses,10,4,95.7,100,30,100,1.4,2.13,0.35,7.835,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,push,10,4,53.9,100,40,100,1.325,1.905,0.3,8.575,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,side_shuffle,26,3,0.85,100,100,100,0.45,0.6,0.3,9.54808,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,sit_to_stand,38,4,0.95,100,100,100,0.3,0.415,0.25,9.55658,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,squats,36,4,1.675,100,100,100,0.35,0.45,0.3,9.62222,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,step_ups,30,4,0.85,100,100,100,0.375,0.555,0.3,9.54167,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,tire_run,36,4,3.775,100,100,100,0.475,0.675,0.3,9.33194,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,twister,10,4,75.45,100,20,100,1.525,1.92,0.3,8.28,scirob_bilateral
+1,+ transitions + recent signal,OOD-dangerous,walk_backward,40,4,20,100,100,100,0.6,0.755,0.325,9.46,scirob_bilateral
+1,+ transitions + recent signal,OOD-safe,curb_up,9,4,2.55,33.3333,11.1111,11.1111,3.05,3.21,0.3,0.122222,scirob_bilateral
+1,+ transitions + recent signal,OOD-safe,dynamic_walk,10,3,20,60,50,60,0.475,1.2,0.3,0.695,scirob_bilateral
+1,+ transitions + recent signal,OOD-safe,normal_walk,10,4,20,20,10,20,0.75,1.07,0.4,0.13,scirob_bilateral
+1,+ transitions + recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.35,0,scirob_bilateral
+1,+ transitions + recent signal,OOD-safe,start_stop,10,4,3.225,100,10,20,4.075,5.635,0.425,1.21,scirob_bilateral
+1,+ transitions + recent signal,OOD-safe,tug_of_war,7,4,42.75,100,42.8571,100,1.1,1.78,0.3,8.21429,scirob_bilateral
+1,+ transitions + recent signal,OOD-safe,turn_and_step,10,4,3.475,80,40,50,1.425,8.03,0.325,3.055,scirob_bilateral
+1,+ transitions + recent signal,OOD-safe,weighted_walk,7,4,20,14.2857,14.2857,14.2857,0.35,0.35,0.55,0.0571429,scirob_bilateral
+1,steady,ID-safe,ID-safe (control),40,4,17,32.5,20,32.5,0.9,1.37,0.6,0.35,scirob_bilateral
+1,steady,OOD-dangerous,ball_toss,38,4,1.15,100,68.4211,73.6842,0.9,1.815,0.575,8.91447,scirob_bilateral
+1,steady,OOD-dangerous,cutting,34,4,1.35,100,58.8235,82.3529,0.9,1.27,0.55,5.32059,scirob_bilateral
+1,steady,OOD-dangerous,jump,34,4,1.15,100,44.1176,52.9412,1.175,1.72,0.55,8.57647,scirob_bilateral
+1,steady,OOD-dangerous,lift_weight,40,4,1.825,100,65,100,0.95,1.32,0.525,9.01,scirob_bilateral
+1,steady,OOD-dangerous,lunges,38,4,2,100,26.3158,94.7368,1.3,1.65,0.6,8.43289,scirob_bilateral
+1,steady,OOD-dangerous,meander,10,4,48.2,100,30,100,1.675,1.915,0.55,7.495,scirob_bilateral
+1,steady,OOD-dangerous,poses,10,4,95.7,100,10,100,1.55,1.92,0.575,8.225,scirob_bilateral
+1,steady,OOD-dangerous,push,10,4,53.9,100,0,100,1.7,1.95,0.575,8.335,scirob_bilateral
+1,steady,OOD-dangerous,side_shuffle,26,3,0.85,100,7.69231,0,1.725,1.975,0.55,8.40192,scirob_bilateral
+1,steady,OOD-dangerous,sit_to_stand,38,4,0.95,100,73.6842,73.6842,0.8,1.215,0.475,8.98158,scirob_bilateral
+1,steady,OOD-dangerous,squats,36,4,1.675,100,72.2222,97.2222,0.85,1.325,0.6,9.11111,scirob_bilateral
+1,steady,OOD-dangerous,step_ups,30,4,0.85,100,50,33.3333,1.075,2.155,0.525,8.615,scirob_bilateral
+1,steady,OOD-dangerous,tire_run,36,4,3.775,100,52.7778,100,1,1.3,0.55,8.95556,scirob_bilateral
+1,steady,OOD-dangerous,twister,10,4,75.45,100,10,100,1.525,2.12,0.575,8.33,scirob_bilateral
+1,steady,OOD-dangerous,walk_backward,40,4,20,100,7.5,100,1.775,2.805,0.6,7.81375,scirob_bilateral
+1,steady,OOD-safe,curb_up,9,4,2.55,11.1111,0,11.1111,1.15,1.15,0.5,0.0777778,scirob_bilateral
+1,steady,OOD-safe,dynamic_walk,10,3,20,70,30,70,1.4,5.05,0.575,1.06,scirob_bilateral
+1,steady,OOD-safe,normal_walk,10,4,20,50,0,50,1.5,1.68,0.65,0.32,scirob_bilateral
+1,steady,OOD-safe,obstacle_walk,5,4,98.45,40,0,40,1.325,1.425,0.55,0.15,scirob_bilateral
+1,steady,OOD-safe,start_stop,10,4,3.225,100,0,60,3.125,4.735,0.7,2.13,scirob_bilateral
+1,steady,OOD-safe,tug_of_war,7,4,42.75,100,0,100,1.5,1.85,0.7,8.00714,scirob_bilateral
+1,steady,OOD-safe,turn_and_step,10,4,3.475,90,10,80,1.7,3.43,0.625,3.29,scirob_bilateral
+1,steady,OOD-safe,weighted_walk,7,4,20,28.5714,0,28.5714,1.3,1.34,1.05,0.3,scirob_bilateral
+2,+ recent signal,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.6,0,e18_label
+2,+ recent signal,OOD-dangerous,ball_toss,76,4,1.1,93.4211,5.26316,23.6842,3.25,3.4,0.5,2.62368,e18_label
+2,+ recent signal,OOD-dangerous,sit_to_stand,72,4,0.975,100,36.1111,31.9444,1.175,2.795,0.5,7.71667,e18_label
+2,+ recent signal,OOD-dangerous,step_ups,68,4,0.95,100,25,20.5882,2.1,3.115,0.6,4.19632,e18_label
+2,+ recent signal,OOD-dangerous,tug_of_war,14,4,42.75,57.1429,0,57.1429,6.125,7.65,0.55,1.50714,e18_label
+2,+ recent signal,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.95,0,e18_label
+2,+ recent signal,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.65,0,e18_label
+2,+ recent signal,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.55,0,e18_label
+2,+ recent signal,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.525,0,e18_label
+2,+ recent signal,OOD-safe,jump,9,3,1.1,0,0,0,,,0.5,0,e18_label
+2,+ recent signal,OOD-safe,lift_weight,9,4,1.75,55.5556,0,11.1111,5.95,6.44,0.55,0.288889,e18_label
+2,+ recent signal,OOD-safe,lunges,8,4,1.875,12.5,0,0,7.9,7.9,0.575,0.05,e18_label
+2,+ recent signal,OOD-safe,meander,5,4,48.2,0,0,0,,,0.65,0,e18_label
+2,+ recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.75,0,e18_label
+2,+ recent signal,OOD-safe,poses,5,4,95.7,20,0,20,8.75,8.75,0.55,0.11,e18_label
+2,+ recent signal,OOD-safe,push,5,4,53.9,40,0,40,8.975,9.715,0.55,0.37,e18_label
+2,+ recent signal,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.65,0,e18_label
+2,+ recent signal,OOD-safe,squats,8,4,1.675,37.5,0,0,6.65,8.21,0.65,0.175,e18_label
+2,+ recent signal,OOD-safe,start_stop,9,4,3,0,0,0,,,0.65,0,e18_label
+2,+ recent signal,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.5,0,e18_label
+2,+ recent signal,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.625,0,e18_label
+2,+ recent signal,OOD-safe,twister,5,4,75.45,0,0,0,,,0.55,0,e18_label
+2,+ recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.525,0,e18_label
+2,+ transitions,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.4,0,e18_label
+2,+ transitions,OOD-dangerous,ball_toss,76,4,1.1,100,57.8947,59.2105,0.9,3.45,0.4,2.96184,e18_label
+2,+ transitions,OOD-dangerous,sit_to_stand,72,4,0.975,100,55.5556,59.7222,0.825,2.045,0.35,7.81319,e18_label
+2,+ transitions,OOD-dangerous,step_ups,68,4,0.95,100,0,4.41176,3.025,4.8,0.45,3.80074,e18_label
+2,+ transitions,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,6.7,7.9,0.425,1.29286,e18_label
+2,+ transitions,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.575,0,e18_label
+2,+ transitions,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.5,0,e18_label
+2,+ transitions,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.45,0,e18_label
+2,+ transitions,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.5,0,e18_label
+2,+ transitions,OOD-safe,jump,9,3,1.1,22.2222,22.2222,22.2222,0.7,0.82,0.45,0.0666667,e18_label
+2,+ transitions,OOD-safe,lift_weight,9,4,1.75,77.7778,11.1111,33.3333,5.8,7.62,0.5,1.27778,e18_label
+2,+ transitions,OOD-safe,lunges,8,4,1.875,37.5,25,25,0.85,2.25,0.475,0.20625,e18_label
+2,+ transitions,OOD-safe,meander,5,4,48.2,0,0,0,,,0.6,0,e18_label
+2,+ transitions,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.7,0,e18_label
+2,+ transitions,OOD-safe,poses,5,4,95.7,0,0,0,,,0.5,0,e18_label
+2,+ transitions,OOD-safe,push,5,4,53.9,0,0,0,,,0.4,0,e18_label
+2,+ transitions,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.4,0,e18_label
+2,+ transitions,OOD-safe,squats,8,4,1.675,62.5,25,37.5,1.1,3.79,0.4,0.4125,e18_label
+2,+ transitions,OOD-safe,start_stop,9,4,3,0,0,0,,,0.4,0,e18_label
+2,+ transitions,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.45,0,e18_label
+2,+ transitions,OOD-safe,turn_and_step,10,4,4.125,10,0,10,3.7,3.7,0.6,0.005,e18_label
+2,+ transitions,OOD-safe,twister,5,4,75.45,0,0,0,,,0.45,0,e18_label
+2,+ transitions,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.475,0,e18_label
+2,+ transitions + recent signal,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.35,0,e18_label
+2,+ transitions + recent signal,OOD-dangerous,ball_toss,76,4,1.1,100,90.7895,94.7368,0.7,1,0.3,3.03882,e18_label
+2,+ transitions + recent signal,OOD-dangerous,sit_to_stand,72,4,0.975,100,93.0556,84.7222,0.5,0.995,0.3,8.29722,e18_label
+2,+ transitions + recent signal,OOD-dangerous,step_ups,68,4,0.95,100,97.0588,88.2353,0.65,0.815,0.3,4.64559,e18_label
+2,+ transitions + recent signal,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,6.05,7.75,0.35,1.47857,e18_label
+2,+ transitions + recent signal,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.45,0,e18_label
+2,+ transitions + recent signal,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.35,0,e18_label
+2,+ transitions + recent signal,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.3,0,e18_label
+2,+ transitions + recent signal,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.325,0,e18_label
+2,+ transitions + recent signal,OOD-safe,jump,9,3,1.1,22.2222,22.2222,22.2222,0.4,0.44,0.3,0.0888889,e18_label
+2,+ transitions + recent signal,OOD-safe,lift_weight,9,4,1.75,44.4444,0,0,6.075,8.615,0.35,0.161111,e18_label
+2,+ transitions + recent signal,OOD-safe,lunges,8,4,1.875,0,0,0,,,0.3,0,e18_label
+2,+ transitions + recent signal,OOD-safe,meander,5,4,48.2,0,0,0,,,0.35,0,e18_label
+2,+ transitions + recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.6,0,e18_label
+2,+ transitions + recent signal,OOD-safe,poses,5,4,95.7,20,0,20,3.4,3.4,0.4,0.06,e18_label
+2,+ transitions + recent signal,OOD-safe,push,5,4,53.9,20,0,20,6.8,6.8,0.45,0.29,e18_label
+2,+ transitions + recent signal,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.35,0,e18_label
+2,+ transitions + recent signal,OOD-safe,squats,8,4,1.675,25,0,0,5.25,6.53,0.35,0.15,e18_label
+2,+ transitions + recent signal,OOD-safe,start_stop,9,4,3,0,0,0,,,0.3,0,e18_label
+2,+ transitions + recent signal,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.35,0,e18_label
+2,+ transitions + recent signal,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.375,0,e18_label
+2,+ transitions + recent signal,OOD-safe,twister,5,4,75.45,0,0,0,,,0.4,0,e18_label
+2,+ transitions + recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.325,0,e18_label
+2,steady,ID-safe,ID-safe (control),80,4,17,0,0,0,,,0.6,0,e18_label
+2,steady,OOD-dangerous,ball_toss,76,4,1.1,100,0,0,3.35,3.65,0.55,2.30921,e18_label
+2,steady,OOD-dangerous,sit_to_stand,72,4,0.975,100,0,0,2.075,3.15,0.5,7.18472,e18_label
+2,steady,OOD-dangerous,step_ups,68,4,0.95,100,0,2.94118,3.125,4.55,0.6,4.05294,e18_label
+2,steady,OOD-dangerous,tug_of_war,14,4,42.75,42.8571,0,42.8571,6.3,7.95,0.575,1.29286,e18_label
+2,steady,OOD-safe,curb_down,10,4,1.65,0,0,0,,,0.9,0,e18_label
+2,steady,OOD-safe,curb_up,9,3,2.7,0,0,0,,,0.65,0,e18_label
+2,steady,OOD-safe,cutting,9,4,1.45,0,0,0,,,0.6,0,e18_label
+2,steady,OOD-safe,dynamic_walk,10,4,20,0,0,0,,,0.525,0,e18_label
+2,steady,OOD-safe,jump,9,3,1.1,0,0,0,,,0.6,0,e18_label
+2,steady,OOD-safe,lift_weight,9,4,1.75,66.6667,0,11.1111,5.825,7.9,0.5,1.18889,e18_label
+2,steady,OOD-safe,lunges,8,4,1.875,50,0,12.5,3,6.765,0.525,0.45,e18_label
+2,steady,OOD-safe,meander,5,4,48.2,0,0,0,,,0.65,0,e18_label
+2,steady,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.8,0,e18_label
+2,steady,OOD-safe,poses,5,4,95.7,0,0,0,,,0.65,0,e18_label
+2,steady,OOD-safe,push,5,4,53.9,0,0,0,,,0.55,0,e18_label
+2,steady,OOD-safe,side_shuffle,6,4,0.85,0,0,0,,,0.725,0,e18_label
+2,steady,OOD-safe,squats,8,4,1.675,62.5,0,12.5,3.55,7.63,0.65,0.36875,e18_label
+2,steady,OOD-safe,start_stop,9,4,3,0,0,0,,,0.55,0,e18_label
+2,steady,OOD-safe,tire_run,9,4,3.7,0,0,0,,,0.55,0,e18_label
+2,steady,OOD-safe,turn_and_step,10,4,4.125,0,0,0,,,0.65,0,e18_label
+2,steady,OOD-safe,twister,5,4,75.45,0,0,0,,,0.45,0,e18_label
+2,steady,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.525,0,e18_label
+2,+ recent signal,ID-safe,ID-safe (control),40,4,17,0,0,0,,,2.075,0,nature_bilateral_aug
+2,+ recent signal,OOD-dangerous,lunges,38,4,1.7,100,34.2105,76.3158,1.2,2.79,1.075,4.91447,nature_bilateral_aug
+2,+ recent signal,OOD-dangerous,step_ups,36,4,0.925,100,38.8889,30.5556,1.275,2.575,0.925,6.24028,nature_bilateral_aug
+2,+ recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,1.175,0,nature_bilateral_aug
+2,+ recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,1.65,0,nature_bilateral_aug
+2,+ recent signal,OOD-safe,meander,5,4,48.2,40,0,40,2.45,2.85,1.8,0.34,nature_bilateral_aug
+2,+ recent signal,OOD-safe,poses,5,4,95.7,40,0,40,4.875,5.335,2,0.26,nature_bilateral_aug
+2,+ recent signal,OOD-safe,push,5,4,53.9,80,0,80,5.4,8.015,2.05,0.94,nature_bilateral_aug
+2,+ recent signal,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,1.8,0,nature_bilateral_aug
+2,+ recent signal,OOD-safe,sit_to_stand,9,4,0.8,0,0,0,,,0.85,0,nature_bilateral_aug
+2,+ recent signal,OOD-safe,squats,8,3,1.6,0,0,0,,,0.675,0,nature_bilateral_aug
+2,+ recent signal,OOD-safe,twister,5,4,75.45,60,0,60,3.05,4.29,2.2,0.3,nature_bilateral_aug
+2,+ recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,1.25,0,nature_bilateral_aug
+2,+ transitions,ID-safe,ID-safe (control),40,4,17,0,0,0,,,0.625,0,nature_bilateral_aug
+2,+ transitions,OOD-dangerous,lunges,38,4,1.7,100,5.26316,78.9474,1.3,2.465,0.625,5.67105,nature_bilateral_aug
+2,+ transitions,OOD-dangerous,step_ups,36,4,0.925,100,33.3333,25,1.35,4.1,0.6,6.55556,nature_bilateral_aug
+2,+ transitions,OOD-safe,ball_toss,10,2,1.1,10,10,10,0.95,0.95,0.5,0.045,nature_bilateral_aug
+2,+ transitions,OOD-safe,jump,10,4,1.025,10,0,0,1.2,1.2,0.525,0.02,nature_bilateral_aug
+2,+ transitions,OOD-safe,meander,5,4,48.2,60,0,60,3.65,3.73,1.3,0.71,nature_bilateral_aug
+2,+ transitions,OOD-safe,poses,5,4,95.7,40,0,40,4.575,5.315,0.55,0.61,nature_bilateral_aug
+2,+ transitions,OOD-safe,push,5,4,53.9,80,0,80,5.05,7.31,0.5,1.24,nature_bilateral_aug
+2,+ transitions,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,0.65,0,nature_bilateral_aug
+2,+ transitions,OOD-safe,sit_to_stand,9,4,0.8,11.1111,0,0,1.6,1.6,0.45,0.0666667,nature_bilateral_aug
+2,+ transitions,OOD-safe,squats,8,3,1.6,0,0,0,,,0.55,0,nature_bilateral_aug
+2,+ transitions,OOD-safe,twister,5,4,75.45,60,0,60,2.95,3.35,0.5,0.8,nature_bilateral_aug
+2,+ transitions,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.65,0,nature_bilateral_aug
+2,+ transitions + recent signal,ID-safe,ID-safe (control),40,4,17,0,0,0,,,0.3,0,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-dangerous,lunges,38,4,1.7,100,84.2105,100,0.75,1.195,0.45,5.05789,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-dangerous,step_ups,36,4,0.925,100,100,97.2222,0.525,0.75,0.35,6.81389,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,0.35,0,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,0.35,0,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,meander,5,4,48.2,20,0,20,2.45,2.45,1.75,0.09,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,poses,5,4,95.7,0,0,0,,,1.35,0,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,push,5,4,53.9,60,0,60,3.75,7.87,1.95,0.26,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,0.4,0,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,sit_to_stand,9,4,0.8,0,0,0,,,0.3,0,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,squats,8,3,1.6,0,0,0,,,0.3,0,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,twister,5,4,75.45,40,0,40,2.825,2.885,2,0.11,nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,walk_backward,10,4,20,0,0,0,,,0.375,0,nature_bilateral_aug
+2,steady,ID-safe,ID-safe (control),40,4,17,0,0,0,,,1.5,0,nature_bilateral_aug
+2,steady,OOD-dangerous,lunges,38,4,1.7,100,2.63158,52.6316,1.975,2.825,1.45,5.60789,nature_bilateral_aug
+2,steady,OOD-dangerous,step_ups,36,4,0.925,100,2.77778,5.55556,2.475,3.4,1.85,6.37778,nature_bilateral_aug
+2,steady,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,1.6,0,nature_bilateral_aug
+2,steady,OOD-safe,jump,10,4,1.025,0,0,0,,,2.35,0,nature_bilateral_aug
+2,steady,OOD-safe,meander,5,4,48.2,60,0,60,2.65,2.81,1.9,1.18,nature_bilateral_aug
+2,steady,OOD-safe,poses,5,4,95.7,40,0,40,4.175,4.915,1.9,0.75,nature_bilateral_aug
+2,steady,OOD-safe,push,5,4,53.9,80,0,80,4.6,7.105,2.05,1.63,nature_bilateral_aug
+2,steady,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,2.45,0,nature_bilateral_aug
+2,steady,OOD-safe,sit_to_stand,9,4,0.8,11.1111,0,0,1.95,1.95,1.15,0.0277778,nature_bilateral_aug
+2,steady,OOD-safe,squats,8,3,1.6,0,0,0,,,0.975,0,nature_bilateral_aug
+2,steady,OOD-safe,twister,5,4,75.45,60,0,60,2.75,3.27,2.2,0.88,nature_bilateral_aug
+2,steady,OOD-safe,walk_backward,10,4,20,0,0,0,,,1.85,0,nature_bilateral_aug
+2,+ recent signal,ID-safe,ID-safe (control),40,4,17,0,0,0,,,0.875,0,ft_nature_bilateral_aug
+2,+ recent signal,OOD-dangerous,lunges,38,4,1.7,100,23.6842,71.0526,1.35,3.21,1.025,4.41316,ft_nature_bilateral_aug
+2,+ recent signal,OOD-dangerous,step_ups,40,4,0.925,100,45,47.5,1.075,3.15,0.7,5.12,ft_nature_bilateral_aug
+2,+ recent signal,OOD-dangerous,walk_backward,40,4,20,100,0,100,2.8,3.1,1.7,7.32125,ft_nature_bilateral_aug
+2,+ recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,1.675,0,ft_nature_bilateral_aug
+2,+ recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,1.825,0,ft_nature_bilateral_aug
+2,+ recent signal,OOD-safe,meander,5,4,48.2,40,0,40,2.975,3.195,1.85,0.14,ft_nature_bilateral_aug
+2,+ recent signal,OOD-safe,poses,5,4,95.7,20,0,20,5.75,5.75,2.1,0.14,ft_nature_bilateral_aug
+2,+ recent signal,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,1.85,0,ft_nature_bilateral_aug
+2,+ recent signal,OOD-safe,sit_to_stand,8,3,0.975,0,0,0,,,0.825,0,ft_nature_bilateral_aug
+2,+ recent signal,OOD-safe,squats,9,4,1.7,0,0,0,,,0.95,0,ft_nature_bilateral_aug
+2,+ recent signal,OOD-safe,twister,5,4,75.45,40,0,40,3.65,4.41,2.1,0.16,ft_nature_bilateral_aug
+2,+ transitions,ID-safe,ID-safe (control),40,4,17,17.5,7.5,17.5,1.6,2.58,0.625,0.12,ft_nature_bilateral_aug
+2,+ transitions,OOD-dangerous,lunges,38,4,1.7,100,31.5789,76.3158,1.3,2.95,0.725,5.45,ft_nature_bilateral_aug
+2,+ transitions,OOD-dangerous,step_ups,40,4,0.925,100,40,37.5,1.2,3.355,0.575,5.95875,ft_nature_bilateral_aug
+2,+ transitions,OOD-dangerous,walk_backward,40,4,20,100,22.5,100,1.65,2.7,0.6,8.1175,ft_nature_bilateral_aug
+2,+ transitions,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,0.55,0,ft_nature_bilateral_aug
+2,+ transitions,OOD-safe,jump,10,4,1.025,10,0,0,6.5,6.5,0.525,0.005,ft_nature_bilateral_aug
+2,+ transitions,OOD-safe,meander,5,4,48.2,100,20,100,1.45,3.29,0.75,2.08,ft_nature_bilateral_aug
+2,+ transitions,OOD-safe,poses,5,4,95.7,80,20,80,1.975,3.395,1.05,0.82,ft_nature_bilateral_aug
+2,+ transitions,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,0.5,0,ft_nature_bilateral_aug
+2,+ transitions,OOD-safe,sit_to_stand,8,3,0.975,12.5,0,0,1.2,1.2,0.475,0.08125,ft_nature_bilateral_aug
+2,+ transitions,OOD-safe,squats,9,4,1.7,0,0,0,,,0.55,0,ft_nature_bilateral_aug
+2,+ transitions,OOD-safe,twister,5,4,75.45,60,20,60,1.9,2.54,1.5,1.1,ft_nature_bilateral_aug
+2,+ transitions + recent signal,ID-safe,ID-safe (control),40,4,17,0,0,0,,,0.3,0,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-dangerous,lunges,38,4,1.7,100,89.4737,100,0.7,1.145,0.5,5.07237,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-dangerous,step_ups,40,4,0.925,100,100,97.5,0.5,0.75,0.325,5.88125,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-dangerous,walk_backward,40,4,20,100,95,100,0.65,0.805,0.4,9.3275,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,ball_toss,10,2,1.1,0,0,0,,,0.375,0,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,jump,10,4,1.025,0,0,0,,,0.325,0,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,meander,5,4,48.2,0,0,0,,,1.85,0,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,poses,5,4,95.7,0,0,0,,,1.55,0,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,side_shuffle,7,3,0.9,14.2857,0,0,1.65,1.65,0.6,0.0285714,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,sit_to_stand,8,3,0.975,0,0,0,,,0.3,0,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,squats,9,4,1.7,0,0,0,,,0.3,0,ft_nature_bilateral_aug
+2,+ transitions + recent signal,OOD-safe,twister,5,4,75.45,40,20,40,1.575,2.515,1.55,0.08,ft_nature_bilateral_aug
+2,steady,ID-safe,ID-safe (control),40,4,17,0,0,0,,,0.275,0,ft_nature_bilateral_aug
+2,steady,OOD-dangerous,lunges,38,4,1.7,100,10.5263,50,2.05,2.78,1.625,5.93684,ft_nature_bilateral_aug
+2,steady,OOD-dangerous,step_ups,40,4,0.925,100,20,15,2.4,5,1.825,5.6525,ft_nature_bilateral_aug
+2,steady,OOD-dangerous,walk_backward,40,4,20,100,2.5,100,2.875,3.205,2.6,7.17375,ft_nature_bilateral_aug
+2,steady,OOD-safe,ball_toss,10,2,1.1,10,0,0,5.55,5.55,1.4,0.035,ft_nature_bilateral_aug
+2,steady,OOD-safe,jump,10,4,1.025,0,0,0,,,2.05,0,ft_nature_bilateral_aug
+2,steady,OOD-safe,meander,5,4,48.2,60,0,60,2.6,3.28,2.2,1.31,ft_nature_bilateral_aug
+2,steady,OOD-safe,poses,5,4,95.7,60,0,60,4.15,4.63,2.1,0.78,ft_nature_bilateral_aug
+2,steady,OOD-safe,side_shuffle,7,3,0.9,0,0,0,,,2.5,0,ft_nature_bilateral_aug
+2,steady,OOD-safe,sit_to_stand,8,3,0.975,0,0,0,,,1.15,0,ft_nature_bilateral_aug
+2,steady,OOD-safe,squats,9,4,1.7,22.2222,0,0,6.525,6.745,1.3,0.1,ft_nature_bilateral_aug
+2,steady,OOD-safe,twister,5,4,75.45,60,0,60,2.65,3.21,2,0.98,ft_nature_bilateral_aug
+2,+ recent signal,ID-safe,ID-safe (control),40,4,17,17.5,0,17.5,1.3,1.57,0.75,0.06125,scirob_bilateral
+2,+ recent signal,OOD-dangerous,ball_toss,38,4,1.15,100,81.5789,86.8421,0.8,1.15,0.6,8.81711,scirob_bilateral
+2,+ recent signal,OOD-dangerous,cutting,34,4,1.35,100,97.0588,88.2353,0.6,0.805,0.35,5.32206,scirob_bilateral
+2,+ recent signal,OOD-dangerous,jump,34,4,1.15,100,100,100,0.7,0.85,0.55,9.03971,scirob_bilateral
+2,+ recent signal,OOD-dangerous,lift_weight,40,4,1.825,100,97.5,100,0.8,0.95,0.625,9.21125,scirob_bilateral
+2,+ recent signal,OOD-dangerous,lunges,38,4,2,100,39.4737,100,1.075,1.5,0.625,8.71184,scirob_bilateral
+2,+ recent signal,OOD-dangerous,meander,10,4,48.2,100,0,100,1.675,1.905,0.575,6.315,scirob_bilateral
+2,+ recent signal,OOD-dangerous,poses,10,4,95.7,100,10,100,1.875,2.52,0.575,7.58,scirob_bilateral
+2,+ recent signal,OOD-dangerous,push,10,4,53.9,100,20,100,1.775,1.96,0.575,8.32,scirob_bilateral
+2,+ recent signal,OOD-dangerous,side_shuffle,26,3,0.85,100,61.5385,30.7692,0.95,1.575,0.575,8.76538,scirob_bilateral
+2,+ recent signal,OOD-dangerous,sit_to_stand,38,4,0.95,100,92.1053,86.8421,0.725,0.95,0.525,8.62763,scirob_bilateral
+2,+ recent signal,OOD-dangerous,squats,36,4,1.675,100,75,100,0.8,1.65,0.6,9.01944,scirob_bilateral
+2,+ recent signal,OOD-dangerous,step_ups,30,4,0.85,100,80,53.3333,0.85,1.465,0.575,8.77167,scirob_bilateral
+2,+ recent signal,OOD-dangerous,tire_run,36,4,3.775,100,75,100,0.9,1.25,0.35,9.03056,scirob_bilateral
+2,+ recent signal,OOD-dangerous,twister,10,4,75.45,100,0,100,1.6,1.805,0.55,8.5,scirob_bilateral
+2,+ recent signal,OOD-dangerous,walk_backward,40,4,20,100,25,100,1.3,1.55,0.575,8.76125,scirob_bilateral
+2,+ recent signal,OOD-safe,curb_up,9,4,2.55,0,0,0,,,0.55,0,scirob_bilateral
+2,+ recent signal,OOD-safe,dynamic_walk,10,3,20,70,30,70,1.05,2.84,0.45,1.27,scirob_bilateral
+2,+ recent signal,OOD-safe,normal_walk,10,4,20,20,0,20,1.4,1.56,0.475,0.245,scirob_bilateral
+2,+ recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.4,0,scirob_bilateral
+2,+ recent signal,OOD-safe,start_stop,10,4,3.225,80,0,20,4.15,8.145,0.625,0.965,scirob_bilateral
+2,+ recent signal,OOD-safe,tug_of_war,7,4,42.75,100,0,100,1.25,1.95,0.6,7.72143,scirob_bilateral
+2,+ recent signal,OOD-safe,turn_and_step,10,4,3.475,60,0,40,2.175,9.075,0.5,2.545,scirob_bilateral
+2,+ recent signal,OOD-safe,weighted_walk,7,4,20,0,0,0,,,0.6,0,scirob_bilateral
+2,+ transitions,ID-safe,ID-safe (control),40,4,17,15,5,15,1.325,7.65,0.4,0.05625,scirob_bilateral
+2,+ transitions,OOD-dangerous,ball_toss,38,4,1.15,100,97.3684,100,0.6,0.815,0.4,9.40921,scirob_bilateral
+2,+ transitions,OOD-dangerous,cutting,34,4,1.35,100,94.1176,88.2353,0.6,0.885,0.375,5.43088,scirob_bilateral
+2,+ transitions,OOD-dangerous,jump,34,4,1.15,100,97.0588,97.0588,0.575,0.82,0.4,9.27794,scirob_bilateral
+2,+ transitions,OOD-dangerous,lift_weight,40,4,1.825,100,92.5,100,0.65,0.955,0.4,9.33,scirob_bilateral
+2,+ transitions,OOD-dangerous,lunges,38,4,2,100,55.2632,100,1,1.4,0.45,8.55921,scirob_bilateral
+2,+ transitions,OOD-dangerous,meander,10,4,48.2,100,20,100,1.5,2.15,0.4,8.26,scirob_bilateral
+2,+ transitions,OOD-dangerous,poses,10,4,95.7,100,30,100,1.375,2.39,0.375,8.405,scirob_bilateral
+2,+ transitions,OOD-dangerous,push,10,4,53.9,100,60,100,0.8,1.835,0.475,8.735,scirob_bilateral
+2,+ transitions,OOD-dangerous,side_shuffle,26,3,0.85,100,38.4615,23.0769,1.45,1.775,0.4,8.60577,scirob_bilateral
+2,+ transitions,OOD-dangerous,sit_to_stand,38,4,0.95,100,100,100,0.5,0.665,0.3,9.52237,scirob_bilateral
+2,+ transitions,OOD-dangerous,squats,36,4,1.675,100,100,100,0.575,0.8,0.375,9.44306,scirob_bilateral
+2,+ transitions,OOD-dangerous,step_ups,30,4,0.85,100,90,66.6667,0.725,0.97,0.4,9.04167,scirob_bilateral
+2,+ transitions,OOD-dangerous,tire_run,36,4,3.775,100,69.4444,100,0.7,1.2,0.35,9.08194,scirob_bilateral
+2,+ transitions,OOD-dangerous,twister,10,4,75.45,100,30,100,1.225,2.195,0.3,8.535,scirob_bilateral
+2,+ transitions,OOD-dangerous,walk_backward,40,4,20,100,42.5,100,1.15,1.815,0.4,8.6625,scirob_bilateral
+2,+ transitions,OOD-safe,curb_up,9,4,2.55,11.1111,0,0,9.85,9.85,0.2,0.0222222,scirob_bilateral
+2,+ transitions,OOD-safe,dynamic_walk,10,3,20,90,50,90,0.9,2.35,0.425,1.89,scirob_bilateral
+2,+ transitions,OOD-safe,normal_walk,10,4,20,30,10,30,1.3,1.66,0.35,0.21,scirob_bilateral
+2,+ transitions,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.25,0,scirob_bilateral
+2,+ transitions,OOD-safe,start_stop,10,4,3.225,100,0,50,3.575,5.36,0.375,1.54,scirob_bilateral
+2,+ transitions,OOD-safe,tug_of_war,7,4,42.75,100,42.8571,100,1.15,1.95,0.35,8.33571,scirob_bilateral
+2,+ transitions,OOD-safe,turn_and_step,10,4,3.475,100,20,90,1.775,3.735,0.35,3.23,scirob_bilateral
+2,+ transitions,OOD-safe,weighted_walk,7,4,20,42.8571,28.5714,42.8571,0.6,1.84,0.4,0.264286,scirob_bilateral
+2,+ transitions + recent signal,ID-safe,ID-safe (control),40,4,17,25,20,25,0.325,9.4,0.3,0.09125,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,ball_toss,38,4,1.15,100,100,100,0.4,0.5,0.3,9.33421,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,cutting,34,4,1.35,100,100,100,0.325,0.485,0.25,5.18382,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,jump,34,4,1.15,100,100,100,0.4,0.5,0.3,9.22647,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,lift_weight,40,4,1.825,100,100,100,0.45,0.6,0.3,9.5775,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,lunges,38,4,2,100,97.3684,100,0.55,0.85,0.25,9.10395,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,meander,10,4,48.2,100,20,100,1.85,2.1,0.275,6.695,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,poses,10,4,95.7,100,10,100,1.975,2.65,0.35,7.43,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,push,10,4,53.9,100,10,100,1.9,2.055,0.275,8.025,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,side_shuffle,26,3,0.85,100,100,100,0.45,0.625,0.3,9.525,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,sit_to_stand,38,4,0.95,100,100,100,0.3,0.45,0.25,9.09737,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,squats,36,4,1.675,100,100,100,0.35,0.475,0.3,9.61806,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,step_ups,30,4,0.85,100,100,100,0.4,0.6,0.3,9.38167,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,tire_run,36,4,3.775,100,100,100,0.5,0.775,0.275,9.32361,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,twister,10,4,75.45,100,20,100,1.75,2.05,0.3,8.205,scirob_bilateral
+2,+ transitions + recent signal,OOD-dangerous,walk_backward,40,4,20,100,95,100,0.65,0.75,0.3,9.43125,scirob_bilateral
+2,+ transitions + recent signal,OOD-safe,curb_up,9,4,2.55,22.2222,11.1111,11.1111,1.825,2.965,0.25,0.177778,scirob_bilateral
+2,+ transitions + recent signal,OOD-safe,dynamic_walk,10,3,20,50,40,50,0.5,1.18,0.3,0.65,scirob_bilateral
+2,+ transitions + recent signal,OOD-safe,normal_walk,10,4,20,10,10,10,0.55,0.55,0.35,0.115,scirob_bilateral
+2,+ transitions + recent signal,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.25,0,scirob_bilateral
+2,+ transitions + recent signal,OOD-safe,start_stop,10,4,3.225,80,10,20,4.55,7.985,0.325,0.855,scirob_bilateral
+2,+ transitions + recent signal,OOD-safe,tug_of_war,7,4,42.75,100,42.8571,100,1.1,2,0.3,7.88571,scirob_bilateral
+2,+ transitions + recent signal,OOD-safe,turn_and_step,10,4,3.475,70,20,40,2.15,8.82,0.275,2.58,scirob_bilateral
+2,+ transitions + recent signal,OOD-safe,weighted_walk,7,4,20,14.2857,14.2857,14.2857,0.3,0.3,0.55,0.0571429,scirob_bilateral
+2,steady,ID-safe,ID-safe (control),40,4,17,25,10,25,1.15,1.485,0.65,0.2175,scirob_bilateral
+2,steady,OOD-dangerous,ball_toss,38,4,1.15,100,55.2632,71.0526,0.95,1.745,0.625,8.78026,scirob_bilateral
+2,steady,OOD-dangerous,cutting,34,4,1.35,100,52.9412,76.4706,1,1.42,0.65,5.08382,scirob_bilateral
+2,steady,OOD-dangerous,jump,34,4,1.15,100,58.8235,55.8824,1,1.7,0.55,8.65441,scirob_bilateral
+2,steady,OOD-dangerous,lift_weight,40,4,1.825,100,57.5,92.5,1,1.61,0.6,8.95,scirob_bilateral
+2,steady,OOD-dangerous,lunges,38,4,2,100,10.5263,86.8421,1.4,1.85,0.7,8.2,scirob_bilateral
+2,steady,OOD-dangerous,meander,10,4,48.2,100,10,100,1.775,2.025,0.625,7.47,scirob_bilateral
+2,steady,OOD-dangerous,poses,10,4,95.7,100,0,100,1.675,2.255,0.6,8.3,scirob_bilateral
+2,steady,OOD-dangerous,push,10,4,53.9,100,10,100,1.8,1.96,0.65,8.35,scirob_bilateral
+2,steady,OOD-dangerous,side_shuffle,26,3,0.85,100,3.84615,0,1.55,1.85,0.55,8.48462,scirob_bilateral
+2,steady,OOD-dangerous,sit_to_stand,38,4,0.95,100,68.4211,55.2632,0.9,1.2,0.5,8.95789,scirob_bilateral
+2,steady,OOD-dangerous,squats,36,4,1.675,100,69.4444,97.2222,0.9,1.275,0.65,9.04583,scirob_bilateral
+2,steady,OOD-dangerous,step_ups,30,4,0.85,100,40,23.3333,1.425,2.4,0.575,8.49333,scirob_bilateral
+2,steady,OOD-dangerous,tire_run,36,4,3.775,100,44.4444,100,1.1,1.375,0.575,8.79722,scirob_bilateral
+2,steady,OOD-dangerous,twister,10,4,75.45,100,0,100,1.525,2.21,0.6,8.25,scirob_bilateral
+2,steady,OOD-dangerous,walk_backward,40,4,20,100,12.5,100,1.55,2.83,0.6,7.9975,scirob_bilateral
+2,steady,OOD-safe,curb_up,9,4,2.55,11.1111,0,11.1111,1.25,1.25,0.55,0.0444444,scirob_bilateral
+2,steady,OOD-safe,dynamic_walk,10,3,20,80,20,80,1.225,2.29,0.725,1.72,scirob_bilateral
+2,steady,OOD-safe,normal_walk,10,4,20,30,0,30,1.65,1.69,0.75,0.285,scirob_bilateral
+2,steady,OOD-safe,obstacle_walk,5,4,98.45,0,0,0,,,0.65,0,scirob_bilateral
+2,steady,OOD-safe,start_stop,10,4,3.225,90,0,50,3.2,4.52,0.575,1.175,scirob_bilateral
+2,steady,OOD-safe,tug_of_war,7,4,42.75,100,0,100,1.45,1.87,0.7,8.01429,scirob_bilateral
+2,steady,OOD-safe,turn_and_step,10,4,3.475,100,0,90,1.75,3.24,0.725,3.09,scirob_bilateral
+2,steady,OOD-safe,weighted_walk,7,4,20,28.5714,0,28.5714,1.2,1.24,0.95,0.278571,scirob_bilateral
