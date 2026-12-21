@@ -73,6 +73,7 @@ GROUPS = {'TCN latent': slice(0, aw.LATENT_DIM), 'novelty scores': slice(aw.LATE
 DECISIONS = (('JME leaves 1.0', 0), ('exo off', 1))               # the bundle's cutoff each decision is u reaching
 NO_NOVELTY = 'no novelty scores'
 LONG = WINDOW // d13.STRIDE                      # windows to 3 s after a splice's cut, where its piece ends: 60
+IN_TASK_S = (1, 2, 3, 4, 6, 10)                  # bin edges: seconds since a bout's first in-task window
 
 
 @dataclass(frozen = True)
@@ -212,6 +213,31 @@ def run_stages(layer: Layer, table: pd.DataFrame, signals: npt.NDArray[np.float3
     return pd.concat(frames, ignore_index = True), summary
 
 
+def run_by_time(layer: Layer, table: pd.DataFrame, signals: npt.NDArray[np.float32], device: torch.device,
+                every: int = 5) -> pd.DataFrame:
+    """The deployed decisions on the validation participants' unspliced OOD-dangerous windows, by task and by the
+    time since the bout's first in-task window: the share with the unsmoothed u at each deployed cutoff. This is what
+    a transition's timing can be read against: a task the layer does not switch off for in steady state cannot be
+    switched off for quickly. One row per task, participant and time bin."""
+    rows = ((table['split'] == 'val') & table['in_task'] & (table['controller_class'] == aw.DANGEROUS)).to_numpy()
+    rows = rows & np.isfinite(table[list(aw.RHYTHM)].to_numpy()).all(axis = 1)
+    v = table[rows].sort_values(['rec', 'end'])
+    bout = ((v['rec'] != v['rec'].shift()) | (v['end'] - v['end'].shift() > d13.STRIDE)).cumsum()   # runs of in-task windows
+    in_s = (v['end'] - v.groupby(bout)['end'].transform('min')) / d13.RATE_HZ
+    v, bout, in_s = v.iloc[::every], bout.iloc[::every], in_s.iloc[::every]
+    encoded = encode_layer(layer, signals, v['start'].to_numpy(), device, v[list(aw.RHYTHM)].to_numpy(dtype = np.float32))
+    x = aw.get_features(encoded['tcn_mu'], aw.score_novelty(layer.bundle.novelty, encoded['mu'], encoded['logvar']),
+                        encoded['rhythm'])
+    u = aw.get_uncertainty(get_proba(layer.bundle.trees, x))
+    labels = [f'{a} to {b} s' for a, b in zip((0, *IN_TASK_S), IN_TASK_S)] + [f'over {IN_TASK_S[-1]} s']
+    frame = pd.DataFrame({'task': v['task'].astype(str).to_numpy(), 'subject': v['subject'].astype(str).to_numpy(),
+                          'in_task': np.array(labels)[np.searchsorted(IN_TASK_S, in_s.to_numpy(), side = 'left')],
+                          'bout': bout.to_numpy(), 'left': u >= layer.bundle.cutoffs[0], 'off': u >= layer.bundle.cutoffs[1]})
+    grouped = frame.groupby(['task', 'subject', 'in_task'], sort = False)
+    return pd.DataFrame({'bouts': grouped['bout'].nunique(), 'windows': grouped.size(),
+                         'jme_left_pct': 100 * grouped['left'].mean(), 'exo_off_pct': 100 * grouped['off'].mean()}).reset_index()
+
+
 # ----------------------------------------------------------------------------- part E: the classifier per window length
 
 def get_refit_rows(table: pd.DataFrame, split: str, stride: int, keep: npt.NDArray[np.bool_],
@@ -333,7 +359,7 @@ def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes()) -> None:
                                                                 'split', *aw.RHYTHM])
     signals = np.load(a.data_dir / 'signals.npy', mmap_mode = 'r')                          # (n_samples, 16) raw units
     context = d13.get_context(table)
-    layers, onsets, refits, summaries = {}, [], [], []
+    layers, onsets, refits, by_time, summaries = {}, [], [], [], []
     for seed in a.seeds:
         layers[seed] = layer = load_layer(a.repo, a.bundles, seed, device)
         run = a.repo / layer.bundle.meta['detector_run']
@@ -342,6 +368,7 @@ def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes()) -> None:
         sets, _ = d13.get_sample_sets(seed, run, table, signals, sizes, context)
         onset, summary = run_stages(layer, table, signals, sets, device)
         onsets.append(onset.assign(seed = seed))
+        by_time.append(run_by_time(layer, table, signals, device).assign(seed = seed))
         if not a.skip_refit:
             refits.append(run_refit(seed, layer, table, signals, sets, context, sizes.refit_stride, device).assign(seed = seed))
         summaries.append({'seed': seed, 'n_transitions': {k: t.labels['controller_class'].value_counts().to_dict()
@@ -349,7 +376,7 @@ def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes()) -> None:
         print(f'seed {seed} ({time.time() - t0:.0f} s): {json.dumps(summaries[-1], indent = 2, default = str)}')
     a.out.mkdir(parents = True, exist_ok = True)
     onset = pd.concat(onsets, ignore_index = True)
-    frames = {'layer_onset': onset,
+    frames = {'layer_onset': onset, 'dangerous_by_time': pd.concat(by_time, ignore_index = True),
               'layer_latency': pd.concat([d13.get_latency_table(g).assign(seed = seed) for seed, g in onset.groupby('seed')],
                                          ignore_index = True)}
     if refits:

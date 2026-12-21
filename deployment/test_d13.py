@@ -218,7 +218,10 @@ def check_layer(root: Path, sizes: d13.Sizes) -> None:
     dl.main(['--seeds', '0', '--data-dir', str(root / 'data'), '--repo', str(root), '--bundles', str(root / 'bundles'),
              '--out', str(root / 'out_layer'), '--device', 'cpu'], sizes)
     out = {p.stem[4:]: pd.read_csv(p) for p in (root / 'out_layer').glob('d13_*.csv')}
-    assert set(out) == {'layer_onset', 'layer_latency', 'refit'}
+    assert set(out) == {'layer_onset', 'layer_latency', 'refit', 'dangerous_by_time'}
+    by_time = out['dangerous_by_time']
+    assert set(by_time['task']) == {'tug_of_war'} and by_time['exo_off_pct'].between(0, 100).all()
+    assert (by_time.groupby('in_task')['bouts'].sum() <= 8).all() and by_time['bouts'].max() == 2   # 2 bouts per person and task
     assert out['layer_onset']['detector'].nunique() == 6 + 3 + 4 + 4                # stages, held inputs, deployed decisions
     assert out['layer_onset']['latency_s'].dropna().between(0, 3).all()
     assert out['layer_onset'].loc[~out['layer_onset']['detector'].str.endswith('within 3 s'), 'latency_s'].dropna().le(2).all()
