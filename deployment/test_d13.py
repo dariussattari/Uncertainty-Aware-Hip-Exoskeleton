@@ -21,6 +21,7 @@ import analyze_d13 as d13  # noqa: E402
 import analyze_d13_layer as dl  # noqa: E402
 import analyze_d13_delay as dd  # noqa: E402
 import analyze_d13_tcn as dt  # noqa: E402
+import analyze_d13_transitions as dh  # noqa: E402
 import awareness as aw  # noqa: E402
 from encoder_model import WINDOW, StandardizedEncoder, load_encoder  # noqa: E402
 from export_awareness import get_trees  # noqa: E402
@@ -330,6 +331,24 @@ def check_delay(root: Path) -> None:
     assert set(out['long_bout_list']['task']) == {'tug_of_war'} and len(out['long_bout_list']) == 4 + 3
     shares = out['course'][[f'{name} (%)' for name in aw.REGIMES]].dropna()
     np.testing.assert_allclose(shares.sum(axis = 1), 100, atol = 1e-3)
+    # part H: a training transition window is the piece's window with the class of the bout its end is in
+    small = dd.Sizes(bouts_per_task = 2, splices_per_bout = 1, target_s = 3.0)
+    pieces, labels = dd.build_splices(table, signals, small, np.random.default_rng(0), 'train', dh.ALL)
+    assert set(labels['task']) == {'poses', 'tug_of_war', dd.CONTROL} and labels['subject'].eq('train_person').all()
+    starts, regime = dh.get_transition_windows(table, pieces, labels, 2)
+    assert len(starts) == len(labels) * 30 and set(regime) == set(aw.REGIMES)   # every window after these cuts ends in the bout
+    flat = pieces.reshape(-1, 16)
+    k = 2 * 7 + 1                                                               # the 8th kept window of the first piece
+    np.testing.assert_allclose(flat[starts[7] + WINDOW - 10:starts[7] + WINDOW, kept],
+                               signals[labels['begin'].iat[0] + 10 * (k - 1):labels['begin'].iat[0] + 10 * k][:, kept], atol = 1e-6)
+    dh.main(['--seeds', '0', '--data-dir', str(root / 'data'), '--repo', str(root), '--bundles', str(root / 'bundles'),
+             '--out', str(root / 'out_transitions'), '--device', 'cpu'],
+            d13.Sizes(per_class_fit = 200, per_class_eval = 150, calibration_spans = 20, splice_bouts_per_class = 4, splices_per_bout = 2, refit_stride = 20),
+            small, dd.Sizes(bouts_per_task = 2, splices_per_bout = 1), dd.Sizes(bouts_per_task = 2, splices_per_bout = 1))
+    out = {p.stem[16:]: pd.read_csv(p) for p in (root / 'out_transitions').glob('d13_transitions_*.csv')}
+    assert set(out) == {'refit', 'delay', 'summary'} and len(out['refit']) == 2 * len(dh.ARMS)
+    assert (out['refit'].loc[out['refit']['transitions_in_training'], 'n_transition_windows'] == len(starts)).all()
+    assert set(out['delay']['task']) == {'poses', 'tug_of_war', dd.CONTROL}
 
 
 if __name__ == '__main__':

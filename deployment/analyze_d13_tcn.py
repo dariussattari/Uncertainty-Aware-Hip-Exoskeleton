@@ -196,7 +196,7 @@ def time_onsets(proba: npt.NDArray[np.float64], cutoffs: dict[str, tuple[float, 
     timed = pd.concat([dd.decompose(proba[group.index.to_numpy()], dl.LEAD, target[:len(group)], cutoffs[who],
                                     group['in_task'].to_numpy()).set_index(group.index)
                        for who, group in labels.groupby('subject')]).sort_index()
-    return pd.concat([labels.drop(columns = 'in_task'), timed], axis = 1).assign(source = dd.WALKING)
+    return pd.concat([labels.drop(columns = ['in_task', 'begin']), timed], axis = 1).assign(source = dd.WALKING)
 
 
 def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArray[np.float32], sets: d13.SampleSets,

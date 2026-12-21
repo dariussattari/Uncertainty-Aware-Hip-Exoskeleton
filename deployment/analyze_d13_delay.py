@@ -178,19 +178,21 @@ def run_recorded(layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArray[np.f
     return pd.concat([labels, timed], axis = 1).assign(source = RECORDED), get_course(proba, lead, layer.bundle.cutoffs, labels).assign(source = RECORDED)
 
 
-def build_splices(table: pd.DataFrame, signals: npt.NDArray[np.float32], sizes: Sizes, rng: np.random.Generator
-                  ) -> tuple[npt.NDArray[np.float32], pd.DataFrame]:
+def build_splices(table: pd.DataFrame, signals: npt.NDArray[np.float32], sizes: Sizes, rng: np.random.Generator,
+                  split: str = 'val', regimes: tuple[str, ...] = (aw.DANGEROUS,)) -> tuple[npt.NDArray[np.float32], pd.DataFrame]:
     """Steady ID-safe movement cut over to the recording of a dangerous task from the bout's onset.
 
     Per validation participant and dangerous bout: ``WALK`` samples of their steady ID-safe movement (as
     ``analyze_d13.get_splices`` takes them), then ``target_s`` of the task's recording from the bout's onset on. A bout
     with no onset in the recording is used only when the recording begins with it, from its first sample. The step at
     the cut fades out over ``d13.BLEND`` samples and the hip velocity after it is recomputed. The control cuts onto
-    steady ID-safe movement instead. -> pieces (pairs, WALK + target, 16), one label row per piece.
+    steady ID-safe movement instead. ``split`` and ``regimes`` choose the participants and the classes cut onto
+    (``analyze_d13_transitions.py``). -> pieces (pairs, WALK + target, 16), one label row per piece; ``begin`` is the
+    cut's sample in ``signals``, ``in_task`` the windows after the cut that end in the bout.
     """
     starts, subject = table['start'].to_numpy(), table['subject'].astype(str).to_numpy()
     last = (table['start'] + WINDOW - 1).groupby(table['rec']).max()                    # each recording's last sample
-    bouts, rows = d13.get_bouts(table, 'val')
+    bouts, rows = d13.get_bouts(table, split)
     length = int(sizes.target_s * d13.RATE_HZ)
     familiar = bouts[(bouts['controller_class'] == aw.ID) & (bouts['n'] > 2 * d13.STEADY_FROM)]
     if not len(familiar):
@@ -198,7 +200,7 @@ def build_splices(table: pd.DataFrame, signals: npt.NDArray[np.float32], sizes: 
     steady = np.concatenate([np.c_[rows[f + 2 * d13.STEADY_FROM:f + n], np.full(n - 2 * d13.STEADY_FROM, b)]   # (table row, bout)
                              for b, f, n in zip(familiar.index, familiar['first'], familiar['n'])])
     opens = np.r_[True, table['rec'].to_numpy()[rows[1:]] != table['rec'].to_numpy()[rows[:-1]]]   # a recording's first window
-    dangerous = bouts[(bouts['controller_class'] == aw.DANGEROUS) & (bouts['true_onset'] | opens[bouts['first'].to_numpy()])]
+    dangerous = bouts[bouts['controller_class'].isin(regimes) & (bouts['true_onset'] | opens[bouts['first'].to_numpy()])]
     targets = [dangerous[dangerous['task'] == task] for task in sorted(dangerous['task'].unique())] + [familiar]
     pieces, labels = [], []
     for group in targets:
@@ -224,9 +226,9 @@ def build_splices(table: pd.DataFrame, signals: npt.NDArray[np.float32], sizes: 
                         pieces.append(piece)
                         labels.append({'rec': group.at[b, 'rec'], 'onset_end': group.at[b, 'onset_end'],
                                        'task': CONTROL if control else group.at[b, 'task'], 'controller_class': group.at[b, 'controller_class'],
-                                       'subject': subject[first], 'onset': onset, 'in_task': in_task})
+                                       'subject': subject[first], 'onset': onset, 'in_task': in_task, 'begin': begin})
     if not pieces:
-        raise ValueError('no validation participant has steady ID-safe movement and a dangerous bout to cut it onto')
+        raise ValueError(f'no {split} participant has steady ID-safe movement and a bout to cut it onto')
     return np.stack(pieces), pd.DataFrame(labels)
 
 
@@ -265,7 +267,7 @@ def run_spliced(layer: dl.Layer, pieces: npt.NDArray[np.float32], labels: pd.Dat
     proba, x = proba.reshape(*starts.shape, -1), x.reshape(*starts.shape, -1)
     target = np.full(len(labels), aw.REGIMES.index(aw.DANGEROUS))
     timed = decompose(proba, dl.LEAD, target, layer.bundle.cutoffs, labels['in_task'].to_numpy())
-    labels = labels.drop(columns = 'in_task')
+    labels = labels.drop(columns = ['in_task', 'begin'])
     groups = pd.concat([labels[['task', 'subject']], time_groups(layer.bundle.trees, x[:, dl.LEAD:], layer.bundle.cutoffs[1])], axis = 1)
     return (pd.concat([labels, timed], axis = 1).assign(source = WALKING),
             get_course(proba, dl.LEAD, layer.bundle.cutoffs, labels).assign(source = WALKING), groups)

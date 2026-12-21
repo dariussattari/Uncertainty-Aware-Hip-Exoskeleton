@@ -7,7 +7,7 @@
 | Dataset | Nature 2024: training participants (SAE fit, feature choice, alarm calibration) and the 4 validation participants (everything reported). Test participants untouched |
 | Status | Run 2026-12-20 on the laptop, seeds 0 to 2 (code at git 30e8529; the results say 30e8529-dirty because this write-up was being edited while it ran; data version a1af7bf8ab64f99d, MPS; three complete runs gave identical tables). Before it: On 2026-12-20 both scripts were started once on the real files with a few hundred windows, to a scratch folder, only to see that they run; no number from it was read or kept |
 | Sources | Next step 7 in `EXPERIMENTS.md` (faster OOD-dangerous response); E31 (LSTM-VAE at 1 s and 3 s; rest-to-task latency 0.0 s); E38 (the tree leans on the LSTM-VAE's two novelty scores for ID-safe and on the TCN-VAE latent for OOD-dangerous); E42 (the deployed bundle); D05, D07 (LSTM-VAE encoder 4.0 ms in PyTorch, 14 ms as a TensorRT engine) |
-| Code | `deployment/analyze_d13.py` (parts A to C), `analyze_d13_layer.py` (parts D and E, the lab-exo check), `analyze_d13_tcn.py` (part F), `analyze_d13_delay.py` (part G), `sae_model.py`, `test_d13.py`; results `deployment/results/d13_*.csv`, `d13_summary.json`, `d13_layer_summary.json`; SAE weights `deployment/artifacts/d13/` (git-ignored) |
+| Code | `deployment/analyze_d13.py` (parts A to C), `analyze_d13_layer.py` (parts D and E, the lab-exo check), `analyze_d13_tcn.py` (part F), `analyze_d13_delay.py` (part G), `analyze_d13_transitions.py` (part H), `sae_model.py`, `test_d13.py`; results `deployment/results/d13_*.csv`, `d13_summary.json`, `d13_layer_summary.json`; SAE weights `deployment/artifacts/d13/` (git-ignored) |
 | Runs | `notebooks/nature/model_exploration/runs/vae/lstm_vae_raw_3s_b1_fixed_s{0,1,2}` (deployed), `lstm_vae_b1_fixed_s{0,1,2}` (trained at 1 s, E31); for parts D and E the bundles `deployment/artifacts/awareness_s{0,1,2}.npz` and the TCN-VAE runs they name |
 
 ## Goal
@@ -214,6 +214,24 @@ participants; for the spliced onsets, how much sooner the unsmoothed *u* reaches
 trees is given its responding value from the cut on; and for dangerous bouts of 10 s or more, the decision and the
 thighs' gyro RMS through the bout, with one input group taken from a switched-off window of the same bout. After its
 first run part F's timed arms were run over the same spliced onsets.
+
+**Part H, transitions in the trees' training set** (`analyze_d13_transitions.py`; `d13_transitions_*.csv`). Added
+2026-12-21 after part G was read; its hypotheses were written before its run. For the training participants, 6 s of
+steady ID-safe movement is cut onto the onset of bouts of every task (up to 60 bouts per task) and onto steady ID-safe
+movement. The windows that end up to 3 s after the cut and inside the bout, every 0.1 s, are added to the trees'
+training windows with the bout's class, the dataset's own label rule. The encoders are the deployed ones. Arms: the
+TCN-VAE on 3.0, 1.6 and 1.0 s, each without and with the transitions. Read on the validation participants: part E's
+steady windows, part G's spliced onsets, the control, and walking cut onto OOD-safe tasks (10 bouts per task).
+
+- **H12.** With transitions in training and the deployed lengths, the median time from the cut to exo off falls
+  below 1.5 s for sit to stand, step ups and ball toss (from 1.98, 3.14 and 3.22 s).
+- **H13.** It costs under 0.01 macro F1 on the steady windows and under 0.5 points of safe windows switched off, and
+  the control still never reaches exo off.
+- **H14.** With transitions in training, the TCN-VAE at 1.0 s is at least 0.3 s faster than at 3.0 s on all three
+  tasks. Without them it was for sit to stand only.
+- Tug of war is not expected to move: its wait is its first phase, not the walking before it.
+
+If H12 fails, the latents of a mixed window do not separate from walking's, and the wait is the encoders'.
 
 **Lab exo, without labels** (`--lab`; `d13_lab_lags.csv`). The lab recordings have no onsets known to the precision
 latency needs, so nothing is timed against an onset. Per rise of the unsmoothed *u* through a deployed cutoff after
