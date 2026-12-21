@@ -159,6 +159,45 @@ The new table (`d14_tasks.csv`) has no splice and no median: per task, the share
 If H5 holds, the thing to settle is the label (a squat and a sit to stand without the chair are close to the same
 hip motion), not the head.
 
+### Result of the new table (three seeds, code `48b011f`, `d14_tasks.csv`)
+
+The rerun reproduces the first run's `d14_delay.csv` exactly (every response time, all heads). Share of each task's
+steady validation windows in the exo-off band, mean over seeds (std at most 2.1 points, sngp on squats 5.4):
+
+| Task (steady windows) | tree, no / yes | sngp, no / yes | conv, no / yes |
+|---|---|---|---|
+| squats (235) | 17.6% / 20.1% | 18.3% / 20.6% | 19.0% / 18.4% |
+| poses (974) | 10.2% / 10.0% | 11.3% / 9.7% | 11.4% / 10.4% |
+| lift weight (1,224) | 5.3% / 6.3% | 7.7% / 7.1% | 4.3% / 5.3% |
+| jump (1,295) | 1.7% / 2.2% | 2.8% / 3.2% | 2.1% / 3.3% |
+| lunges (789) | 2.2% / 2.3% | 2.1% / 2.2% | 2.2% / 1.7% |
+| all OOD-safe | 2.25% / 2.46% | 2.75% / 2.64% | 2.40% / 2.56% |
+
+The other 13 OOD-safe tasks are under 2% for every head. For scale, the dangerous tasks' steady windows are in the
+exo-off band at 96% (sit to stand), 69 to 75% (ball toss), 59 to 85% (step ups; conv 83 to 85%) and 51 to 57% (tug of war).
+
+- **H5 fails.** Squats are at 17.6 to 19.0% without transitions, just under the 20% bar, and lift weight at 4 to 8%,
+  far under it. Squats are the one OOD-safe task a head confuses with a dangerous one in steady windows; lunges,
+  jump and lift weight are close to the class average.
+- **H6 holds.** Transitions change these shares by at most 2.5 points (trees on squats); the heads agree within 3.
+
+### What this says
+
+- The switch-offs happen **during** the first repetition, not after it.
+- They are **not** a steady-state confusion, except partly for squats: 2% of steady lunge windows are in the exo-off
+  band, yet 42 to 67% of lunge bouts out of walking are switched off. The per-bout number counts one 0.5 s visit to
+  the band anywhere in 10 s, and the 10 s holds what the steady windows leave out: the first repetition entered from
+  walking and the movement between repetitions.
+- Transitions in training do not make the heads call these tasks dangerous more often in steady windows (H6); they
+  make the first repetition out of walking look like the start of a dangerous task. A walk into a squat or a lunge
+  is close to a walk into a sit or a step up, and the training transitions label the second kind exo off.
+- So the label is not shown wrong by this: 80% of steady squat windows and 98% of lunge windows are kept on. What
+  is open is which part of the 10 s the late switch-offs fall in (between repetitions, or after the labelled bouts),
+  which the saved times do not separate for the pieces whose response comes after the first repetition.
+- The cost of a faster exo off is therefore a brief exo off at the start of squats, lunges and lift weight after
+  walking, for every head, largest for conv. Whether that is acceptable is a controller question: exo off for part
+  of the first squat is the conservative error.
+
 ## Conclusion
 
 The head is a small part of the wait and the training data the large one: transitions in training take the trees
@@ -169,9 +208,8 @@ walking. An SNGP head on the same features as the trees buys nothing here.
 
 Step ups are not solved by any head (1.93 s at best, two of four people at 2.35 s), and tug of war by none.
 
-Next: (a) the squats, lunges and lift-weight confusion out of walking, which is in the deployed trees too (10%) and
-grows with every faster head: whether these bouts are switched off during the movement or after, and whether the
-label is right; (b) the conv head tested once on the test participants and through E33's checks before any bundle;
+Next: (a) done in the follow-up above: the switch-offs fall inside the first repetition and are not a steady-state
+confusion (squats in part); still open is how long each lasts and where the late ones fall; (b) the conv head tested once on the test participants and through E33's checks before any bundle;
 (c) step ups and tug of war as D13 left them; (d) marked transitions on the lab exo.
 
 ## Caveats
