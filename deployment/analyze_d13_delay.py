@@ -154,27 +154,37 @@ def summarize(bouts: pd.DataFrame) -> pd.DataFrame:
 
 # ----------------------------------------------------------------------------- the two kinds of onset
 
-def run_recorded(layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArray[np.float32], device: torch.device
-                 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Every recorded onset of the validation participants: per-bout sources and the bands over time."""
+def get_recorded_onsets(table: pd.DataFrame) -> tuple[pd.DataFrame, npt.NDArray[np.int64], npt.NDArray[np.bool_], npt.NDArray[np.int64]]:
+    """Every recorded onset of the validation participants and the windows around it: one label row per onset
+    (``in_task``: its bout's windows), the table rows of the windows to encode (N,), which of each onset's
+    ``BEFORE + dl.LEAD`` windows before it to ``AFTER`` after it exist with no gap (onsets, T), and the place of each of
+    those in the rows to encode, in ``there``'s order."""
     bouts, rows = d13.get_bouts(table, 'val')
     bouts = bouts[bouts['true_onset']].reset_index(drop = True)
     rec, end = table['rec'].to_numpy()[rows], table['end'].to_numpy()[rows]
-    lead = BEFORE + dl.LEAD
-    steps = np.arange(-lead, AFTER + 1)
+    steps = np.arange(-(BEFORE + dl.LEAD), AFTER + 1)
     at = bouts['first'].to_numpy()[:, None] + steps                                     # (bouts, T) positions in ``rows``
     held = np.clip(at, 0, len(rows) - 1)
     there = (at == held) & (rec[held] == bouts['rec'].to_numpy()[:, None])
     there &= end[held] - bouts['onset_end'].to_numpy()[:, None] == d13.STRIDE * steps   # no gap in between
     wanted, back = np.unique(held[there], return_inverse = True)
-    found, _ = get_layer_proba(layer, signals, table['start'].to_numpy()[rows[wanted]], device,
-                               table[list(aw.RHYTHM)].to_numpy(dtype = np.float32)[rows[wanted]])
-    proba = np.full((*at.shape, len(aw.REGIMES)), np.nan)
-    proba[there] = found[back]
     labels = bouts[['rec', 'onset_end', 'task', 'controller_class']].assign(
-        subject = table['subject'].astype(str).to_numpy()[rows[bouts['first'].to_numpy()]], onset = 'in the recording')
+        subject = table['subject'].astype(str).to_numpy()[rows[bouts['first'].to_numpy()]], onset = 'in the recording',
+        in_task = bouts['n'].to_numpy())
+    return labels, rows[wanted], there, back
+
+
+def run_recorded(layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArray[np.float32], device: torch.device
+                 ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Every recorded onset of the validation participants: per-bout sources and the bands over time."""
+    labels, wanted, there, back = get_recorded_onsets(table)
+    lead = BEFORE + dl.LEAD
+    found, _ = get_layer_proba(layer, signals, table['start'].to_numpy()[wanted], device,
+                               table[list(aw.RHYTHM)].to_numpy(dtype = np.float32)[wanted])
+    proba = np.full((*there.shape, len(aw.REGIMES)), np.nan)
+    proba[there] = found[back]
     target = labels['controller_class'].map(aw.REGIMES.index).to_numpy()
-    timed = decompose(proba, lead, target, layer.bundle.cutoffs, bouts['n'].to_numpy())
+    timed = decompose(proba, lead, target, layer.bundle.cutoffs, labels.pop('in_task').to_numpy())
     return pd.concat([labels, timed], axis = 1).assign(source = RECORDED), get_course(proba, lead, layer.bundle.cutoffs, labels).assign(source = RECORDED)
 
 

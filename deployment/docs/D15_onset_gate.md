@@ -154,6 +154,37 @@ Tug of war is still unsolved: its first seconds are quiet in every signal.
   across people in this dataset; another sensor mounting or exo is not covered.
 - The test participants have not been touched.
 
+## Follow-up: is the speed the splice? (2026-12-21)
+
+Two checks on the first caveat, both on the steady head with no gate.
+
+1. **Posture or movement.** The 64 recent-signal inputs are split: *level* (the 16 means: where the body is) and
+   *spread* (the 16 standard deviations and 16 ranges, max minus min: how much it moves, with no posture in them). A
+   splice changes the level at once and for good; it cannot fake the spread beyond the 0.25 s around the cut that
+   the walking-to-walking control also has.
+2. **Onsets with no splice.** Every steady head is timed on the onsets inside the task recordings (rest into the
+   task, the same recording throughout), as D13 part G timed the deployed layer: there the deployed layer was
+   already in exo off before 93% of sit to stand, 46% of step up and 12% of ball toss repetitions, and took 0.40 to
+   0.48 s on the rest.
+
+A real approach lies between the two kinds of onset: walking, then the stance the task starts from, then the
+movement. The splice measures walking straight into that stance; the recorded onset measures the stance into the
+movement.
+
+### Hypotheses (written before the run)
+
+- **H6, movement carries it.** With the spread inputs alone added (no level), the median time to exo off on the
+  splices is under 1.0 s on sit to stand, ball toss and step ups, and macro F1 on steady windows is at least 0.885
+  (steady head 0.870, all 64 inputs 0.898). If it fails and the level inputs alone pass, the speed is posture, which
+  the splice hands over for free.
+- **H7, no splice.** On the recorded onsets of the dangerous tasks, the steady head with the recent signal is in exo
+  off before the onset at least as often as the steady head (within 5 points), and on the others its median response
+  is no slower and at most 0.5 s.
+- **H8, the cost with no splice.** On the recorded onsets of OOD-safe tasks, the recent signal does not put more of
+  them in exo off before or at the onset: the share whose state before the onset is exo off rises by at most 2 points.
+
+No expectation on H6. H7 and H8 I expect to hold.
+
 ## Caveats known before the run
 
 - Every transition is a splice, in training and in scoring.

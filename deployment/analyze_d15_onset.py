@@ -18,7 +18,12 @@ recent-signal inputs with no gate.
 
 Scored on D13 part G's walking-to-dangerous splices and part H's walking-to-OOD-safe splices (10 s after each cut),
 with each validation participant's cutoffs chosen on the others. ``d15_bouts.csv`` (per spliced bout and arm),
-``d15_summary.csv`` (per seed, arm and task), ``d15_refit.csv`` (the two steady heads on steady windows).
+``d15_summary.csv`` (per seed, arm and task), ``d15_refit.csv`` (the steady heads on steady windows).
+
+Follow-up: is the recent signal's speed the splice? Two more steady heads split the recent-signal inputs into their
+level (the 16 means: posture) and their spread (the 16 stds and 16 ranges: movement, no posture), and every steady
+head is timed on the onsets inside the task recordings, rest into task with no splice, as D13 part G timed the
+deployed layer (``d15_recorded.csv``, per onset and arm).
 """
 import argparse
 import json
@@ -48,7 +53,10 @@ VOTE = 3                 # windows in a row (0.15 s) that must name the dangerou
 HOLD_S = 3.0             # exo off is held this long after the gate fires: until a window holds only the new movement
 RECENT_S = 0.5           # raw signal summarized for the recent-signal inputs
 STEADY, STEADY_RECENT = 'steady head', 'steady head + recent signal'
+STEADY_HEADS = {STEADY: 'layer', STEADY_RECENT: 'layer + recent signal',
+                'steady head + recent spread': 'layer + recent spread', 'steady head + recent level': 'layer + recent level'}
 INPUTS = ('layer', 'recent signal', 'layer + recent signal')
+N_SIGNALS = 16
 DANGER = aw.REGIMES.index(aw.DANGEROUS)
 
 
@@ -104,6 +112,27 @@ def summarize(bouts: pd.DataFrame) -> pd.DataFrame:
         'left_jme1_s_median': grouped['left_jme1_s'].median(), 'off_total_s_mean': grouped['off_total_s'].mean()}).reset_index()
 
 
+def get_input_sets(feats: npt.NDArray[np.float64], recent: npt.NDArray[np.float64]) -> dict[str, npt.NDArray[np.float64]]:
+    """The input sets of the arms from the 41 layer features and ``get_recent``'s 64. (N, 41), (N, 64)"""
+    mean, std, low, high = (recent[:, i * N_SIGNALS:(i + 1) * N_SIGNALS] for i in range(4))   # (N, 16) each
+    return {'layer': feats, 'recent signal': recent, 'layer + recent signal': np.concatenate([feats, recent], axis = 1),
+            'layer + recent spread': np.concatenate([feats, std, high - low], axis = 1),
+            'layer + recent level': np.concatenate([feats, mean], axis = 1)}
+
+
+def time_recorded(found: npt.NDArray[np.float64], cutoffs: dict[str, tuple[float, float]], labels: pd.DataFrame,
+                  there: npt.NDArray[np.bool_], back: npt.NDArray[np.int64]) -> pd.DataFrame:
+    """D13 part G's timing of the recorded onsets (``dd.get_recorded_onsets``) for one head, each participant with their
+    cutoffs: the time from the onset to the band of the bout's class. ``found`` (N, 3) on the windows encoded."""
+    proba = np.full((*there.shape, len(aw.REGIMES)), np.nan)
+    proba[there] = found[back]
+    target = labels['controller_class'].map(aw.REGIMES.index).to_numpy()
+    timed = pd.concat([dd.decompose(proba[group.index.to_numpy()], dd.BEFORE + dl.LEAD, target[group.index.to_numpy()], cutoffs[who],
+                                    group['in_task'].to_numpy()).set_index(group.index)
+                       for who, group in labels.groupby('subject')]).sort_index()
+    return pd.concat([labels.drop(columns = ['in_task']), timed], axis = 1)
+
+
 def fit_trees(x: npt.NDArray[np.float64], y: npt.NDArray, seed: int) -> HistGradientBoostingClassifier:
     if not np.isfinite(x).all():
         raise FloatingPointError('non-finite classifier inputs')
@@ -112,8 +141,9 @@ def fit_trees(x: npt.NDArray[np.float64], y: npt.NDArray, seed: int) -> HistGrad
 
 def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArray[np.float32], sets: d13.SampleSets,
              context: npt.NDArray[np.bool_], stride: int, device: torch.device, training: tuple, onsets: tuple
-             ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """One seed: the two steady heads' scores on steady windows, and every arm's per-bout times on ``onsets``."""
+             ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """One seed: the steady heads' scores on steady windows, every arm's per-bout times on ``onsets``, and the steady
+    heads' times on the recorded onsets."""
     starts = table['start'].to_numpy()
     stored = table[list(aw.RHYTHM)].to_numpy(dtype = np.float32)
     rows = {'train': dl.get_refit_rows(table, 'train', stride, context, sets.fit_rows),
@@ -124,17 +154,18 @@ def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArr
     grid = dd.get_splice_starts(pieces)                                                       # (pairs, T)
     train_pieces, train_labels = training
     moved, moved_true = dh.get_transition_windows(table, train_pieces, train_labels, dh.EVERY)
+    recorded, wanted, there, back = dd.get_recorded_onsets(table)
     parts = {**{k: dt.Part(signals, starts[r], stored[r]) for k, r in rows.items()},
+             'recorded': dt.Part(signals, starts[wanted], stored[wanted]),
              'onsets': dt.Part(pieces.reshape(-1, pieces.shape[2]), grid.ravel(), history = False),
              'moved': dt.Part(train_pieces.reshape(-1, train_pieces.shape[2]), moved, history = False)}
     encoded = dt.encode_parts(layer, parts, dt.Part(signals, starts[sets.fit_rows]), (ARM,), device)
     x = {}
     for k, part in parts.items():
-        feats, recent = dt.get_features(encoded[k], ARM), get_recent(part.signals, part.starts)   # (N, 41), (N, 64)
-        x[k] = {'layer': feats, 'recent signal': recent, 'layer + recent signal': np.concatenate([feats, recent], axis = 1)}
+        x[k] = get_input_sets(dt.get_features(encoded[k], ARM), get_recent(part.signals, part.starts))   # (N, 41), (N, 64)
     fit_y = np.concatenate([true['train'], moved_true])
-    refit, bouts, band = [], [], {}
-    for name, inputs in ((STEADY, 'layer'), (STEADY_RECENT, 'layer + recent signal')):
+    refit, bouts, onsets_in, band = [], [], [], {}
+    for name, inputs in STEADY_HEADS.items():
         trees = fit_trees(np.concatenate([x['train'][inputs], x['moved'][inputs]]), fit_y, seed)
         proba = dt.get_proba(trees, x['val'][inputs])
         cutoffs = dt.get_person_cutoffs(aw.get_uncertainty(proba), true['val'], person)
@@ -143,13 +174,14 @@ def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArr
         left = band[name] >= 1
         edge = left & ~np.concatenate([np.zeros((len(left), 1), dtype = bool), left[:, :-1]], axis = 1)
         bouts.append(time_bouts(band[name] == DANGER, edge, piece_labels).assign(arm = name))
+        onsets_in.append(time_recorded(dt.get_proba(trees, x['recorded'][inputs]), cutoffs, recorded, there, back).assign(arm = name))
         refit.append({'arm': name, 'n_train': len(fit_y), 'n_val': len(rows['val']), **dl.score_refit(proba, true['val'], person)})
     for inputs in INPUTS:
         onset_trees = fit_trees(x['moved'][inputs], moved_true, seed)
         named = dt.get_proba(onset_trees, x['onsets'][inputs]).reshape(*grid.shape, -1)[:, dl.LEAD:].argmax(axis = 2)   # (pairs, T - LEAD)
         off, edge = get_gated_off(band[STEADY], named == DANGER)
         bouts.append(time_bouts(off, edge, piece_labels).assign(arm = f'onset gate: {inputs}'))
-    return pd.DataFrame(refit), pd.concat(bouts, ignore_index = True)
+    return pd.DataFrame(refit), pd.concat(bouts, ignore_index = True), pd.concat(onsets_in, ignore_index = True)
 
 
 def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes(), train_sizes: dd.Sizes = dh.TRAIN,
@@ -173,16 +205,17 @@ def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes(), train_si
     safe = dd.build_splices(table, signals, safe_sizes, np.random.default_rng(1), regimes = (aw.SAFE,))
     kept = (safe[1]['task'] != dd.CONTROL).to_numpy()
     onsets = (np.concatenate([dangerous[0], safe[0][kept]]), pd.concat([dangerous[1], safe[1][kept]], ignore_index = True))
-    refits, bouts = [], []
+    refits, bouts, recorded = [], [], []
     for seed in a.seeds:
         layer = dl.load_layer(a.repo, a.bundles, seed, device)
         sets, _ = d13.get_sample_sets(seed, a.repo / layer.bundle.meta['detector_run'], table, signals, sizes, context)
-        refit, timed = run_seed(seed, layer, table, signals, sets, context, sizes.refit_stride, device, training, onsets)
+        refit, timed, inside = run_seed(seed, layer, table, signals, sets, context, sizes.refit_stride, device, training, onsets)
         refits.append(refit.assign(seed = seed))
         bouts.append(timed.assign(seed = seed))
+        recorded.append(inside.assign(seed = seed))
         print(f'seed {seed} ({time.time() - t0:.0f} s)\n{refit.round(4).to_string()}', flush = True)
     timed = pd.concat(bouts, ignore_index = True)
-    frames = {'refit': pd.concat(refits, ignore_index = True), 'bouts': timed,
+    frames = {'refit': pd.concat(refits, ignore_index = True), 'bouts': timed, 'recorded': pd.concat(recorded, ignore_index = True),
               'summary': pd.concat([summarize(g).assign(seed = seed) for seed, g in timed.groupby('seed')], ignore_index = True)}
     a.out.mkdir(parents = True, exist_ok = True)
     for name, frame in frames.items():
@@ -193,7 +226,7 @@ def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes(), train_si
         {'git_sha': d13.get_git_sha(), 'data_version': meta.get('data_version'), 'device': str(device), 'torch': torch.__version__,
          'seeds': a.seeds, 'classifier': CLASSIFIER, 'onset_s': ONSET_S, 'vote': VOTE, 'hold_s': HOLD_S, 'recent_s': RECENT_S,
          'every': dh.EVERY, 'train_sizes': vars(train_sizes), 'safe_sizes': vars(safe_sizes)}, indent = 2, default = str))
-    print(f'wrote d15_refit.csv, d15_bouts.csv, d15_summary.csv and d15.json to {a.out} in {time.time() - t0:.0f} s')
+    print(f'wrote d15_refit.csv, d15_bouts.csv, d15_summary.csv, d15_recorded.csv and d15.json to {a.out} in {time.time() - t0:.0f} s')
 
 
 if __name__ == '__main__':

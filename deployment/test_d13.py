@@ -324,7 +324,7 @@ def check_delay(root: Path) -> None:
     groups = out['groups'].dropna(subset = ['as recorded'])
     given = [c for c in groups.columns if c.endswith('given early')]
     assert len(given) == 6 and len(groups) and groups[given].notna().all().all()   # the responding window's own inputs respond
-    bouts = out['bouts']
+    bouts = out_delay = out['bouts']
     assert set(bouts['source']) == {dd.RECORDED, dd.WALKING} and (bouts[bouts['source'] == dd.RECORDED].groupby('task').size() == 4).all()
     done = bouts.dropna(subset = ['response_s'])
     np.testing.assert_allclose(done[['evidence_s', 'margin_s', 'median_s']].sum(axis = 1), done['response_s'], atol = 1e-9)
@@ -398,7 +398,14 @@ def check_delay(root: Path) -> None:
              d13.Sizes(per_class_fit = 200, per_class_eval = 150, calibration_spans = 20, splice_bouts_per_class = 4, splices_per_bout = 2, refit_stride = 20),
              small, dd.Sizes(bouts_per_task = 2, splices_per_bout = 1), dd.Sizes(bouts_per_task = 2, splices_per_bout = 1))
     gated = pd.read_csv(root / 'out_onset' / 'd15_bouts.csv')
-    assert set(gated['arm']) == {d15.STEADY, d15.STEADY_RECENT, *(f'onset gate: {inputs}' for inputs in d15.INPUTS)}
+    assert set(gated['arm']) == {*d15.STEADY_HEADS, *(f'onset gate: {inputs}' for inputs in d15.INPUTS)}
+    sets = d15.get_input_sets(np.zeros((2, 41)), recent)
+    np.testing.assert_allclose(sets['layer + recent spread'][:, [41, 57]], [[recent[0, 16], 99], [recent[1, 16], 99]])   # std, range
+    np.testing.assert_allclose(sets['layer + recent level'][:, 41], [549.5, 599.5])
+    inside = pd.read_csv(root / 'out_onset' / 'd15_recorded.csv')
+    mine = inside[inside['arm'] == d15.STEADY].dropna(subset = ['response_s'])
+    assert len(inside) == len(d15.STEADY_HEADS) * (out_delay['source'] == dd.RECORDED).sum()   # part G's recorded onsets
+    np.testing.assert_allclose(mine[['evidence_s', 'margin_s', 'median_s']].sum(axis = 1), mine['response_s'], atol = 1e-9)
     steady = gated[gated['arm'] == d15.STEADY]['response_s'].to_numpy()
     trees = out['delay'].query("head == 'tree' and transitions_in_training")['response_s'].to_numpy()
     np.testing.assert_allclose(steady, trees, atol = 1e-9, equal_nan = True)    # the steady head is D14's trees with transitions
