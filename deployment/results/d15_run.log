@@ -1,0 +1,13 @@
+seed 0 (186 s)
+                           arm  n_train  n_val  macro F1  recall, ID-safe  recall, OOD-safe  recall, OOD-dangerous  dangerous sent to JME 1.0 (%)  safe switched off (%)  macro F1, person min  macro F1, person max
+0                  steady head    79114  17066    0.8706           0.8557            0.9318                 0.8035                         0.1381                 1.9607                0.8402                0.9092
+1  steady head + recent signal    79114  17066    0.8955           0.8730            0.9379                 0.8656                         0.0000                 1.2623                0.8410                0.9377
+seed 1 (374 s)
+                           arm  n_train  n_val  macro F1  recall, ID-safe  recall, OOD-safe  recall, OOD-dangerous  dangerous sent to JME 1.0 (%)  safe switched off (%)  macro F1, person min  macro F1, person max
+0                  steady head    79167  17066    0.8735           0.8559            0.9290                 0.8219                            0.0                 1.8599                0.8494                0.9147
+1  steady head + recent signal    79167  17066    0.9018           0.8913            0.9365                 0.8734                            0.0                 0.9803                0.8586                0.9397
+seed 2 (563 s)
+                           arm  n_train  n_val  macro F1  recall, ID-safe  recall, OOD-safe  recall, OOD-dangerous  dangerous sent to JME 1.0 (%)  safe switched off (%)  macro F1, person min  macro F1, person max
+0                  steady head    79212  17066    0.8673           0.8533            0.9206                 0.8205                            0.0                 1.8398                0.8392                0.9082
+1  steady head + recent signal    79212  17066    0.8977           0.8586            0.9426                 0.8684                            0.0                 0.8057                0.8504                0.9356
+wrote d15_refit.csv, d15_bouts.csv, d15_summary.csv and d15.json to /Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/deployment/results in 563 s

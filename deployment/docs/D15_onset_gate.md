@@ -5,7 +5,7 @@
 | ID | D15 |
 | Date | 2026-12-21 (hypotheses written before the run; run the same day) |
 | Dataset | Nature 2024, `data/processed_nature/ae`; validation participants BT09, BT12, BT13, BT21 |
-| Status | **Set up, not run yet** |
+| Status | **Done.** Three seeds, code at `7fe623d`. The recent-signal inputs, not the gate, are the result: the one head with them and no gate gets exo off in 0.55 to 0.67 s on sit to stand, ball toss and step ups, with a higher macro F1 than the deployed layer. The splice may flatter the timing: see the caveat |
 | Sources | Conversation of 2026-12-21, after D14's follow-up: "maybe we need to specifically have turn on and off be controlled by signals that fire directly at the start of the movement? Or make that our training set for what we already have" |
 | Code | `deployment/analyze_d15_onset.py`; its check is in `deployment/test_d13.py` |
 | Results | `deployment/results/d15_refit.csv`, `d15_bouts.csv`, `d15_summary.csv`, `d15.json`, `d15_run.log` |
@@ -70,6 +70,89 @@ OOD-safe task switched off within 10 s on 13.0% of bouts; control 0%.
 
 The gate is a candidate only if H1 and H3 hold and the mean time OOD-safe bouts spend switched off is at most 1.5
 times the steady head's. Otherwise D14's result stands as it is.
+
+## Result (three seeds, mean ± std over seeds, code `7fe623d`)
+
+The steady head reproduces D14's trees with transitions (0.87 / 0.93 / 2.84 s, 13.0%).
+
+**Walking to a dangerous task: median time to exo off, and the share of bouts off within 1 s**
+
+| Arm | Sit to stand | Ball toss | Step ups | Tug of war | Control off |
+|---|---|---|---|---|---|
+| steady head | 0.87 ± 0.14 s, 56% | 0.93 ± 0.18 s, 57% | 2.84 ± 0.16 s, 10% | 6.85 ± 0.79 s | 0% |
+| steady head + recent signal | 0.55 ± 0.05 s, 95% | 0.67 ± 0.03 s, 90% | 0.64 ± 0.01 s, 96% | 6.22 ± 0.14 s | 0% |
+| onset gate: layer | 0.43 ± 0.01 s, 97% | 0.55 ± 0.09 s, 94% | 0.77 ± 0.18 s, 66% | 6.04 ± 2.07 s | 26.7 ± 3.6% |
+| onset gate: recent signal | 0.40 ± 0.00 s, 99% | 0.52 ± 0.03 s, 96% | 0.52 ± 0.03 s, 99.5% | 6.85 ± 0.79 s | 0.4 ± 0.7% |
+| onset gate: layer + recent signal | 0.46 ± 0.01 s, 99.5% | 0.52 ± 0.03 s, 97% | 0.53 ± 0.03 s, 98.5% | 6.85 ± 0.79 s | 0% |
+
+The steady head leaves JME 1.0 (the gate's trigger) at a median 0.35 to 0.43 s after the cut, 0.28 to 0.30 s with
+the recent signal. Step ups per participant, steady head + recent signal: 0.35, 0.55, 0.65, 0.70 s (steady head:
+1.98 to 2.92 s). Exo off is reached inside the first repetition on 84 to 95% of dangerous bouts with the recent
+signal and no gate, against 12% (step ups) to 61% for the steady head.
+
+**Walking to an OOD-safe task (the cost), and steady windows**
+
+| Arm | OOD-safe bouts off within 10 s | Inside the first repetition | Mean time off in 10 s | Macro F1, steady windows | Safe windows switched off |
+|---|---|---|---|---|---|
+| steady head | 13.0 ± 1.1% | 8.0% | 0.14 s | 0.870 | 1.89% |
+| steady head + recent signal | 8.8 ± 1.5% | 4.3% | 0.06 s | 0.898 (+0.025, +0.028, +0.030 by seed) | 1.02% |
+| onset gate: layer | 27.4 ± 3.5% | 25.8% | 0.94 s | as the steady head | |
+| onset gate: recent signal | 14.4 ± 0.4% | 9.2% | 0.29 s | as the steady head | |
+| onset gate: layer + recent signal | 14.7 ± 1.5% | 10.6% | 0.34 s | as the steady head | |
+
+Steady head + recent signal by task, bouts off within 10 s (steady head in brackets): squats 33% (62%), lunges 4%
+(42%), lift weight 52% (70%), jump 22% (19%), poses 20%, push 20%. Lift weight and lunges are never switched off
+inside the first repetition, squats on 17% of bouts (38%). Its macro F1 is above the deployed layer's (0.881) and its
+weakest participant is at 0.841 to 0.859 (steady head 0.839 to 0.849).
+
+**Hypotheses**
+
+- **H1 holds.** The gate on the layer features: step ups 0.77 s (0.65 / 0.68 / 0.98 by seed).
+- **H2 holds.** Sit to stand 0.43 s and ball toss 0.55 s, 97% and 94% within 1 s.
+- **H3 fails for the layer features, holds with the recent signal.** The onset head on the 41 features calls the
+  walking-to-walking control dangerous on 26.7% of bouts; the cut alone trips the trigger and that head then fires.
+  With recent-signal inputs: 0.4% and 0%.
+- **H4 fails for the layer features, as expected (27.4% against 13.0%), and holds with the recent signal** (14.4%
+  and 14.7%).
+- **H5 holds, by a wide margin, and not where I looked for it.** The recent signal in the steady head with no gate
+  is 0.3 s faster on sit to stand and ball toss, 2.2 s faster on step ups, switches off 4 points fewer OOD-safe
+  bouts and is 0.028 macro F1 better on steady windows, in every seed.
+- **The rule for the gate is not met by any gate arm:** the layer gate fails H3; the recent-signal gates hold OOD-safe
+  bouts off for 0.29 and 0.34 s on average against a bar of 0.21 s.
+- Tug of war does not move, as expected.
+
+## Conclusion
+
+The switch at the start of the movement comes from **what the head reads, not from a second head or a latch**. Sixty-four
+numbers describing the last 0.5 s of raw signal, added to the 41 features of the existing trees with transitions in
+training, give exo off at a median 0.55 to 0.67 s after the cut on sit to stand, ball toss and step ups (90 to 96% of
+bouts within 1 s), solve step ups for all four participants, halve the time OOD-safe movement is switched off, and
+raise macro F1 on steady windows from 0.870 to 0.898. It is better than D14's convolutional head on every count
+(0.62 / 0.64 / 1.93 s, 19.4% of OOD-safe bouts, 0.862), with no change to the encoders or the engine.
+
+The gate adds about 0.1 s on top of that and costs two to five times the time OOD-safe movement spends switched off.
+It is not worth having next to the recent-signal inputs.
+
+Why the 41 features were slow: every one of them is a summary of 3 s (the latent's steps, the novelty scores, the
+rhythm features), so 0.5 s of a new movement is a sixth of what they describe. The recent-signal inputs describe
+only the new movement.
+
+Tug of war is still unsolved: its first seconds are quiet in every signal.
+
+## Caveats
+
+- **The splice may flatter the timing, and the recent signal is the input best placed to profit from it.** A cut goes
+  from walking straight to the first sample of the task's recording: a person seated before a sit to stand, or
+  standing still before a step up or a ball toss. The posture changes over the blend (a fraction of a second), which
+  a body cannot do, and 0.5 s after the cut the recent-signal inputs hold only the new posture. The response times
+  (about 0.5 s plus the median) are what that would give. In a real approach the person slows, stops and turns
+  first; whether that gives the same lead is not known from spliced data. Three things say the gain is not only the
+  splice: the walking-to-walking control is never switched off, fewer OOD-safe bouts are switched off and not more,
+  and macro F1 on steady windows, which hold no splice, rises in every seed.
+- Which of the 64 inputs carry it (the means, which are posture, or the spreads, which are movement) is not measured.
+- The recent signals are in raw units. The validation participants are not in training, so the result does hold
+  across people in this dataset; another sensor mounting or exo is not covered.
+- The test participants have not been touched.
 
 ## Caveats known before the run
 
