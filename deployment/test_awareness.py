@@ -59,7 +59,8 @@ def check(bundle_path: Path | None) -> None:
         bundle = aw.load_bundle(bundle_path)
         zb = rng.normal(size = (4, aw.LATENT_DIM))
         nov = aw.score_novelty(bundle.novelty, zb, np.full_like(zb, -2.0, dtype = np.float32))
-        xb = aw.get_features(rng.normal(size = (4, 32)), nov, np.ones((4, 7)))
+        wide_bundle = bundle.trees.n_features > aw.N_FEATURES                      # D16's bundles read the recent signal too
+        xb = aw.get_features(rng.normal(size = (4, 32)), nov, np.ones((4, 7)), aw.get_recent(rng.normal(size = (4, 16, 600))) if wide_bundle else None)
         np.testing.assert_allclose(aw.get_proba(bundle.trees, xb).sum(axis = 1), 1, rtol = 1e-9)
         print(f"{bundle_path.name}: seed {bundle.meta['seed']}, cutoffs {bundle.cutoffs}, {bundle.meta['n_trees']} trees")
     print('awareness.py: ok')

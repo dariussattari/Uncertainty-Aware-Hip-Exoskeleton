@@ -1,0 +1,19 @@
+seed 0 (733 s)
+                             arm  n_train  n_test  cutoff 1  cutoff 2  macro F1  recall, ID-safe  recall, OOD-safe  recall, OOD-dangerous  dangerous sent to JME 1.0 (%)  safe switched off (%)  argmax macro F1
+0                       deployed   565140  137955     0.150     0.860    0.8694           0.9089            0.9239                 0.8016                         0.0000                 3.1512           0.8428
+1                  + transitions   588680  137955     0.155     0.845    0.8709           0.8958            0.9234                 0.8255                         0.0241                 3.3721           0.8417
+2  + transitions + recent signal   588680  137955     0.190     0.875    0.9040           0.8861            0.9684                 0.7992                         0.0000                 0.9147           0.9046
+seed 1 (1493 s)
+                             arm  n_train  n_test  cutoff 1  cutoff 2  macro F1  recall, ID-safe  recall, OOD-safe  recall, OOD-dangerous  dangerous sent to JME 1.0 (%)  safe switched off (%)  argmax macro F1
+0                       deployed   565140  137955     0.195     0.860    0.8832           0.8967            0.9437                 0.7942                            0.0                 1.8929           0.8777
+1                  + transitions   588680  137955     0.170     0.820    0.8715           0.8877            0.9218                 0.8409                            0.0                 3.2402           0.8605
+2  + transitions + recent signal   588680  137955     0.175     0.835    0.8971           0.8824            0.9474                 0.8607                            0.0                 2.0223           0.8850
+seed 2 (2149 s)
+                             arm  n_train  n_test  cutoff 1  cutoff 2  macro F1  recall, ID-safe  recall, OOD-safe  recall, OOD-dangerous  dangerous sent to JME 1.0 (%)  safe switched off (%)  argmax macro F1
+0                       deployed   565140  137955     0.155     0.860    0.8781           0.8684            0.9418                 0.8112                         0.0000                 2.2786           0.8611
+1                  + transitions   588680  137955     0.185     0.835    0.8670           0.8780            0.9227                 0.8271                         0.0241                 3.2122           0.8473
+2  + transitions + recent signal   588680  137955     0.185     0.870    0.9000           0.8670            0.9647                 0.8205                         0.0000                 1.3828           0.8893
+wrote deployment/artifacts/awareness_recent_s0.npz (2.3 MB)
+wrote deployment/artifacts/awareness_recent_s1.npz (0.5 MB)
+wrote deployment/artifacts/awareness_recent_s2.npz (0.8 MB)
+wrote d16_steady.csv, d16_bouts.csv, d16_summary.csv, d16_recorded.csv and d16.json to /Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/deployment/results in 2150 s

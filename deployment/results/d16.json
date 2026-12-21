@@ -1,0 +1,43 @@
+{
+  "git_sha": "648a764",
+  "data_version": "a1af7bf8ab64f99d",
+  "device": "mps",
+  "torch": "2.14.0",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "classifier": {
+    "class_weight": "balanced",
+    "max_iter": 300
+  },
+  "recent_s": 0.5,
+  "every": 2,
+  "train_sizes": {
+    "bouts_per_task": 60,
+    "splices_per_bout": 1,
+    "target_s": 3.0,
+    "long_bout_s": 10.0,
+    "recognition_stride": 10
+  },
+  "onset_sizes": {
+    "bouts_per_task": 40,
+    "splices_per_bout": 2,
+    "target_s": 10.0,
+    "long_bout_s": 10.0,
+    "recognition_stride": 10
+  },
+  "safe_sizes": {
+    "bouts_per_task": 10,
+    "splices_per_bout": 1,
+    "target_s": 10.0,
+    "long_bout_s": 10.0,
+    "recognition_stride": 10
+  },
+  "u_moved_by_local_encoders_p99": [
+    0.021810789275518907,
+    0.026344580761108995,
+    0.01900021046660921
+  ]
+}
