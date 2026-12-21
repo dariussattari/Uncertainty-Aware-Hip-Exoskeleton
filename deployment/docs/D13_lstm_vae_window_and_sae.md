@@ -455,6 +455,33 @@ cutoff 2 within 3 s of a cut onto tug of war, 21 transitions per seed).
 - **And it generalizes worst**: 50% of its in-task windows are at exo off for the validation participants, 69% for
   the training participants. Step ups: 71% against 92%. Sit to stand: 97% against 98%. Ball toss: 78% against 83%.
 
+**Part H, transitions in the trees' training set** (three seeds, mean ± std over seeds; 23,540 transition windows
+from 1,126 cuts added to 55,624 training windows; TCN-VAE at 3.0 s unless said).
+
+| Walking, then | Exo off after, without | with transitions | Evidence, without | with | Off within 1 s, without | with |
+|---|---|---|---|---|---|---|
+| Sit to stand | 1.99 ± 0.12 s | 0.87 ± 0.14 s | 1.55 s | 0.26 s | 0% | 56 ± 7% |
+| Ball toss | 3.32 ± 0.06 s | 0.93 ± 0.18 s | 2.91 s | 0.39 s | 0% | 57 ± 13% |
+| Step ups | 3.13 ± 0.04 s | 2.84 ± 0.16 s | 2.44 s | 0.53 s | 0% | 10 ± 9% |
+| Tug of war | 6.95 ± 0.74 s (48% respond) | 6.85 ± 0.79 s (48%) | 5.83 s | 4.02 s | 0% | 0% |
+
+- **H12 holds for sit to stand and ball toss and fails for step ups.** The trees name the class within 0.26 to
+  0.53 s on all three; the wait in the training data was the source. Step ups stay at 2.84 s because *u* does not
+  hold above the exo-off cutoff: the class is the largest within 0.5 s, the unsmoothed *u* reaches the cutoff 0.3 s
+  later, and the median takes 0.9 s more to follow (pooled medians). A quarter of ball-toss bouts still take 3 s
+  (BT13: median 2.17 s).
+- **H13 fails on its F1 bound.** Macro F1 on the steady windows 0.870 against 0.881 (by seed: -0.012, -0.004,
+  -0.014); safe windows switched off 1.89% against 1.73%; the control reaches exo off on 0 of 240. The recall lost is
+  ID-safe (0.867 to 0.855) and OOD-safe (0.936 to 0.927).
+- **H14 fails.** With transitions the TCN-VAE at 1.0 s gives 0.78, 2.72 and 0.94 s against 0.87, 2.84 and 0.93 s at
+  3.0 s. Once the trees have seen transitions the window's length is worth 0.1 s.
+- Tug of war does not move, as expected.
+- Walking cut onto an OOD-safe task is switched off at some point in the next 10 s on 13% of bouts with transitions
+  and 10% without, nearly all of it lift weight (70% and 67%), squats (62% and 50%) and lunges (42% and 33%): the
+  deployed trees already confuse these with sit to stand out of walking. Jump goes from 0 to 19% (9 bouts).
+- The cut by itself still leaves JME 1.0 within 3 s on 95 to 97% of controls, so the transition windows of the
+  control did not teach the trees to ignore a cut.
+
 ## Conclusion
 
 Rewritten 2026-12-21 after parts F and G. The first version blamed the 3 s windows of the TCN-VAE and the rhythm
@@ -465,7 +492,10 @@ Where the response time goes:
 1. **Out of walking into a short dangerous movement: 2 to 3 s, and the movement is over by then.** The source is
    evidence: the trees do not call a window dangerous while most of it is walking. The TCN-VAE latent is the input
    they wait for. Shortening it to 1 s brings sit to stand from 1.99 to 1.39 s for 0.013 macro F1; nothing brings any
-   task under 1 s, because the trees were never shown a dangerous movement that follows walking.
+   task under 1 s, because the trees were never shown a dangerous movement that follows walking. **Showing them is
+   the fix** (part H): with spliced transitions of the training participants in the training set, sit to stand comes
+   off at 0.87 s and ball toss at 0.93 s, for 0.011 macro F1 on steady windows. Step ups are named in 0.5 s but stay
+   at 2.84 s: their *u* does not hold above the cutoff.
 2. **Tug of war: 7 s or never.** Its recordings begin with 3 to 4 s of stepping into position that the layer scores
    OOD-safe, on its own training participants too, and the still pull that follows is recognized on half the windows
    of new people. A labelling and generalization problem.
@@ -478,11 +508,12 @@ Where the response time goes:
 What does not help: a sparse autoencoder or any per-sample read of the LSTM's hidden state (H3 to H5), retraining
 the LSTM-VAE at 1 s (0.795 against 0.986 for the 3 s weights on 1 s), a 2 s layer (0.029 macro F1 for nothing).
 
-Next, in order: (a) refit the trees with transitions in the training set (walking cut onto every task, from the
-training participants) and time part G's splices again: the direct test of source 1; (b) the TCN-VAE on 1.0 to 1.6 s
-with that classifier; (c) relabel tug of war's first phase, or time it from the still pull; (d) marked
-walking-to-dangerous transitions on the lab exo, since every number for source 1 comes from a cut; (e) E48's head,
-on these same tables.
+Next, in order: (a) a bundle with transitions in the trees' training set, built by `export_awareness.py` and run
+through E33's checks, with the 0.011 macro F1 traded knowingly; (b) step ups: why *u* dips below the cutoff between
+steps (the median, the cutoff, or the class probability), on part H's per-bout table; (c) relabel tug of war's first
+phase, or time it from the still pull; (d) marked walking-to-dangerous transitions on the lab exo, since every number
+for source 1 comes from a cut, and the cut by itself moves *u*; (e) E48's head, on these same tables. Shortening any
+window is off the list.
 
 What each outcome was to mean, as written before the run:
 

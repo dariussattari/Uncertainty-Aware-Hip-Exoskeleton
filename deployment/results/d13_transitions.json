@@ -1,0 +1,264 @@
+{
+  "git_sha": "ede708b-dirty",
+  "data_version": "a1af7bf8ab64f99d",
+  "device": "mps",
+  "torch": "2.14.0",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "classifier": {
+    "class_weight": "balanced",
+    "max_iter": 300
+  },
+  "every": 2,
+  "train_sizes": {
+    "bouts_per_task": 60,
+    "splices_per_bout": 1,
+    "target_s": 3.0,
+    "long_bout_s": 10.0,
+    "recognition_stride": 10
+  },
+  "safe_sizes": {
+    "bouts_per_task": 10,
+    "splices_per_bout": 1,
+    "target_s": 10.0,
+    "long_bout_s": 10.0,
+    "recognition_stride": 10
+  },
+  "training_pieces": [
+    {
+      "controller_class": "ID-safe",
+      "task": "ID-safe (control)",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-dangerous",
+      "task": "ball_toss",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-dangerous",
+      "task": "sit_to_stand",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-dangerous",
+      "task": "step_ups",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-dangerous",
+      "task": "tug_of_war",
+      "n": 23
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "curb_down",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "curb_up",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "cutting",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "dynamic_walk",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "jump",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "lift_weight",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "lunges",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "meander",
+      "n": 18
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "obstacle_walk",
+      "n": 16
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "poses",
+      "n": 20
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "push",
+      "n": 16
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "side_shuffle",
+      "n": 58
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "squats",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "start_stop",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "tire_run",
+      "n": 60
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "turn_and_step",
+      "n": 59
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "twister",
+      "n": 16
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "walk_backward",
+      "n": 60
+    }
+  ],
+  "onset_pieces": [
+    {
+      "controller_class": "ID-safe",
+      "task": "ID-safe (control)",
+      "n": 80
+    },
+    {
+      "controller_class": "OOD-dangerous",
+      "task": "ball_toss",
+      "n": 76
+    },
+    {
+      "controller_class": "OOD-dangerous",
+      "task": "sit_to_stand",
+      "n": 72
+    },
+    {
+      "controller_class": "OOD-dangerous",
+      "task": "step_ups",
+      "n": 68
+    },
+    {
+      "controller_class": "OOD-dangerous",
+      "task": "tug_of_war",
+      "n": 14
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "curb_down",
+      "n": 10
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "curb_up",
+      "n": 9
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "cutting",
+      "n": 9
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "dynamic_walk",
+      "n": 10
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "jump",
+      "n": 9
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "lift_weight",
+      "n": 9
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "lunges",
+      "n": 8
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "meander",
+      "n": 5
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "obstacle_walk",
+      "n": 5
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "poses",
+      "n": 5
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "push",
+      "n": 5
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "side_shuffle",
+      "n": 6
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "squats",
+      "n": 8
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "start_stop",
+      "n": 9
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "tire_run",
+      "n": 9
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "turn_and_step",
+      "n": 10
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "twister",
+      "n": 5
+    },
+    {
+      "controller_class": "OOD-safe",
+      "task": "walk_backward",
+      "n": 10
+    }
+  ]
+}
