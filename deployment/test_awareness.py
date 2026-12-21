@@ -36,6 +36,14 @@ def check(bundle_path: Path | None) -> None:
     np.testing.assert_allclose(p.sum(axis = 1), 1, rtol = 1e-12)
     np.testing.assert_allclose(p[1], expected[[0, 2, 1]], rtol = 1e-12)         # REGIMES order: ID, OOD-safe, dangerous
     np.testing.assert_allclose(p[2], p[0], rtol = 1e-12)                        # NaN goes left, like x0 <= 0
+    # recent-signal inputs: a ramp's last 0.5 s (100 samples) has a known mean, std, min and max; a 105-input bundle reads them
+    ramp = np.broadcast_to(np.arange(600.0), (2, 16, 600)) * np.arange(1, 17)[None, :, None]
+    recent = aw.get_recent(ramp)
+    np.testing.assert_allclose(recent[0].reshape(4, 16) / np.arange(1, 17), np.array([[549.5], [np.sqrt((100 ** 2 - 1) / 12)], [500], [599]])
+                               * np.ones(16), rtol = 1e-12)
+    wide = aw.Trees(**{**trees.__dict__, 'feature': np.where(trees.is_leaf, 0, aw.N_FEATURES + 2 * 16), 'n_features': aw.N_FEATURES + aw.N_RECENT})
+    xw = aw.get_features(np.zeros((2, 32)), np.zeros((2, 2)), np.zeros((2, 7)), recent - np.array([[500.0], [400.0]]))
+    np.testing.assert_allclose(aw.get_proba(wide, xw), p[[0, 1]], rtol = 1e-12)      # split on signal 0's min: 0 goes left, 100 right
     # smoothing: a one-window spike is removed; windows older than 0.5 s (100 samples) drop out; a gap empties the history
     smoother = aw.CausalMedian()
     pr = np.tile([0.8, 0.1, 0.1], (20, 1))

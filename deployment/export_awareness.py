@@ -85,7 +85,7 @@ def get_trees(clf: HistGradientBoostingClassifier) -> aw.Trees:
                     left = flat['left'].astype(np.int64) + starts, right = flat['right'].astype(np.int64) + starts,
                     is_leaf = flat['is_leaf'].astype(bool), value = flat['value'].astype(np.float64),
                     roots = np.array(roots, dtype = np.int64), baseline = clf._baseline_prediction.ravel().astype(np.float64),
-                    classes = tuple(str(c) for c in clf.classes_))
+                    classes = tuple(str(c) for c in clf.classes_), n_features = int(clf.n_features_in_))
 
 
 def get_git_sha() -> str:
@@ -94,9 +94,10 @@ def get_git_sha() -> str:
     return sha.stdout.strip() + ('-dirty' if dirty else '')
 
 
-def export_seed(seed: int, tables: dict[str, pd.DataFrame], rows: dict[str, pd.DataFrame], y: dict[str, npt.NDArray],
-                expected: dict[str, pd.Series]) -> tuple[aw.AwarenessBundle, npt.NDArray[np.float64]]:
-    """Fit, check against sklearn and notebook 14; return one seed's bundle and some test features for the round trip."""
+def get_split_features(seed: int, tables: dict[str, pd.DataFrame], rows: dict[str, pd.DataFrame]
+                       ) -> tuple[aw.NoveltyFit, dict[str, npt.NDArray[np.float64]], npt.NDArray[np.bool_], int]:
+    """One seed's novelty fit, the 41 features of every split's windows (checked against the notebook's cached novelty
+    scores), which training windows the novelty scores were fitted on, and how many those are."""
     enc, det = Path(str(ENCODER).format(seed = seed)), Path(str(DETECTOR).format(seed = seed))
     keys = {s: r[['rec', 'end']] for s, r in rows.items()}
 
@@ -116,10 +117,19 @@ def export_seed(seed: int, tables: dict[str, pd.DataFrame], rows: dict[str, pd.D
         novelty = aw.score_novelty(novelty_fit, *get_detector_latents(det, tables['raw_3s'], keys[s], s))
         np.testing.assert_allclose(novelty, reference[s], rtol = 1e-6, err_msg = f'seed {seed}, {s}: novelty scores')
         x[s] = aw.get_features(tcn[s], novelty, rows[s][list(aw.RHYTHM)].to_numpy(dtype = np.float64))
-
-    # the classifier on the training participants without the novelty fit windows (their scores are in-sample)
+    # the novelty fit's own training windows: their scores are in-sample
     fit_windows = rc.get_score_fit_windows(det, tables['raw_3s'])
     in_sample = keys['train'].merge(fit_windows.assign(hit = True), on = ['rec', 'end'], how = 'left')['hit'].notna().to_numpy()
+    return novelty_fit, x, in_sample, len(z_fit)
+
+
+def export_seed(seed: int, tables: dict[str, pd.DataFrame], rows: dict[str, pd.DataFrame], y: dict[str, npt.NDArray],
+                expected: dict[str, pd.Series]) -> tuple[aw.AwarenessBundle, npt.NDArray[np.float64]]:
+    """Fit, check against sklearn and notebook 14; return one seed's bundle and some test features for the round trip."""
+    enc, det = Path(str(ENCODER).format(seed = seed)), Path(str(DETECTOR).format(seed = seed))
+    novelty_fit, x, in_sample, n_novelty_fit = get_split_features(seed, tables, rows)
+
+    # the classifier on the training participants without the novelty fit windows
     classifier = HistGradientBoostingClassifier(**CLASSIFIER, random_state = seed).fit(x['train'][~in_sample], y['train'][~in_sample])
     trees = get_trees(classifier)
 
@@ -145,7 +155,7 @@ def export_seed(seed: int, tables: dict[str, pd.DataFrame], rows: dict[str, pd.D
 
     meta = {'seed': seed, 'encoder_run': str(enc.relative_to(REPO)), 'detector_run': str(det.relative_to(REPO)),
             'fit': 'train (14 participants), u cutoffs on val (4), without LOF (E42)', 'n_classifier_windows': int((~in_sample).sum()),
-            'n_novelty_fit_windows': len(z_fit), 'test_macro_f1_u': banded['macro F1'], 'git_sha': get_git_sha(),
+            'n_novelty_fit_windows': n_novelty_fit, 'test_macro_f1_u': banded['macro F1'], 'git_sha': get_git_sha(),
             'data_version': json.loads((det / 'config.json').read_text())['data_version'],
             'fitted_with': {'sklearn': sklearn.__version__, 'numpy': np.__version__, 'scipy': scipy.__version__},
             'n_trees': int(trees.roots.size), 'n_nodes': int(len(trees.value)),

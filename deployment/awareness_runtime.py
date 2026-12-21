@@ -76,7 +76,8 @@ class AwarenessRuntime:
         torch.cuda.current_stream().synchronize()                                   # the one wait
         lstm_mu, lstm_logvar, tcn_mu = (r[None].copy() for r in self.host_out.numpy())  # (1, 32) each
         novelty = aw.score_novelty(self.bundle.novelty, lstm_mu, lstm_logvar)      # (1, 2)
-        proba = aw.get_proba(self.bundle.trees, aw.get_features(tcn_mu, novelty, features))[0]   # (3,)
+        recent = aw.get_recent(signals) if self.bundle.trees.n_features > aw.N_FEATURES else None   # (1, 64): D16's bundles
+        proba = aw.get_proba(self.bundle.trees, aw.get_features(tcn_mu, novelty, features, recent))[0]   # (3,)
         return WindowOutputs(lstm_mu, lstm_logvar, tcn_mu, novelty, proba)
 
     def step(self, signals: npt.NDArray[np.float32], features: npt.NDArray[np.float32], end_sample: int) -> Decision:
@@ -90,12 +91,12 @@ class AwarenessRuntime:
         self.smoother = aw.CausalMedian()
 
 
-def load_runtime(repo: Path, seed: int, engine: str = 'encoder.engine') -> AwarenessRuntime:
-    """The bundle ``deployment/artifacts/awareness_s<seed>.npz`` with the encoder runs named in its metadata: the LSTM-VAE
+def load_runtime(repo: Path, seed: int, engine: str = 'encoder.engine', stem: str = 'awareness') -> AwarenessRuntime:
+    """The bundle ``deployment/artifacts/<stem>_s<seed>.npz`` (``awareness_recent``: D16's) with the encoder runs named in its metadata: the LSTM-VAE
     on the GPU in fp32, the TCN-VAE as ``<encoder run>/<engine>`` (built by encoder_engine.py). Turns TF32 off process-wide
     (``set_fp32``): the novelty scores were fitted on fp32 latents."""
     set_fp32()
-    bundle = aw.load_bundle(repo / 'deployment' / 'artifacts' / f'awareness_s{seed}.npz')
+    bundle = aw.load_bundle(repo / 'deployment' / 'artifacts' / f'{stem}_s{seed}.npz')
     detector, _ = load_encoder(repo / bundle.meta['detector_run'])
     engine_path = repo / bundle.meta['encoder_run'] / engine
     if not engine_path.exists():

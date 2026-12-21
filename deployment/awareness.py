@@ -37,6 +37,8 @@ RHYTHM = ('dominant_hz_l', 'dominant_hz_r', 'spectral_entropy_l', 'spectral_entr
           'stride_regularity_r', 'step_regularity')
 LATENT_DIM = 32
 N_FEATURES = LATENT_DIM + len(NOVELTY) + len(RHYTHM)   # 41
+RECENT_S = 0.5                                           # raw signal summarized for the recent-signal inputs (D15, D16)
+N_RECENT = 4 * 16                                        # mean, std, min and max of each of the 16 signals
 RATE_HZ = 200
 FILTER_S = 0.5                                           # causal median over the windows ending in the last 0.5 s
 
@@ -63,6 +65,7 @@ class Trees:
     roots: npt.NDArray[np.int64]                         # (iterations, classes) root node of each tree
     baseline: npt.NDArray[np.float64]                    # (classes,) raw score before any tree
     classes: tuple[str, ...]                             # the classifier's class order
+    n_features: int = N_FEATURES                         # 41, or 105 with the recent-signal inputs (D16)
 
 
 @dataclass(frozen = True)
@@ -101,11 +104,24 @@ def score_novelty(fit: NoveltyFit, z: npt.NDArray, logvar: npt.NDArray) -> npt.N
     return np.stack([maha, variance], axis = 1)
 
 
-def get_features(tcn_z: npt.NDArray, novelty: npt.NDArray, rhythm: npt.NDArray) -> npt.NDArray[np.float64]:
-    """The classifier's input, in its training order. (N, 32), (N, 2), (N, 7) -> (N, 41)."""
+def get_recent(windows: npt.NDArray) -> npt.NDArray[np.float64]:
+    """The recent-signal inputs (D15): mean, std, min and max of each signal over the last ``RECENT_S`` of each raw
+    window, raw units. (N, 16, T) -> (N, 64), signals in order within each statistic."""
+    if windows.ndim != 3 or 4 * windows.shape[1] != N_RECENT or windows.shape[2] < int(RECENT_S * RATE_HZ):
+        raise ValueError(f'expected (N, {N_RECENT // 4}, T >= {int(RECENT_S * RATE_HZ)}) windows, got {windows.shape}')
+    x = windows[:, :, -int(RECENT_S * RATE_HZ):].astype(np.float64)                # (N, 16, 100)
+    return np.concatenate([x.mean(axis = 2), x.std(axis = 2), x.min(axis = 2), x.max(axis = 2)], axis = 1)
+
+
+def get_features(tcn_z: npt.NDArray, novelty: npt.NDArray, rhythm: npt.NDArray, recent: npt.NDArray | None = None
+                 ) -> npt.NDArray[np.float64]:
+    """The classifier's input, in its training order. (N, 32), (N, 2), (N, 7) -> (N, 41); with ``get_recent``'s
+    (N, 64) after them, (N, 105)."""
     if tcn_z.shape[1:] != (LATENT_DIM,) or novelty.shape[1:] != (len(NOVELTY),) or rhythm.shape[1:] != (len(RHYTHM),):
         raise ValueError(f'expected (N, 32), (N, 2), (N, 7); got {tcn_z.shape}, {novelty.shape}, {rhythm.shape}')
-    x = np.concatenate([tcn_z, novelty, rhythm], axis = 1).astype(np.float64)
+    if recent is not None and recent.shape[1:] != (N_RECENT,):
+        raise ValueError(f'expected (N, {N_RECENT}) recent-signal inputs, got {recent.shape}')
+    x = np.concatenate([tcn_z, novelty, rhythm] + ([] if recent is None else [recent]), axis = 1).astype(np.float64)
     if not np.isfinite(x).all():
         raise FloatingPointError('non-finite classifier features (rhythm features are NaN without a usable rhythm?)')
     return x
@@ -113,9 +129,9 @@ def get_features(tcn_z: npt.NDArray, novelty: npt.NDArray, rhythm: npt.NDArray) 
 
 def get_proba(trees: Trees, x: npt.NDArray) -> npt.NDArray[np.float64]:
     """Class probabilities in REGIMES order, before smoothing: every tree walked at once, raw scores summed per
-    iteration in sklearn's order, then the softmax. (N, 41) -> (N, 3)."""
-    if x.ndim != 2 or x.shape[1] != N_FEATURES:
-        raise ValueError(f'expected (N, {N_FEATURES}) features, got {x.shape}')
+    iteration in sklearn's order, then the softmax. (N, 41 or 105) -> (N, 3)."""
+    if x.ndim != 2 or x.shape[1] != trees.n_features:
+        raise ValueError(f'expected (N, {trees.n_features}) features, got {x.shape}')
     n, (n_iter, n_class) = len(x), trees.roots.shape
     node = np.broadcast_to(trees.roots.ravel(), (n, n_iter * n_class)).copy()   # (N, T) current node per tree
     rows = np.arange(n)[:, None]
@@ -193,5 +209,6 @@ def load_bundle(path: Path) -> AwarenessBundle:
     novelty = {k.split('.', 1)[1]: v for k, v in arrays.items() if k.startswith('novelty.')}
     trees = {k.split('.', 1)[1]: v for k, v in arrays.items() if k.startswith('trees.')}
     trees['classes'] = tuple(str(c) for c in trees['classes'])
+    trees['n_features'] = int(trees.get('n_features', N_FEATURES))               # bundles from before D16 have 41
     return AwarenessBundle(novelty = NoveltyFit(**novelty), trees = Trees(**trees), cutoffs = tuple(header['cutoffs']),
                            meta = header['meta'])

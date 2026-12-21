@@ -154,12 +154,12 @@ def summarize(bouts: pd.DataFrame) -> pd.DataFrame:
 
 # ----------------------------------------------------------------------------- the two kinds of onset
 
-def get_recorded_onsets(table: pd.DataFrame) -> tuple[pd.DataFrame, npt.NDArray[np.int64], npt.NDArray[np.bool_], npt.NDArray[np.int64]]:
-    """Every recorded onset of the validation participants and the windows around it: one label row per onset
+def get_recorded_onsets(table: pd.DataFrame, split: str = 'val') -> tuple[pd.DataFrame, npt.NDArray[np.int64], npt.NDArray[np.bool_], npt.NDArray[np.int64]]:
+    """Every recorded onset of one participant split (the validation participants) and the windows around it: one label row per onset
     (``in_task``: its bout's windows), the table rows of the windows to encode (N,), which of each onset's
     ``BEFORE + dl.LEAD`` windows before it to ``AFTER`` after it exist with no gap (onsets, T), and the place of each of
     those in the rows to encode, in ``there``'s order."""
-    bouts, rows = d13.get_bouts(table, 'val')
+    bouts, rows = d13.get_bouts(table, split)
     bouts = bouts[bouts['true_onset']].reset_index(drop = True)
     rec, end = table['rec'].to_numpy()[rows], table['end'].to_numpy()[rows]
     steps = np.arange(-(BEFORE + dl.LEAD), AFTER + 1)
