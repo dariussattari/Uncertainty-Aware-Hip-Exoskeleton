@@ -2,7 +2,8 @@
 
     .venv/bin/python deployment/analyze_d13.py                  # seed 0, every part
     .venv/bin/python deployment/analyze_d13.py --seeds 0 1 2
-    .venv/bin/python deployment/test_d13.py                     # the check, on synthetic data (20 s)
+    .venv/bin/python deployment/test_d13.py                     # the check, on synthetic data (about 80 s)
+    .venv/bin/python deployment/analyze_d13_layer.py            # parts D and E: the whole layer on the same transitions
 
 Estimated at 10 to 20 min per seed on a laptop CPU, from the encoder's speed on random input; not yet timed on the data.
 
@@ -14,7 +15,10 @@ Part A, the window with the weights as they are (``d13_truncation.csv``). The LS
 length (a recurrence, then the mean over 8 equal segments), so the same weights encode the newest 1.0 to 3.0 s of every
 window. The novelty fits are refitted per length on the deployed fit windows. Per length: AUROC of the two novelty
 scores, the time from a dangerous bout's onset to its first alarm, and how far the hidden state at the window's end is
-from the 3 s one. The 1 s LSTM-VAE trained in E31 is the reference for retraining.
+from the 3 s one. The 1 s LSTM-VAE trained in E31 is the reference for retraining. A second arm carries the LSTM's
+state: it runs on from 3 s before the window instead of starting at rest, and the newest 1.0 to 3.0 s of hidden states
+are pooled (``encode_lengths``), which is what a recurrence that is never reset would give. ``d13_per_person.csv`` has
+the AUROCs per validation participant.
 
 Part B, a sparse autoencoder on the encoder's hidden state (``d13_sae_quality.csv``). TopK SAEs (``sae_model.py``) on
 the layer-2 hidden state, 64 units, one vector per time step. Per dictionary size and seed: variance left unexplained on
@@ -31,11 +35,13 @@ the validation participants they are knocked out (against random feature sets) a
 
 Two kinds of transition are timed, both on the validation participants. *Rest to task*: a bout's own onset; every
 recording holds one task, so this is all the dataset has, and E31 found it saturated (median 0.0 s), because the rest
-before a task is itself unfamiliar. *ID-safe to task (spliced)*: 3 s of a person's steady ID-safe movement followed by
+before a task is itself unfamiliar. *ID-safe to task (spliced)*: 6 s of a person's steady ID-safe movement followed by
 the first 3 s of one of their dangerous bouts (``get_splices``), the transition the exo has to catch; the same cut onto
 another ID-safe bout is the control for what the cut alone does. Every detector that is timed is calibrated the same
 way: its threshold lets ``SPAN_FALSE_ALARM_PCT`` % of 2 s spans of steady ID-safe movement of the training participants
-raise an alarm.
+raise an alarm, and every latency is also reported at the other levels of ``FALSE_ALARM_PCTS`` (``d13_onset.csv``;
+``d13_latency.csv`` adds the spread across participants). A supervised probe (``fit_probe``) is timed beside the SAE's
+features as the reference for what one labelled direction in the hidden state can do.
 """
 import argparse
 from dataclasses import dataclass
@@ -55,7 +61,8 @@ import torch.nn.functional as F
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'deployment'))
 import awareness as aw  # noqa: E402
-from encoder_model import WINDOW, StandardizedEncoder, load_encoder  # noqa: E402  (puts ml/common on the path)
+from encoder_model import SIGNALS, WINDOW, StandardizedEncoder, load_encoder  # noqa: E402  (puts ml/common on the path)
+import features as ft  # noqa: E402
 from models.seq_vae import LATENT_FILTERS, LATENT_STEPS, LOGVAR_CLAMP  # noqa: E402
 import sae_model as sm  # noqa: E402
 
@@ -72,10 +79,15 @@ WINDOWS = (200, 320, 400, 480, 600)              # samples: 1.0, 1.6, 2.0, 2.4, 
 FIT_SHARE, FIT_SEED = 0.75, 0                    # the novelty fits' part of the exported training windows (notebook 05)
 SPAN = 40                                        # windows after a span's first: 2 s
 STEADY_FROM = 60                                 # a bout's windows from here on hold in-task samples only (3 s)
-SPAN_FALSE_ALARM_PCT = 5.0                       # steady ID-safe 2 s spans allowed to raise an alarm
+SPAN_FALSE_ALARM_PCT = 5.0                       # steady ID-safe 2 s spans allowed to raise an alarm: the hypotheses' level
+FALSE_ALARM_PCTS = (1.0, 5.0, 10.0)              # every latency is also reported at these levels
 HOLD = 20                                        # samples in the per-sample detectors' causal mean (100 ms)
 BLEND = 20                                       # samples over which a splice's step is taken out (100 ms)
+SETTLE = 100                                     # samples for the velocity filter to forget its start (measured: 4e-5 deg/s)
+ANGLE = tuple(SIGNALS.index(f'enc_angle_{s}') for s in 'lr')
+VELOCITY = tuple(SIGNALS.index(f'enc_velo_{s}') for s in 'lr')
 REST, SPLICED = 'rest to task', 'ID-safe to task (spliced)'
+DEPLOYED, CARRIED = 'deployed weights', 'deployed weights, state carried'
 SCORES = ('Mahalanobis', 'posterior variance')
 BATCH = 256
 
@@ -97,6 +109,7 @@ class Sizes:
     n_top: int = 10                              # features knocked out and timed
     n_random_sets: int = 20
     stable_cosine: float = 0.9                   # a feature recurs when another seed has a decoder column this close
+    refit_stride: int = 10                       # analyze_d13_layer.py part E: every 10th window (0.5 s apart) refits the trees
 
 
 # ----------------------------------------------------------------------------- data
@@ -124,7 +137,9 @@ def get_fit_split(n_train: int) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.i
 
 
 def get_auroc(positive: npt.NDArray, negative: npt.NDArray) -> float:
-    """P(a positive scores above a negative), ties counted half."""
+    """P(a positive scores above a negative), ties counted half; NaN when either side is empty."""
+    if not len(positive) or not len(negative):
+        return float('nan')
     ordered = np.sort(negative)
     below = np.searchsorted(ordered, positive, 'left')
     tied = np.searchsorted(ordered, positive, 'right') - below
@@ -170,6 +185,14 @@ class SpanSet:
     signals: npt.NDArray[np.float32]
     starts: npt.NDArray[np.int64]
     labels: pd.DataFrame
+    velocity_dev: float = 0.0                    # splices: recomputed vs recorded hip velocity before the cut, max (deg/s)
+
+
+def get_context(table: pd.DataFrame) -> npt.NDArray[np.bool_]:
+    """Windows whose preceding 3 s are valid samples of the same recording: the window ending ``WINDOW`` samples earlier
+    is in the table too (``signals.npy`` has gaps, and recordings follow one another in it). (rows,)"""
+    key = table['rec'].to_numpy().astype(np.int64) * 2 ** 32 + table['end'].to_numpy()
+    return np.isin(key - WINDOW, key)
 
 
 def get_splices(table: pd.DataFrame, signals: npt.NDArray[np.float32], bouts: pd.DataFrame, rows: npt.NDArray[np.int64],
@@ -177,38 +200,49 @@ def get_splices(table: pd.DataFrame, signals: npt.NDArray[np.float32], bouts: pd
     """Familiar movement cut over to another movement, built from recordings that each hold one task.
 
     The dataset has no recording that goes from walking into a dangerous task, so every bout's first windows follow rest.
-    Here 3 s of a person's steady ID-safe movement are followed by the first 3 s of one of their bouts (dangerous, or
+    Here 6 s of a person's steady ID-safe movement are followed by the first 3 s of one of their bouts (dangerous, or
     ID-safe as the control that shows what the cut alone does). The step at the cut is removed by shifting what follows
-    by the difference, fading to nothing over ``BLEND`` samples.
+    by the difference, fading to nothing over ``BLEND`` samples, and the hip velocity after the cut is recomputed from
+    the spliced angle with the filter's state carried across it. The first 3 s are context only (the carried-state arm,
+    the median's history): the spans' first window is the 3 s before the cut.
     """
     starts, subject = table['start'].to_numpy(), table['subject'].astype(str).to_numpy()
     long_enough = bouts[bouts['n'] > STEADY_FROM]
-    familiar = long_enough[long_enough['controller_class'] == aw.ID]
-    steady = np.concatenate([np.c_[rows[f + STEADY_FROM:f + n], np.full(n - STEADY_FROM, b)]           # (table row, bout)
+    familiar = long_enough[(long_enough['controller_class'] == aw.ID) & (long_enough['n'] > 2 * STEADY_FROM)]
+    if not len(familiar):
+        raise ValueError('no ID-safe bout holds 6 s of steady movement to splice from')
+    steady = np.concatenate([np.c_[rows[f + 2 * STEADY_FROM:f + n], np.full(n - 2 * STEADY_FROM, b)]   # (table row, bout)
                              for b, f, n in zip(familiar.index, familiar['first'], familiar['n'])])
-    pieces, labels = [], []
+    pieces, labels, velocity_dev = [], [], 0.0
     for regime in (aw.DANGEROUS, aw.ID):
         targets = long_enough[long_enough['controller_class'] == regime]
         for b in rng.permutation(targets.index)[:per_class]:
             after = rows[targets.at[b, 'first'] + STEADY_FROM]                                # the bout's first 3 s in the task
             usable = steady[(steady[:, 1] != b) & (subject[steady[:, 0]] == subject[after]), 0]
             for before in rng.choice(usable, min(per_bout, len(usable)), replace = False):
-                a = np.array(signals[starts[before]:starts[before] + WINDOW])                 # (600, 16)
-                c = np.array(signals[starts[after]:starts[after] + WINDOW])
+                a = np.array(signals[starts[before] - WINDOW:starts[before] + WINDOW])        # (1200, 16), one bout
+                c = np.array(signals[starts[after]:starts[after] + WINDOW])                   # (600, 16)
                 c[:BLEND] -= (c[0] - a[-1]) * (1 - np.arange(BLEND)[:, None] / BLEND)
-                pieces.append(np.concatenate([a, c]))
+                piece = np.concatenate([a, c])                                                # (1800, 16)
+                for angle, velocity in zip(ANGLE, VELOCITY):
+                    recomputed = ft.get_causal_velocity(piece[:, angle])
+                    velocity_dev = max(velocity_dev, float(np.abs(recomputed[SETTLE:len(a)] - a[SETTLE:, velocity]).max()))
+                    piece[len(a):, velocity] = recomputed[len(a):]
+                pieces.append(piece)
                 labels.append({'rec': targets.at[b, 'rec'], 'onset_end': targets.at[b, 'onset_end'], 'task': targets.at[b, 'task'],
-                               'controller_class': regime})
+                               'controller_class': regime, 'subject': subject[after]})
     if not pieces:
         raise ValueError('no validation participant has both steady ID-safe movement and another bout longer than 3 s')
-    span_starts = 2 * WINDOW * np.arange(len(pieces))[:, None] + STRIDE * np.arange(SPAN + 1)   # (pairs, 41)
-    return SpanSet(np.concatenate(pieces), span_starts, pd.DataFrame(labels))
+    span_starts = 3 * WINDOW * np.arange(len(pieces))[:, None] + WINDOW + STRIDE * np.arange(SPAN + 1)   # (pairs, 41)
+    return SpanSet(np.concatenate(pieces), span_starts, pd.DataFrame(labels), velocity_dev)
 
 
-def sample_rows(table: pd.DataFrame, split: str, per_class: int, rng: np.random.Generator) -> npt.NDArray[np.int64]:
-    """Up to ``per_class`` in-task windows of each controller class from one participant split, as sorted table rows."""
+def sample_rows(table: pd.DataFrame, split: str, per_class: int, rng: np.random.Generator,
+                keep: npt.NDArray[np.bool_]) -> npt.NDArray[np.int64]:
+    """Up to ``per_class`` in-task windows of each controller class from one participant split, among the rows in
+    ``keep``, as sorted table rows."""
     cls = table['controller_class'].astype(str).to_numpy()
-    usable = ((table['split'] == split) & table['in_task']).to_numpy()
+    usable = ((table['split'] == split) & table['in_task']).to_numpy() & keep
     picks = []
     for regime in aw.REGIMES:
         candidates = np.flatnonzero(usable & (cls == regime))
@@ -218,9 +252,11 @@ def sample_rows(table: pd.DataFrame, split: str, per_class: int, rng: np.random.
     return np.sort(np.concatenate(picks))
 
 
-def iter_windows(signals: npt.NDArray[np.float32], starts: npt.NDArray[np.int64], device: torch.device, batch: int = BATCH):
-    """Batches of raw 3 s windows from ``signals.npy`` (n_samples, 16), oldest sample first. Yields (B, 16, 600)."""
-    offsets = np.arange(WINDOW)
+def iter_windows(signals: npt.NDArray[np.float32], starts: npt.NDArray[np.int64], device: torch.device, batch: int = BATCH,
+                 length: int = WINDOW):
+    """Batches of raw windows of ``length`` samples from ``signals.npy`` (n_samples, 16), oldest sample first.
+    Yields (B, 16, length)."""
+    offsets = np.arange(length)
     for i in range(0, len(starts), batch):
         x = signals[starts[i:i + batch, None] + offsets]                                  # (B, W, 16)
         if not np.isfinite(x).all():
@@ -253,17 +289,31 @@ def clamp_logvar(logvar: npt.NDArray) -> npt.NDArray[np.float32]:
 
 
 @torch.inference_mode()
+def encode_lengths(encoder: StandardizedEncoder, signals: npt.NDArray[np.float32], starts: npt.NDArray[np.int64],
+                   windows: tuple[int, ...], device: torch.device, carried: bool = False
+                   ) -> dict[int, dict[str, npt.NDArray[np.float32]]]:
+    """The newest ``window`` samples of each 3 s window through the encoder, per window length: mu, logvar (N, 32) and
+    the hidden state at the window's end (N, 64).
+
+    As deployed the LSTM starts at rest at the window's first sample. With ``carried`` it has run on from 3 s before
+    the 3 s window (every start needs that context, ``get_context``) and only the newest ``window`` hidden states are
+    pooled: what a recurrence that is never reset would give, if it forgets within those seconds (H1)."""
+    lead = WINDOW if carried else 0
+    parts = {w: {'mu': [], 'logvar': [], 'h_end': []} for w in windows}
+    for x in iter_windows(signals, starts - lead, device, length = WINDOW + lead):
+        full = get_hidden(encoder, x) if carried else None                                 # (B, 1200, 64)
+        for window in windows:
+            hidden = full[:, -window:] if carried else get_hidden(encoder, x[:, :, WINDOW - window:])   # (B, window, 64)
+            mu, logvar = get_latent(encoder, get_pooled(hidden))
+            for key, value in (('mu', mu), ('logvar', logvar.clamp(-LOGVAR_CLAMP, LOGVAR_CLAMP)), ('h_end', hidden[:, -1])):
+                parts[window][key].append(value.cpu().numpy())
+    return {w: {k: np.concatenate(v) for k, v in p.items()} for w, p in parts.items()}
+
+
 def encode(encoder: StandardizedEncoder, signals: npt.NDArray[np.float32], starts: npt.NDArray[np.int64], window: int,
            device: torch.device) -> dict[str, npt.NDArray[np.float32]]:
-    """The newest ``window`` samples of each 3 s window through the encoder: mu, logvar (N, 32) and the hidden state at
-    the window's end (N, 64)."""
-    parts = {'mu': [], 'logvar': [], 'h_end': []}
-    for x in iter_windows(signals, starts, device):
-        hidden = get_hidden(encoder, x[:, :, WINDOW - window:])
-        mu, logvar = get_latent(encoder, get_pooled(hidden))
-        for key, value in (('mu', mu), ('logvar', logvar.clamp(-LOGVAR_CLAMP, LOGVAR_CLAMP)), ('h_end', hidden[:, -1])):
-            parts[key].append(value.cpu().numpy())
-    return {k: np.concatenate(v) for k, v in parts.items()}
+    """One length of ``encode_lengths``, the LSTM starting at rest as deployed."""
+    return encode_lengths(encoder, signals, starts, (window,), device)[window]
 
 
 def get_scores(fit: aw.NoveltyFit, mu: npt.NDArray, logvar: npt.NDArray) -> dict[str, npt.NDArray[np.float64]]:
@@ -273,9 +323,20 @@ def get_scores(fit: aw.NoveltyFit, mu: npt.NDArray, logvar: npt.NDArray) -> dict
 
 # ----------------------------------------------------------------------------- alarms
 
-def get_span_threshold(span_maxima: npt.NDArray) -> float:
-    """The level ``SPAN_FALSE_ALARM_PCT`` % of calibration spans' largest values exceed. (spans,) -> scalar."""
-    return float(np.percentile(span_maxima, 100 - SPAN_FALSE_ALARM_PCT))
+def get_span_threshold(span_maxima: npt.NDArray, false_alarm_pct: float = SPAN_FALSE_ALARM_PCT) -> float:
+    """The level ``false_alarm_pct`` % of calibration spans' largest values exceed. (spans,) -> scalar."""
+    return float(np.percentile(span_maxima, 100 - false_alarm_pct))
+
+
+def time_alarms(values: npt.NDArray, calibration: npt.NDArray, step_s: float, labels: pd.DataFrame, transition: str,
+                detector: str) -> pd.DataFrame:
+    """One detector on one set of transitions at every level of ``FALSE_ALARM_PCTS``: the transitions' labels with the
+    seconds to the first alarm (NaN if none in the span). ``values`` (transitions, T) and ``calibration`` (spans, T')
+    are the detector's values over time, larger = more alarming."""
+    maxima = calibration.max(axis = 1)
+    return pd.concat([labels.assign(transition = transition, detector = detector, false_alarm_pct = pct,
+                                    latency_s = get_first_crossing(values, get_span_threshold(maxima, pct), step_s))
+                      for pct in FALSE_ALARM_PCTS], ignore_index = True)
 
 
 def get_first_crossing(values: npt.NDArray, threshold: float, step_s: float) -> npt.NDArray[np.float64]:
@@ -292,14 +353,38 @@ def summarize_latency(latency: npt.NDArray[np.float64]) -> dict[str, float]:
             'p90_s': float(np.percentile(latency[caught], 90)) if caught.any() else np.nan}
 
 
+def get_latency_table(onset: pd.DataFrame) -> pd.DataFrame:
+    """Per transition kind, class, detector and false-alarm level: ``summarize_latency`` over the transitions, and the
+    spread of the same numbers across participants (a pooled median over few bouts hides who it comes from)."""
+    keys = ['transition', 'controller_class', 'detector', 'false_alarm_pct']
+    rows = []
+    for key, group in onset.groupby(keys, sort = False):
+        people = [summarize_latency(g['latency_s'].to_numpy()) for _, g in group.groupby(group['subject'].astype(str))]
+        medians = np.array([p['median_s'] for p in people], dtype = np.float64)
+        rows.append({**dict(zip(keys, key)), **summarize_latency(group['latency_s'].to_numpy()), 'people': len(people),
+                     'person_alarm_pct_min': min(p['alarm_pct'] for p in people),
+                     'person_median_s_min': np.nanmin(medians) if np.isfinite(medians).any() else np.nan,
+                     'person_median_s_max': np.nanmax(medians) if np.isfinite(medians).any() else np.nan})
+    return pd.DataFrame(rows)
+
+
 @torch.inference_mode()
-def time_encoder(encoder: StandardizedEncoder, window: int, device: torch.device, calls: int = 50) -> float:
-    """Median milliseconds per batch-1 encode on this machine (not the Jetson). Random input; latency ignores values."""
+def time_encoder(encoder: StandardizedEncoder, window: int, device: torch.device, calls: int = 50, carried: bool = False) -> float:
+    """Median milliseconds per batch-1 encode on this machine (not the Jetson). Random input; latency ignores values.
+    ``carried``: one 50 ms tick of a recurrence that is never reset, ``STRIDE`` new samples from a kept state, then the
+    pooling of ``window`` stored hidden states."""
+    lstm = encoder.vae.encoder
     x = torch.randn(1, 16, window, device = device)
+    state = tuple(torch.zeros(lstm.num_layers, 1, lstm.hidden_size, device = device) for _ in range(2))
     times = []
     for i in range(calls + 10):
         t0 = time.perf_counter()
-        get_latent(encoder, get_pooled(get_hidden(encoder, x)))[0].cpu()
+        if carried:
+            new = lstm(((x[:, :, -STRIDE:] - encoder.signal_mean) / encoder.signal_std).transpose(1, 2), state)[0]   # (1, 10, 64)
+            hidden = torch.cat([x.new_zeros(1, window - STRIDE, lstm.hidden_size), new], dim = 1)
+        else:
+            hidden = get_hidden(encoder, x)
+        get_latent(encoder, get_pooled(hidden))[0].cpu()
         if i >= 10:
             times.append(1e3 * (time.perf_counter() - t0))
     return float(np.median(times))
@@ -309,42 +394,59 @@ def time_encoder(encoder: StandardizedEncoder, window: int, device: torch.device
 
 def run_truncation(encoders: dict[str, StandardizedEncoder], table: pd.DataFrame, signals: npt.NDArray[np.float32],
                    fit_rows: npt.NDArray[np.int64], eval_rows: npt.NDArray[np.int64], calibration: npt.NDArray[np.int64],
-                   transitions: dict[str, SpanSet], device: torch.device) -> tuple[pd.DataFrame, pd.DataFrame, aw.NoveltyFit]:
-    """Part A. ``encoders`` maps a label to an encoder; 'deployed weights' is run at every length in ``WINDOWS``, any
-    other label at 1 s only. ``calibration`` holds (spans, 41) table rows of steady ID-safe movement. Returns the summary
-    table, the per-transition latencies (long), and the 3 s novelty fit."""
+                   transitions: dict[str, SpanSet], context: npt.NDArray[np.bool_], device: torch.device
+                   ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, aw.NoveltyFit]:
+    """Part A. ``encoders`` maps a label to an encoder, ``DEPLOYED`` first: it is run at every length in ``WINDOWS``,
+    as deployed and with its state carried (``CARRIED``); any other label at 1 s only. ``calibration`` holds
+    (spans, 41) table rows of steady ID-safe movement; every evaluated window has its 3 s of context. Returns the
+    summary table, the per-transition latencies (long, every false-alarm level), the AUROCs per participant, and the
+    deployed 3 s novelty fit."""
     starts = table['start'].to_numpy()
     cls = table['controller_class'].astype(str).to_numpy()[eval_rows]
-    reference_end, deployed_fit, summary, per_bout = None, None, [], []
-    for label, encoder in encoders.items():
-        for window in sorted(WINDOWS if label == 'deployed weights' else WINDOWS[:1], reverse = True):
-            fitted = encode(encoder, signals, starts[fit_rows], window, device)
-            fit = aw.fit_novelty(fitted['mu'], fitted['logvar'])
-            sample = encode(encoder, signals, starts[eval_rows], window, device)
+    person = table['subject'].astype(str).to_numpy()[eval_rows]
+    arms = [(label, encoder, False, WINDOWS if label == DEPLOYED else WINDOWS[:1]) for label, encoder in encoders.items()]
+    arms.insert(1, (CARRIED, encoders[DEPLOYED], True, WINDOWS))
+    reference_end, deployed_fit, summary, per_bout, per_person = None, None, [], [], []
+    for label, encoder, carried, windows in arms:
+        fit_starts = starts[fit_rows[context[fit_rows]] if carried else fit_rows]
+        encoded = {k: encode_lengths(encoder, signals, v, windows, device, carried)
+                   for k, v in (('fit', fit_starts), ('eval', starts[eval_rows]), ('calibration', starts[calibration.ravel()]))}
+        encoded.update({k: encode_lengths(encoder, t.signals, t.starts.ravel(), windows, device, carried)
+                        for k, t in transitions.items()})
+        for window in sorted(windows, reverse = True):
+            fit = aw.fit_novelty(encoded['fit'][window]['mu'], encoded['fit'][window]['logvar'])
+            sample = encoded['eval'][window]
             scores = get_scores(fit, sample['mu'], sample['logvar'])
-            spans = {'calibration': encode(encoder, signals, starts[calibration.ravel()], window, device),
-                     **{k: encode(encoder, t.signals, t.starts.ravel(), window, device) for k, t in transitions.items()}}
-            span_scores = {k: {s: v.reshape(-1, SPAN + 1) for s, v in get_scores(fit, e['mu'], e['logvar']).items()}
-                           for k, e in spans.items()}
-            row = {'encoder': label, 'window_s': window / RATE_HZ, 'encode_ms_here': time_encoder(encoder, window, device)}
-            if label == 'deployed weights':
-                if window == WINDOW:
-                    reference_end, deployed_fit = sample['h_end'], fit
+            span_scores = {k: {s: v.reshape(-1, SPAN + 1) for s, v in
+                               get_scores(fit, encoded[k][window]['mu'], encoded[k][window]['logvar']).items()}
+                           for k in ('calibration', *transitions)}
+            row = {'encoder': label, 'window_s': window / RATE_HZ, 'n_fit_windows': len(fit_starts),
+                   'encode_ms_here': time_encoder(encoder, window, device, carried = carried)}
+            if label == DEPLOYED and window == WINDOW:
+                reference_end, deployed_fit = sample['h_end'], fit
+            if encoder is encoders[DEPLOYED]:
                 row['h_end_rel_rms'] = float(np.sqrt(np.mean((sample['h_end'] - reference_end) ** 2)
                                                      / np.mean(reference_end ** 2)))
             for score in SCORES:
-                row[f'AUROC dangerous, {score}'] = get_auroc(scores[score][cls == aw.DANGEROUS], scores[score][cls == aw.ID])
-                row[f'AUROC unfamiliar, {score}'] = get_auroc(scores[score][cls != aw.ID], scores[score][cls == aw.ID])
-                threshold = get_span_threshold(span_scores['calibration'][score].max(axis = 1))
+                value, danger, familiar = scores[score], cls == aw.DANGEROUS, cls == aw.ID
+                row[f'AUROC dangerous, {score}'] = get_auroc(value[danger], value[familiar])
+                row[f'AUROC unfamiliar, {score}'] = get_auroc(value[~familiar], value[familiar])
+                for who in np.unique(person):
+                    m = person == who
+                    per_person.append({'encoder': label, 'window_s': window / RATE_HZ, 'score': score, 'subject': who,
+                                       'n_dangerous': int((m & danger).sum()), 'n_id': int((m & familiar).sum()),
+                                       'AUROC dangerous': get_auroc(value[m & danger], value[m & familiar]),
+                                       'AUROC unfamiliar': get_auroc(value[m & ~familiar], value[m & familiar])})
                 for name, transition in transitions.items():
-                    latency = get_first_crossing(span_scores[name][score], threshold, STRIDE / RATE_HZ)
-                    per_bout.append(transition.labels.assign(transition = name, latency_s = latency,
-                                                             detector = f'{label}, {window / RATE_HZ:.1f} s window, {score}'))
+                    timed = time_alarms(span_scores[name][score], span_scores['calibration'][score], STRIDE / RATE_HZ,
+                                        transition.labels, name, f'{label}, {window / RATE_HZ:.1f} s window, {score}')
+                    per_bout.append(timed)
+                    primary = timed[timed['false_alarm_pct'] == SPAN_FALSE_ALARM_PCT]
                     for regime in (aw.DANGEROUS, aw.ID):
-                        stats = summarize_latency(latency[(transition.labels['controller_class'] == regime).to_numpy()])
+                        stats = summarize_latency(primary.loc[primary['controller_class'] == regime, 'latency_s'].to_numpy())
                         row.update({f'{name}, {regime}: {k}, {score}': v for k, v in stats.items()})
             summary.append(row)
-    return pd.DataFrame(summary), pd.concat(per_bout, ignore_index = True), deployed_fit
+    return pd.DataFrame(summary), pd.concat(per_bout, ignore_index = True), pd.DataFrame(per_person), deployed_fit
 
 
 # ----------------------------------------------------------------------------- part B: the SAEs
@@ -466,63 +568,109 @@ def fit_hidden_gaussian(encoder: StandardizedEncoder, signals: npt.NDArray[np.fl
 
 
 @torch.inference_mode()
+def fit_probe(encoder: StandardizedEncoder, signals: npt.NDArray[np.float32], starts_familiar: npt.NDArray[np.int64],
+              starts_dangerous: npt.NDArray[np.int64], skip: int, time_stride: int, device: torch.device
+              ) -> tuple[torch.Tensor, torch.Tensor]:
+    """One supervised direction in the hidden state: Fisher's linear discriminant between dangerous and ID-safe hidden
+    states (the inverse of the pooled within-class covariance times the difference of the means). Returns the ID-safe
+    mean (64,) and the direction (64,). The SAE's features are found without labels; this is what a single labelled
+    direction can do with the same hidden state, the reference the chosen features are read against."""
+    means, covs = [], []
+    for starts in (starts_familiar, starts_dangerous):
+        flat = torch.cat([get_hidden(encoder, x)[:, skip::time_stride].reshape(-1, encoder.vae.encoder.hidden_size).cpu().double()
+                          for x in iter_windows(signals, starts, device)])                # (M, 64) float64 on the CPU
+        means.append(flat.mean(dim = 0))
+        covs.append(torch.cov(flat.T))
+    within = (covs[0] + covs[1]) / 2 + 1e-6 * torch.eye(len(means[0]), dtype = torch.float64)
+    direction = torch.linalg.solve(within, means[1] - means[0])
+    return means[0].float().to(device), direction.float().to(device)
+
+
+@torch.inference_mode()
 def get_streams(encoder: StandardizedEncoder, sae: sm.TopKSAE, features: npt.NDArray[np.int64],
-                gaussian: tuple[torch.Tensor, torch.Tensor], signals: npt.NDArray[np.float32], starts: npt.NDArray[np.int64],
-                skip: int, device: torch.device) -> dict[str, npt.NDArray[np.float32]]:
+                gaussian: tuple[torch.Tensor, torch.Tensor], probe: tuple[torch.Tensor, torch.Tensor],
+                signals: npt.NDArray[np.float32], starts: npt.NDArray[np.int64], skip: int, device: torch.device
+                ) -> dict[str, npt.NDArray[np.float32]]:
     """Per-sample detectors read from the hidden state, after each window's first ``skip`` samples, each as a 100 ms
-    causal mean: the summed activation of ``features``, and the hidden state's squared Mahalanobis distance. (N, W - skip)."""
+    causal mean: the summed activation of ``features``, the hidden state's squared Mahalanobis distance, and its
+    projection on the supervised ``probe`` direction. (N, W - skip)."""
     picked = torch.as_tensor(features, device = device)
-    out = {'SAE features': [], 'hidden-state Mahalanobis': []}
+    out = {'SAE features': [], 'hidden-state Mahalanobis': [], 'supervised probe': []}
     for x in iter_windows(signals, starts, device):
         hidden = get_hidden(encoder, x)
         b, w, h = hidden.shape
         active = sae.encode(hidden.reshape(-1, h))[:, picked].sum(dim = 1).reshape(b, w)
         centered = hidden - gaussian[0]
         distance = torch.einsum('bwi,ij,bwj->bw', centered, gaussian[1], centered)
-        for key, value in (('SAE features', active), ('hidden-state Mahalanobis', distance)):
+        projection = torch.einsum('bwi,i->bw', hidden - probe[0], probe[1])
+        for key, value in (('SAE features', active), ('hidden-state Mahalanobis', distance), ('supervised probe', projection)):
             out[key].append(get_causal_mean(value)[:, skip:].cpu().numpy())
     return {k: np.concatenate(v) for k, v in out.items()}
 
 
 # ----------------------------------------------------------------------------- one seed, end to end
 
-def run_seed(seed: int, table: pd.DataFrame, signals: npt.NDArray[np.float32], runs: Path, artifacts: Path, sizes: Sizes,
-             device: torch.device) -> dict[str, pd.DataFrame | dict]:
-    """Parts A to C for one LSTM-VAE seed. Returns the result tables (each with a ``seed`` column) and a summary."""
+@dataclass(frozen = True)
+class SampleSets:
+    """The windows one seed reads, as table rows unless noted. Every evaluated window has its 3 s of context."""
+    fit_rows: npt.NDArray[np.int64]              # the deployed novelty fit windows
+    sae_rows: npt.NDArray[np.int64]              # training participants: the SAEs' fit
+    select_rows: npt.NDArray[np.int64]           # training participants: feature choice, the supervised probe
+    eval_rows: npt.NDArray[np.int64]             # validation participants: everything reported per window
+    calibration: npt.NDArray[np.int64]           # (spans, 41) steady ID-safe movement of the training participants
+    transitions: dict[str, SpanSet]              # validation participants
+
+
+def get_sample_sets(seed: int, run: Path, table: pd.DataFrame, signals: npt.NDArray[np.float32], sizes: Sizes,
+                    context: npt.NDArray[np.bool_]) -> tuple[SampleSets, np.random.Generator]:
+    """One seed's samples, and the generator after drawing them. ``analyze_d13_layer.py`` calls this too, so the whole
+    layer is timed on the same transitions and calibrated on the same spans as the encoder."""
     rng = np.random.default_rng(seed)
-    run = runs / DETECTOR.format(seed = seed)
-    encoder, _ = load_encoder(run)
-    encoder = encoder.to(device)
-    encoders = {'deployed weights': encoder}
-    if (runs / TRAINED_1S.format(seed = seed) / 'best.pt').exists():
-        encoders['trained at 1 s (E31)'] = load_encoder(runs / TRAINED_1S.format(seed = seed))[0].to(device)
-    else:
-        print(f'seed {seed}: no {TRAINED_1S.format(seed = seed)}/best.pt here; the retrained 1 s reference is left out')
     export = np.load(run / 'latents.npz')
     fit_idx, _ = get_fit_split(int(export['is_train'].sum()))
     fit_rows = export['rows'][export['is_train']][fit_idx]
     starts = table['start'].to_numpy()
-    cls_all = table['controller_class'].astype(str).to_numpy()
-
-    # samples: SAE fit and feature selection on the training participants, everything reported on validation
-    sae_rows = sample_rows(table, 'train', sizes.per_class_fit, rng)
-    select_rows = sample_rows(table, 'train', sizes.per_class_eval, rng)
-    eval_rows = sample_rows(table, 'val', sizes.per_class_eval, rng)
+    subject = table['subject'].astype(str).to_numpy()
+    sae_rows = sample_rows(table, 'train', sizes.per_class_fit, rng, context)
+    select_rows = sample_rows(table, 'train', sizes.per_class_eval, rng, context)
+    eval_rows = sample_rows(table, 'val', sizes.per_class_eval, rng, context)
     train_bouts, train_order = get_bouts(table, 'train')
     steady = train_bouts[(train_bouts['controller_class'] == aw.ID) & (train_bouts['n'] > STEADY_FROM + SPAN)]
     steady = steady.sample(min(sizes.calibration_spans, len(steady)), random_state = seed)
-    calibration = get_span_rows(steady, train_order, STEADY_FROM)                         # (spans, 41) steady ID-safe
     val_bouts, val_order = get_bouts(table, 'val')
-    onsets = val_bouts[val_bouts['true_onset'] & (val_bouts['n'] > SPAN)].reset_index(drop = True)
+    onsets = val_bouts[val_bouts['true_onset'] & (val_bouts['n'] > SPAN) & context[val_order[val_bouts['first'].to_numpy()]]]
+    onsets = onsets.reset_index(drop = True).assign(subject = lambda f: subject[val_order[f['first'].to_numpy()]])
     if not len(steady) or not (onsets['controller_class'] == aw.DANGEROUS).any():
         raise ValueError('no steady ID-safe training bouts, or no dangerous validation bout with a known onset')
     transitions = {REST: SpanSet(signals, starts[get_span_rows(onsets, val_order, 0)],     # (bouts, 41) from the onset
-                                 onsets[['rec', 'onset_end', 'task', 'controller_class']]),
+                                 onsets[['rec', 'onset_end', 'task', 'controller_class', 'subject']]),
                    SPLICED: get_splices(table, signals, val_bouts, val_order, sizes.splice_bouts_per_class,
                                         sizes.splices_per_bout, rng)}
+    sets = SampleSets(fit_rows, sae_rows, select_rows, eval_rows, get_span_rows(steady, train_order, STEADY_FROM), transitions)
+    return sets, rng
+
+
+def run_seed(seed: int, table: pd.DataFrame, signals: npt.NDArray[np.float32], runs: Path, artifacts: Path, sizes: Sizes,
+             device: torch.device) -> dict[str, pd.DataFrame | dict]:
+    """Parts A to C for one LSTM-VAE seed. Returns the result tables (each with a ``seed`` column) and a summary."""
+    run = runs / DETECTOR.format(seed = seed)
+    encoder, _ = load_encoder(run)
+    encoder = encoder.to(device)
+    encoders = {DEPLOYED: encoder}
+    if (runs / TRAINED_1S.format(seed = seed) / 'best.pt').exists():
+        encoders['trained at 1 s (E31)'] = load_encoder(runs / TRAINED_1S.format(seed = seed))[0].to(device)
+    else:
+        print(f'seed {seed}: no {TRAINED_1S.format(seed = seed)}/best.pt here; the retrained 1 s reference is left out')
+    context = get_context(table)
+    sets, rng = get_sample_sets(seed, run, table, signals, sizes, context)
+    fit_rows, sae_rows, select_rows, eval_rows = sets.fit_rows, sets.sae_rows, sets.select_rows, sets.eval_rows
+    calibration, transitions = sets.calibration, sets.transitions
+    starts = table['start'].to_numpy()
+    cls_all = table['controller_class'].astype(str).to_numpy()
 
     # part A
-    truncation, onset_long, fit = run_truncation(encoders, table, signals, fit_rows, eval_rows, calibration, transitions, device)
+    truncation, onset_long, per_person, fit = run_truncation(encoders, table, signals, fit_rows, eval_rows, calibration,
+                                                             transitions, context, device)
     check = encode(encoder, signals, starts[eval_rows[:BATCH]], WINDOW, device)
     with torch.inference_mode():
         direct = encoder(next(iter_windows(signals, starts[eval_rows[:BATCH]], device)))
@@ -617,14 +765,14 @@ def run_seed(seed: int, table: pd.DataFrame, signals: npt.NDArray[np.float32], r
     # time the per-sample detectors against the onset: the window ending 2 s into each bout holds 1 s before and 2 s after
     skip = WINDOW - SPAN * STRIDE
     gaussian = fit_hidden_gaussian(encoder, signals, starts[calibration[:, -1]], skip, device)
-    calibration_streams = get_streams(encoder, sae, top, gaussian, signals, starts[calibration[:, -1]], skip, device)
+    probe = fit_probe(encoder, signals, starts[select_rows[cls_select == aw.ID]], starts[select_rows[cls_select == aw.DANGEROUS]],
+                      skip, sizes.time_stride, device)
+    calibration_streams = get_streams(encoder, sae, top, gaussian, probe, signals, starts[calibration[:, -1]], skip, device)
     stream_long = []
     for name, transition in transitions.items():
-        streams = get_streams(encoder, sae, top, gaussian, transition.signals, transition.starts[:, -1], skip, device)
-        for detector, values in streams.items():
-            threshold = get_span_threshold(calibration_streams[detector].max(axis = 1))
-            stream_long.append(transition.labels.assign(transition = name, detector = f'per sample, {detector}',
-                                                        latency_s = get_first_crossing(values, threshold, 1 / RATE_HZ)))
+        streams = get_streams(encoder, sae, top, gaussian, probe, transition.signals, transition.starts[:, -1], skip, device)
+        stream_long += [time_alarms(values, calibration_streams[detector], 1 / RATE_HZ, transition.labels, name,
+                                    f'per sample, {detector}') for detector, values in streams.items()]
     onset_long = pd.concat([onset_long, *stream_long], ignore_index = True)
 
     # the latent steps' shares as a dangerous movement fills the window from its newest end
@@ -641,24 +789,27 @@ def run_seed(seed: int, table: pd.DataFrame, signals: npt.NDArray[np.float32], r
     knockout = pd.DataFrame(knockout)
     random_sets = knockout[knockout['set'].str.startswith('random')]
     base, hit = (knockout.loc[knockout['set'] == s, 'AUROC dangerous, Mahalanobis'].iat[0] for s in ('none', 'top by attribution (train)'))
-    latency = onset_long.groupby(['transition', 'controller_class', 'detector'])['latency_s'].agg(
-        n = 'size', alarm_pct = lambda s: 100 * s.notna().mean(), median_s = 'median').round(3).reset_index()
-    row_3s = truncation[(truncation['encoder'] == 'deployed weights') & (truncation['window_s'] == WINDOW / RATE_HZ)].iloc[0]
+    latency = get_latency_table(onset_long)
+    row_3s = truncation[(truncation['encoder'] == DEPLOYED) & (truncation['window_s'] == WINDOW / RATE_HZ)].iloc[0]
     chosen_quality = next(r for r in quality if r['n_features'] == sizes.chosen_features and r['sae_seed'] == sizes.sae_seeds[0])
     summary = {'seed': seed, 'run': run.name, 'n_fit_windows': len(fit_rows), 'n_eval_windows': len(eval_rows),
-               'n_calibration_spans': len(steady),
+               'n_calibration_spans': len(calibration),
+               'windows with 3 s of context (%)': 100 * float(context.mean()),
+               'splice velocity recomputed vs recorded before the cut, max (deg/s)': transitions[SPLICED].velocity_dev,
                'n_transitions': {k: t.labels['controller_class'].value_counts().to_dict() for k, t in transitions.items()},
                'chosen_sae': chosen, 'top_features': top.tolist(),
                'AUROC dangerous 3 s, Mahalanobis': row_3s['AUROC dangerous, Mahalanobis'],
-               'h_end_rel_rms by window_s': truncation[truncation['encoder'] == 'deployed weights'].set_index('window_s')['h_end_rel_rms'].to_dict(),
+               'h_end_rel_rms by window_s': truncation[truncation['encoder'] == DEPLOYED].set_index('window_s')['h_end_rel_rms'].to_dict(),
+               'h_end_rel_rms by window_s, state carried': truncation[truncation['encoder'] == CARRIED].set_index('window_s')['h_end_rel_rms'].to_dict(),
                'chosen fvu_val': chosen_quality['fvu_val'], 'chosen stable_share': chosen_quality['stable_share'],
                'top set share of the distance gap (val)': float(gap[top].sum() / distance_gap),
                'knockout AUROC drop, top set': float(base - hit),
                'knockout AUROC drop, random sets (mean, max)': [float((base - random_sets['AUROC dangerous, Mahalanobis']).mean()),
                                                                 float((base - random_sets['AUROC dangerous, Mahalanobis']).max())],
-               'latency by transition, class and detector': latency.to_dict('records')}
-    tables = {'truncation': truncation, 'sae_quality': pd.DataFrame(quality), 'features': features,
-              'attribution_steps': pd.DataFrame(step_rows), 'knockout': knockout, 'onset': onset_long}
+               f'latency at {SPAN_FALSE_ALARM_PCT:g}% span false alarms': latency[latency['false_alarm_pct'] == SPAN_FALSE_ALARM_PCT]
+               .drop(columns = 'false_alarm_pct').round(3).to_dict('records')}
+    tables = {'truncation': truncation, 'per_person': per_person, 'sae_quality': pd.DataFrame(quality), 'features': features,
+              'attribution_steps': pd.DataFrame(step_rows), 'knockout': knockout, 'onset': onset_long, 'latency': latency}
     return {**{k: v.assign(seed = seed) for k, v in tables.items()}, 'summary': summary}
 
 
@@ -680,14 +831,15 @@ def main(argv: list[str] | None = None, sizes: Sizes = Sizes()) -> None:
         results.append(run_seed(seed, table, signals, a.runs, a.artifacts, sizes, device))
         print(f'seed {seed} ({time.time() - t0:.0f} s): {json.dumps(results[-1]["summary"], indent = 2, default = str)}')
     a.out.mkdir(parents = True, exist_ok = True)
-    for name in ('truncation', 'sae_quality', 'features', 'attribution_steps', 'knockout', 'onset'):
+    for name in ('truncation', 'per_person', 'sae_quality', 'features', 'attribution_steps', 'knockout', 'onset', 'latency'):
         frame = pd.concat([r[name] for r in results], ignore_index = True)
         frame.insert(0, 'seed', frame.pop('seed'))
         frame.to_csv(a.out / f'd13_{name}.csv', index = False, float_format = '%.6g')
     meta = json.loads((a.data_dir / 'meta.json').read_text()) if (a.data_dir / 'meta.json').exists() else {}
     (a.out / 'd13_summary.json').write_text(json.dumps(
         {'git_sha': get_git_sha(), 'data_version': meta.get('data_version'), 'device': str(device), 'torch': torch.__version__,
-         'span_false_alarm_pct': SPAN_FALSE_ALARM_PCT, 'seeds': [r['summary'] for r in results]}, indent = 2, default = str))
+         'span_false_alarm_pct': SPAN_FALSE_ALARM_PCT, 'false_alarm_pcts': FALSE_ALARM_PCTS,
+         'seeds': [r['summary'] for r in results]}, indent = 2, default = str))
     print(f'wrote {a.out}/d13_*.csv and d13_summary.json in {time.time() - t0:.0f} s')
 
 

@@ -1,9 +1,10 @@
-"""The one check for D13 (sae_model.py, analyze_d13.py), runnable without the data or a trained run:
-python deployment/test_d13.py
+"""The one check for D13 (sae_model.py, analyze_d13.py, analyze_d13_layer.py), runnable without the data or a trained
+run: python deployment/test_d13.py
 
 Checks the pieces against brute force (bouts and onsets, the causal mean, the SAE's sparsity and recovery of a planted
-dictionary, the exact attribution and knockout against editing the hidden state itself), then runs the whole analysis
-on a small synthetic dataset with a randomly initialized LSTM-VAE and checks what it writes.
+dictionary, the exact attribution and knockout against editing the hidden state itself, the carried state against one
+long pass, the layer's median against ``aw.CausalMedian``), then runs both analyses on a small synthetic dataset with
+randomly initialized encoders and a small fitted bundle, and checks what they write.
 """
 import json
 from pathlib import Path
@@ -12,17 +13,22 @@ import tempfile
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyze_d13 as d13  # noqa: E402
+import analyze_d13_layer as dl  # noqa: E402
 import awareness as aw  # noqa: E402
-from encoder_model import WINDOW, StandardizedEncoder  # noqa: E402
-from models.seq_vae import LSTMVAE  # noqa: E402
+from encoder_model import WINDOW, StandardizedEncoder, load_encoder  # noqa: E402
+from export_awareness import get_trees  # noqa: E402
+import features as ft  # noqa: E402
+from models.seq_vae import LSTMVAE, TCNVAE  # noqa: E402
 import sae_model as sm  # noqa: E402
 
 TASKS = {'normal_walk': aw.ID, 'poses': aw.SAFE, 'tug_of_war': aw.DANGEROUS}
 RECORDING, REST = 6_000, 1_200                   # samples per synthetic recording, and of rest before its task
+REGIME_RUN = 'tcn_vae_raw_3s_spectral_s0'
 
 
 def get_recording(task: str, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
@@ -34,25 +40,33 @@ def get_recording(task: str, rng: np.random.Generator) -> tuple[np.ndarray, np.n
              'tug_of_war': 2.5 * np.sign(np.sin(2 * np.pi * 0.4 * t[:, None] + phase)) + rng.normal(0, 1.0, (RECORDING, 16))}[task]
     inside = t >= REST / d13.RATE_HZ
     x = np.where(inside[:, None], shape, 0.0) + rng.normal(0, 0.05, (RECORDING, 16))
+    for angle, velocity in zip(d13.ANGLE, d13.VELOCITY):                         # as the pipeline: the angle's causal derivative
+        x[:, velocity] = ft.get_causal_velocity(x[:, angle])
     return x.astype(np.float32), inside
 
 
 def write_dataset(root: Path, rng: np.random.Generator) -> None:
-    """signals.npy, the 3 s window table, and two randomly initialized LSTM-VAE runs (3 s and 1 s) under ``root``."""
-    plan = [('train', task) for task in TASKS for _ in range(3)] + [('val', task) for task in TASKS for _ in range(2)]
+    """signals.npy, the 3 s window table with its rhythm features, two randomly initialized LSTM-VAE runs (3 s and 1 s),
+    a TCN-VAE run and an awareness bundle fitted on them, under ``root``. Two validation participants: the refit's
+    cutoffs are chosen on the other one."""
+    plan = [('train', 'train_person', task) for task in TASKS for _ in range(3)]
+    plan += [('val', person, task) for person in ('val_a', 'val_b') for task in TASKS for _ in range(2)]
     signals, tables = [], []
-    for rec, (split, task) in enumerate(plan):
+    for rec, (split, person, task) in enumerate(plan):
         x, inside = get_recording(task, rng)
         ends = np.arange(WINDOW - 1, RECORDING, d13.STRIDE)
         tables.append(pd.DataFrame({'start': rec * RECORDING + ends - (WINDOW - 1), 'rec': np.int32(rec), 'end': ends.astype(np.int32),
-                                    'subject': f'{split}_person', 'task': task, 'in_task': inside[ends], 'controller_class': TASKS[task], 'split': split}))
+                                    'subject': person, 'task': task, 'in_task': inside[ends], 'controller_class': TASKS[task], 'split': split}))
         signals.append(x)
-    table = pd.concat(tables, ignore_index = True)
+    table, signals = pd.concat(tables, ignore_index = True), np.concatenate(signals)
     for column in ('subject', 'task', 'controller_class', 'split'):
         table[column] = table[column].astype('category')
+    rhythm = np.concatenate([dl.get_rhythm(signals[table['start'].to_numpy()[i:i + 512, None] + np.arange(WINDOW)])
+                             for i in range(0, len(table), 512)])                 # (rows, 7)
+    table[list(aw.RHYTHM)] = rhythm
     data = root / 'data'
     data.mkdir()
-    np.save(data / 'signals.npy', np.concatenate(signals))
+    np.save(data / 'signals.npy', signals)
     table.to_parquet(data / d13.TABLE, index = False)
     fit = np.flatnonzero(((table['split'] == 'train') & table['in_task'] & (table['controller_class'] == aw.ID)).to_numpy())
     for i, (name, inputs) in enumerate(((d13.DETECTOR, 'raw_3s'), (d13.TRAINED_1S, 'raw_1s'))):
@@ -62,6 +76,22 @@ def write_dataset(root: Path, rng: np.random.Generator) -> None:
         torch.save({'config': {'arch': 'lstm', 'inputs': inputs, 'decoder_variance': 'fixed'}, 'model': LSTMVAE(16, WINDOW).state_dict(),
                     'mean': torch.zeros(16), 'std': torch.ones(16)}, run / 'best.pt')
         np.savez(run / 'latents.npz', rows = fit[::3], is_train = np.ones(len(fit[::3]), bool))
+    run = root / 'runs' / REGIME_RUN
+    run.mkdir()
+    torch.manual_seed(2)
+    torch.save({'config': {'arch': 'tcn', 'inputs': 'raw_3s_spectral', 'decoder_variance': 'fixed'},
+                'model': TCNVAE(23, WINDOW).state_dict(), 'mean': torch.zeros(23), 'std': torch.ones(23)}, run / 'best.pt')
+    # the bundle: novelty fit on ID-safe, a few boosted trees on the 41 features, as export_awareness.py builds it
+    encoders = dl.Layer(None, load_encoder(root / 'runs' / d13.DETECTOR.format(seed = 0))[0], load_encoder(run)[0])
+    rows = np.flatnonzero(((table['split'] == 'train') & table['in_task']).to_numpy() & np.isfinite(rhythm).all(axis = 1))[::7]
+    cls = table['controller_class'].astype(str).to_numpy()[rows]
+    encoded = dl.encode_layer(encoders, signals, table['start'].to_numpy()[rows], torch.device('cpu'), rhythm[rows])
+    novelty = aw.fit_novelty(encoded['mu'][cls == aw.ID], encoded['logvar'][cls == aw.ID])
+    x = aw.get_features(encoded['tcn_mu'], aw.score_novelty(novelty, encoded['mu'], encoded['logvar']), rhythm[rows])
+    trees = get_trees(HistGradientBoostingClassifier(max_iter = 10, random_state = 0).fit(x, cls))
+    (root / 'bundles').mkdir()
+    aw.save_bundle(aw.AwarenessBundle(novelty, trees, (0.25, 0.8), {'seed': 0, 'detector_run': f'runs/{d13.DETECTOR.format(seed = 0)}',
+                                                                   'encoder_run': f'runs/{REGIME_RUN}'}), root / 'bundles' / 'awareness_s0.npz')
 
 
 def check_pieces(rng: np.random.Generator) -> None:
@@ -119,6 +149,31 @@ def check_pieces(rng: np.random.Generator) -> None:
     for j in picked:                                                            # one feature's share = what removing it moves
         moved = mu - d13.knock_out(mu, fbar, gain['mu'], np.array([j]))
         np.testing.assert_allclose(attribution[:, j], (moved * q).sum(axis = 1), rtol = 1e-6, atol = 1e-9)
+    # the carried state is one pass over the 3 s before and the window, read at its newest samples; at rest it is not
+    stream = rng.normal(size = (2 * WINDOW + 50, 16)).astype(np.float32)
+    at = np.array([WINDOW, WINDOW + 50])
+    carried = d13.encode_lengths(encoder, stream, at, (8, 200, WINDOW), torch.device('cpu'), carried = True)
+    cold = d13.encode_lengths(encoder, stream, at, (8, 200, WINDOW), torch.device('cpu'))
+    with torch.inference_mode():
+        long = d13.get_hidden(encoder, torch.from_numpy(np.stack([stream[a - WINDOW:a + WINDOW].T for a in at])))   # (2, 1200, 64)
+        want = d13.get_latent(encoder, d13.get_pooled(long[:, -200:]))[0].numpy()
+    np.testing.assert_allclose(carried[200]['mu'], want, atol = 1e-6)
+    np.testing.assert_allclose(carried[200]['h_end'], carried[WINDOW]['h_end'], atol = 1e-6)   # one state, whatever is pooled
+    assert np.abs(carried[8]['h_end'] - cold[8]['h_end']).max() > 1e-3       # 40 ms from rest is not the carried state
+    # the layer's median is aw.CausalMedian; its rhythm features are features.py's on each window alone
+    proba = rng.dirichlet(np.ones(3), size = (2, 30))                            # (2, 30, 3)
+    for row, got in zip(proba, dl.get_median(proba)):
+        smoother = aw.CausalMedian()
+        pushed = np.stack([smoother.push(d13.STRIDE * t, p) for t, p in enumerate(row)])
+        np.testing.assert_allclose(got, pushed[dl.LEAD:], atol = 1e-12)
+    walk = np.stack([get_recording('normal_walk', rng)[0][REST + s:REST + s + WINDOW] for s in (0, 130)])   # (2, 600, 16)
+    for w, got in zip(walk, dl.get_rhythm(walk)):
+        spec = ft.get_spectral_features(w[:, d13.ANGLE[0]].astype(np.float64), np.array([WINDOW - 1]))
+        np.testing.assert_allclose(got[[0, 2, 4]], [spec[k][0] for k in ('dominant_hz', 'spectral_entropy', 'stride_regularity')], atol = 1e-6)
+        assert 0.8 < got[0] < 1.2                                               # the synthetic walk is 1 Hz
+    assert dl.get_rises(np.array([0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1.0]), 1.0, 3).tolist() == [3, 10]
+    timed = dl.time_cutoff(np.array([[0.1, 0.5, 0.9]]), np.array([[0.2, 0.5], [0.1, 0.2]]), 0.5, pd.DataFrame({'task': ['a']}), 't', 'd')
+    assert timed['latency_s'].iat[0] == 0.05 and timed['false_alarm_pct'].iat[0] == 50      # reaching the cutoff counts
 
 
 def check_end_to_end(rng: np.random.Generator) -> None:
@@ -132,9 +187,15 @@ def check_end_to_end(rng: np.random.Generator) -> None:
         out = {p.stem[4:]: pd.read_csv(p) for p in (root / 'out').glob('d13_*.csv')}
         summary = json.loads((root / 'out' / 'd13_summary.json').read_text())['seeds'][0]
         assert len(list((root / 'artifacts').glob('sae_vae0_*.pt'))) == 4
-    assert set(out) == {'truncation', 'sae_quality', 'features', 'attribution_steps', 'knockout', 'onset'}
-    deployed = out['truncation'][out['truncation']['encoder'] == 'deployed weights'].set_index('window_s')
+        check_layer(root, sizes)
+    assert set(out) == {'truncation', 'per_person', 'sae_quality', 'features', 'attribution_steps', 'knockout', 'onset', 'latency'}
+    deployed = out['truncation'][out['truncation']['encoder'] == d13.DEPLOYED].set_index('window_s')
     assert deployed.index.tolist() == [3.0, 2.4, 2.0, 1.6, 1.0] and deployed.loc[3.0, 'h_end_rel_rms'] == 0
+    carried = out['truncation'][out['truncation']['encoder'] == d13.CARRIED]
+    assert len(carried) == 5 and carried['h_end_rel_rms'].nunique() == 1         # one carried end state at every length
+    assert set(out['per_person']['subject']) == {'val_a', 'val_b'} and set(out['onset']['false_alarm_pct']) == set(d13.FALSE_ALARM_PCTS)
+    assert (out['latency']['people'] == 2).all() and out['latency']['person_median_s_min'].dropna().between(0, 2).all()
+    assert summary['splice velocity recomputed vs recorded before the cut, max (deg/s)'] < 1e-3
     assert (out['truncation']['encoder'] == 'trained at 1 s (E31)').sum() == 1
     auroc = [c for frame in out.values() for c in frame.columns if c.startswith('AUROC')]
     assert auroc and all(frame[c].between(0, 1).all() for frame in out.values() for c in frame.columns if c.startswith('AUROC'))
@@ -145,10 +206,37 @@ def check_end_to_end(rng: np.random.Generator) -> None:
     steps = out['attribution_steps'][[f'step_{s}_share' for s in range(8)]].sum(axis = 1)
     np.testing.assert_allclose(steps, 1, atol = 1e-4)                            # the steps' shares add up to the distance
     assert out['features']['in_top_set'].sum() == 4 and len(out['features']) == 48
-    assert out['onset']['detector'].nunique() == 2 * 6 + 2                       # 6 window-level encodes x 2 scores, 2 per sample
-    assert summary['n_transitions'][d13.REST] == {aw.ID: 2, aw.SAFE: 2, aw.DANGEROUS: 2}   # every synthetic bout enters from rest
-    assert summary['n_transitions'][d13.SPLICED] == {aw.ID: 4, aw.DANGEROUS: 4}  # 2 bouts per class x 2 stretches of ID-safe
+    assert out['onset']['detector'].nunique() == 2 * 11 + 3                      # 11 window-level encodes x 2 scores, 3 per sample
+    assert summary['n_transitions'][d13.REST] == {aw.ID: 4, aw.SAFE: 4, aw.DANGEROUS: 4}   # every synthetic bout enters from rest
+    assert summary['n_transitions'][d13.SPLICED] == {aw.ID: 8, aw.DANGEROUS: 8}  # 4 bouts per class x 2 stretches of ID-safe
     assert out['onset']['latency_s'].dropna().between(0, 2).all()
+
+
+def check_layer(root: Path, sizes: d13.Sizes) -> None:
+    """analyze_d13_layer.py on the synthetic dataset, and its stages against the device's own code on one span."""
+    dl.main(['--seeds', '0', '--data-dir', str(root / 'data'), '--repo', str(root), '--bundles', str(root / 'bundles'),
+             '--out', str(root / 'out_layer'), '--device', 'cpu'], sizes)
+    out = {p.stem[4:]: pd.read_csv(p) for p in (root / 'out_layer').glob('d13_*.csv')}
+    assert set(out) == {'layer_onset', 'layer_latency', 'refit'}
+    assert out['layer_onset']['detector'].nunique() == 6 + 3 + 4                 # stages, held inputs, deployed decisions
+    assert out['layer_onset']['latency_s'].dropna().between(0, 2).all()
+    assert out['refit']['arm'].tolist() == [d13.DEPLOYED] * 5 + [d13.CARRIED] * 5 + [dl.NO_NOVELTY]
+    assert out['refit']['macro F1'].between(0, 1).all() and (out['refit']['macro F1, person min'] <= out['refit']['macro F1']).all()
+    # one span through the stages: frozen inputs change nothing at the window they are frozen at, and the smoothed u is
+    # the one aw.CausalMedian gives window by window
+    layer = dl.load_layer(root, root / 'bundles', 0, torch.device('cpu'))
+    signals = np.load(root / 'data' / 'signals.npy')
+    starts = REST + d13.STRIDE * np.arange(dl.LEAD + 12)[None]                   # (1, 21) windows across the task's onset
+    encoded = dl.encode_layer(layer, signals, starts.ravel(), torch.device('cpu'))
+    stages = dl.get_stages(layer.bundle, encoded, starts.shape)
+    for group in dl.GROUPS:
+        np.testing.assert_allclose(stages[f'{dl.P_RAW}, {group} held'][:, 0], stages[dl.P_RAW][:, 0], atol = 1e-12)
+    novelty = aw.score_novelty(layer.bundle.novelty, encoded['mu'], encoded['logvar'])
+    proba = aw.get_proba(layer.bundle.trees, aw.get_features(encoded['tcn_mu'], novelty, encoded['rhythm']))
+    smoother = aw.CausalMedian()
+    u = np.array([aw.get_uncertainty(smoother.push(int(e), p)) for e, p in zip(starts[0], proba)])
+    np.testing.assert_allclose(stages[dl.U_MEDIAN][0], u[dl.LEAD:], atol = 1e-12)
+    np.testing.assert_allclose(stages[dl.MAHALANOBIS][0], novelty[dl.LEAD:, 0], atol = 1e-12)
 
 
 if __name__ == '__main__':
@@ -156,4 +244,4 @@ if __name__ == '__main__':
     check_pieces(generator)
     print('pieces: ok')
     check_end_to_end(generator)
-    print('analyze_d13.py: ok')
+    print('analyze_d13.py and analyze_d13_layer.py: ok')
