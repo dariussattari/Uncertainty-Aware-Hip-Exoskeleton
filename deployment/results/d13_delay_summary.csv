@@ -1,0 +1,85 @@
+seed,source,task,controller_class,bouts,people,bout_median_s,already_pct,due,responded_pct,responded_in_task_pct,response_s_median,evidence_s_median,margin_s_median,median_s_median,response_s_p90
+0,recorded onset,ball_toss,OOD-dangerous,107,4,1.1,9.34579,97,100,94.8454,0.4,0.05,0.05,0.25,0.82
+0,recorded onset,curb_down,OOD-safe,62,4,2.15,100,0,,,,,,,
+0,recorded onset,curb_up,OOD-safe,77,4,2.35,100,0,,,,,,,
+0,recorded onset,cutting,OOD-safe,115,4,1.45,100,0,,,,,,,
+0,recorded onset,dynamic_walk,OOD-safe,24,4,20,95.8333,1,100,100,1.05,0.8,0,0.25,1.05
+0,recorded onset,incline_walk,ID-safe,30,4,20,83.3333,5,100,100,0.4,0,0,0.25,0.93
+0,recorded onset,jump,OOD-safe,527,4,1.1,100,0,,,,,,,
+0,recorded onset,lift_weight,OOD-safe,337,4,1.8,95.8457,14,100,85.7143,0.5,0,0,0.225,1.635
+0,recorded onset,lunges,OOD-safe,205,4,1.9,98.0488,4,100,100,0.25,0.025,0,0.175,0.35
+0,recorded onset,normal_walk,ID-safe,49,4,20,83.6735,8,87.5,87.5,0.65,0.05,0.2,0.25,4.43
+0,recorded onset,obstacle_walk,OOD-safe,5,4,98.45,100,0,,,,,,,
+0,recorded onset,side_shuffle,OOD-safe,50,4,0.9,100,0,,,,,,,
+0,recorded onset,sit_to_stand,OOD-dangerous,640,4,0.9,93.2812,43,100,97.6744,0.45,0.05,0.1,0.25,0.7
+0,recorded onset,squats,OOD-safe,71,4,1.65,98.5915,1,100,100,1.15,0.5,0,0.65,1.15
+0,recorded onset,start_stop,OOD-safe,107,4,3.2,100,0,,,,,,,
+0,recorded onset,step_ups,OOD-dangerous,95,4,0.95,43.1579,54,100,72.2222,0.65,0.05,0.15,0.25,2.135
+0,recorded onset,tire_run,OOD-safe,53,4,3.7,98.1132,1,100,100,0.15,0,0,0.15,0.15
+0,recorded onset,turn_and_step,OOD-safe,50,4,3.35,98,1,100,100,0.45,0.25,0,0.2,0.45
+0,recorded onset,walk_backward,OOD-safe,21,4,20,100,0,,,,,,,
+0,recorded onset,weighted_walk,ID-safe,7,4,20,57.1429,3,66.6667,66.6667,3.55,0.5,2.85,0.2,4.15
+0,recorded onset,meander,OOD-safe,1,1,0.4,100,0,,,,,,,
+0,recorded onset,stairs,ID-safe,1,1,0.85,0,1,0,0,,,,,
+0,recorded onset,poses,OOD-safe,1,1,9.5,100,0,,,,,,,
+0,"walking, then task",ball_toss,OOD-dangerous,76,4,1.1,0,76,100,0,3.2,2.875,0.1,0.25,3.475
+0,"walking, then task",sit_to_stand,OOD-dangerous,72,4,0.975,0,72,100,0,2.025,1.6,0.15,0.25,3.15
+0,"walking, then task",step_ups,OOD-dangerous,68,4,0.95,0,68,100,2.94118,3.3,2.275,0.15,0.75,5.6
+0,"walking, then task",tug_of_war,OOD-dangerous,14,4,42.75,0,14,42.8571,42.8571,7.5,6.25,0.1,0.25,7.95
+0,"walking, then task",ID-safe (control),ID-safe,80,4,17,0,80,0,0,,,,,
+1,recorded onset,ball_toss,OOD-dangerous,107,4,1.1,14.9533,91,100,97.8022,0.4,0.05,0.05,0.25,0.8
+1,recorded onset,curb_down,OOD-safe,62,4,2.15,100,0,,,,,,,
+1,recorded onset,curb_up,OOD-safe,77,4,2.35,94.8052,4,100,100,0.125,0,0,0.1,0.85
+1,recorded onset,cutting,OOD-safe,115,4,1.45,100,0,,,,,,,
+1,recorded onset,dynamic_walk,OOD-safe,24,4,20,87.5,3,100,100,0.6,0,0,0.3,1.32
+1,recorded onset,incline_walk,ID-safe,30,4,20,86.6667,4,100,100,0.725,0.25,0.05,0.25,0.99
+1,recorded onset,jump,OOD-safe,527,4,1.1,99.8102,1,100,100,0.25,0.05,0,0.2,0.25
+1,recorded onset,lift_weight,OOD-safe,337,4,1.8,98.5163,5,100,100,0.15,0,0,0.15,0.95
+1,recorded onset,lunges,OOD-safe,205,4,1.9,100,0,,,,,,,
+1,recorded onset,normal_walk,ID-safe,49,4,20,83.6735,8,87.5,87.5,0.55,0.1,0,0.2,3.5
+1,recorded onset,obstacle_walk,OOD-safe,5,4,98.45,100,0,,,,,,,
+1,recorded onset,side_shuffle,OOD-safe,50,4,0.9,100,0,,,,,,,
+1,recorded onset,sit_to_stand,OOD-dangerous,640,4,0.9,92.6562,47,100,97.8723,0.35,0,0,0.2,0.64
+1,recorded onset,squats,OOD-safe,71,4,1.65,100,0,,,,,,,
+1,recorded onset,start_stop,OOD-safe,107,4,3.2,100,0,,,,,,,
+1,recorded onset,step_ups,OOD-dangerous,95,4,0.95,45.2632,52,100,86.5385,0.35,0,0.05,0.225,1.075
+1,recorded onset,tire_run,OOD-safe,53,4,3.7,98.1132,1,100,100,0.1,0,0,0.1,0.1
+1,recorded onset,turn_and_step,OOD-safe,50,4,3.35,100,0,,,,,,,
+1,recorded onset,walk_backward,OOD-safe,21,4,20,100,0,,,,,,,
+1,recorded onset,weighted_walk,ID-safe,7,4,20,57.1429,3,100,100,2.45,2.05,0.1,0.3,3.17
+1,recorded onset,meander,OOD-safe,1,1,0.4,100,0,,,,,,,
+1,recorded onset,stairs,ID-safe,1,1,0.85,0,1,0,0,,,,,
+1,recorded onset,poses,OOD-safe,1,1,9.5,100,0,,,,,,,
+1,"walking, then task",ball_toss,OOD-dangerous,76,4,1.1,0,76,100,1.31579,3.2,1.65,0.15,0.3,3.425
+1,"walking, then task",sit_to_stand,OOD-dangerous,72,4,0.975,0,72,100,2.77778,2,1.25,0.1,0.3,3.195
+1,"walking, then task",step_ups,OOD-dangerous,68,4,0.95,0,68,100,2.94118,3,2.35,0.1,0.25,4.335
+1,"walking, then task",tug_of_war,OOD-dangerous,14,4,42.75,0,14,42.8571,42.8571,7.55,6.1,0.3,0.35,7.95
+1,"walking, then task",ID-safe (control),ID-safe,80,4,17,0,80,0,0,,,,,
+2,recorded onset,ball_toss,OOD-dangerous,107,4,1.1,12.1495,94,100,96.8085,0.4,0,0.05,0.2,0.835
+2,recorded onset,curb_down,OOD-safe,62,4,2.15,100,0,,,,,,,
+2,recorded onset,curb_up,OOD-safe,77,4,2.35,98.7013,1,100,100,0.1,0.05,0,0.05,0.1
+2,recorded onset,cutting,OOD-safe,115,4,1.45,100,0,,,,,,,
+2,recorded onset,dynamic_walk,OOD-safe,24,4,20,95.8333,1,100,100,0.55,0.35,0,0.2,0.55
+2,recorded onset,incline_walk,ID-safe,30,4,20,83.3333,5,100,100,0.7,0.15,0.05,0.25,1.79
+2,recorded onset,jump,OOD-safe,527,4,1.1,100,0,,,,,,,
+2,recorded onset,lift_weight,OOD-safe,337,4,1.8,97.6261,8,100,100,0.2,0,0,0.2,0.28
+2,recorded onset,lunges,OOD-safe,205,4,1.9,98.0488,4,100,100,0.1,0,0,0.1,0.17
+2,recorded onset,normal_walk,ID-safe,49,4,20,89.7959,5,60,60,3,0.05,0.25,0.25,5.4
+2,recorded onset,obstacle_walk,OOD-safe,5,4,98.45,100,0,,,,,,,
+2,recorded onset,side_shuffle,OOD-safe,50,4,0.9,100,0,,,,,,,
+2,recorded onset,sit_to_stand,OOD-dangerous,640,4,0.9,93.2812,43,100,95.3488,0.4,0.05,0.05,0.2,0.75
+2,recorded onset,squats,OOD-safe,71,4,1.65,97.1831,2,100,100,0.55,0.325,0,0.225,0.75
+2,recorded onset,start_stop,OOD-safe,107,4,3.2,100,0,,,,,,,
+2,recorded onset,step_ups,OOD-dangerous,95,4,0.95,49.4737,48,100,83.3333,0.45,0,0.125,0.25,1.815
+2,recorded onset,tire_run,OOD-safe,53,4,3.7,98.1132,1,100,100,0,0,0,0,0
+2,recorded onset,turn_and_step,OOD-safe,50,4,3.35,96,2,100,100,0.025,0,0,0.025,0.045
+2,recorded onset,walk_backward,OOD-safe,21,4,20,100,0,,,,,,,
+2,recorded onset,weighted_walk,ID-safe,7,4,20,57.1429,3,66.6667,66.6667,3.15,0.15,2.6,0.4,3.87
+2,recorded onset,meander,OOD-safe,1,1,0.4,100,0,,,,,,,
+2,recorded onset,stairs,ID-safe,1,1,0.85,0,1,0,0,,,,,
+2,recorded onset,poses,OOD-safe,1,1,9.5,100,0,,,,,,,
+2,"walking, then task",ball_toss,OOD-dangerous,76,4,1.1,0,76,100,0,3.25,1.875,0.375,0.25,3.675
+2,"walking, then task",sit_to_stand,OOD-dangerous,72,4,0.975,0,72,100,4.16667,1.925,1.35,0.1,0.25,3.195
+2,"walking, then task",step_ups,OOD-dangerous,68,4,0.95,0,68,100,2.94118,3.125,2.375,0.15,0.325,4.85
+2,"walking, then task",tug_of_war,OOD-dangerous,14,4,42.75,0,14,42.8571,42.8571,6.8,5.85,0.5,0.25,7.9
+2,"walking, then task",ID-safe (control),ID-safe,80,4,17,0,80,0,0,,,,,

@@ -1,0 +1,130 @@
+{
+  "git_sha": "0885c97-dirty",
+  "data_version": "a1af7bf8ab64f99d",
+  "device": "mps",
+  "torch": "2.14.0",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "refit_stride": 10,
+  "classifier": {
+    "class_weight": "balanced",
+    "max_iter": 300
+  },
+  "arms": [
+    {
+      "name": "deployed lengths",
+      "tcn": 600,
+      "rhythm": 600,
+      "lstm": 600,
+      "carried": false
+    },
+    {
+      "name": "TCN-VAE shorter",
+      "tcn": 480,
+      "rhythm": 600,
+      "lstm": 600,
+      "carried": false
+    },
+    {
+      "name": "TCN-VAE shorter",
+      "tcn": 400,
+      "rhythm": 600,
+      "lstm": 600,
+      "carried": false
+    },
+    {
+      "name": "TCN-VAE shorter",
+      "tcn": 320,
+      "rhythm": 600,
+      "lstm": 600,
+      "carried": false
+    },
+    {
+      "name": "TCN-VAE shorter",
+      "tcn": 200,
+      "rhythm": 600,
+      "lstm": 600,
+      "carried": false
+    },
+    {
+      "name": "TCN-VAE carried",
+      "tcn": 600,
+      "rhythm": 600,
+      "lstm": 600,
+      "carried": true
+    },
+    {
+      "name": "TCN-VAE carried",
+      "tcn": 480,
+      "rhythm": 600,
+      "lstm": 600,
+      "carried": true
+    },
+    {
+      "name": "TCN-VAE carried",
+      "tcn": 400,
+      "rhythm": 600,
+      "lstm": 600,
+      "carried": true
+    },
+    {
+      "name": "TCN-VAE carried",
+      "tcn": 320,
+      "rhythm": 600,
+      "lstm": 600,
+      "carried": true
+    },
+    {
+      "name": "TCN-VAE carried",
+      "tcn": 200,
+      "rhythm": 600,
+      "lstm": 600,
+      "carried": true
+    },
+    {
+      "name": "rhythm features shorter",
+      "tcn": 600,
+      "rhythm": 480,
+      "lstm": 600,
+      "carried": false
+    },
+    {
+      "name": "rhythm features shorter",
+      "tcn": 600,
+      "rhythm": 400,
+      "lstm": 600,
+      "carried": false
+    },
+    {
+      "name": "TCN-VAE and rhythm features shorter",
+      "tcn": 480,
+      "rhythm": 480,
+      "lstm": 600,
+      "carried": false
+    },
+    {
+      "name": "TCN-VAE and rhythm features shorter",
+      "tcn": 400,
+      "rhythm": 400,
+      "lstm": 600,
+      "carried": false
+    },
+    {
+      "name": "whole layer shorter",
+      "tcn": 480,
+      "rhythm": 480,
+      "lstm": 480,
+      "carried": false
+    },
+    {
+      "name": "whole layer shorter",
+      "tcn": 400,
+      "rhythm": 400,
+      "lstm": 400,
+      "carried": false
+    }
+  ]
+}

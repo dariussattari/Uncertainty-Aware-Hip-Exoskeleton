@@ -1,0 +1,265 @@
+seed,arm,tcn_window_s,rhythm_window_s,lstm_window_s,decision,smoothing,controller_class,transitions,reached_pct,median_s,p90_s
+0,deployed lengths,3,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.7
+0,deployed lengths,3,3,3,JME leaves 1.0,raw,ID-safe,180,96.1111,0.35,0.9
+0,deployed lengths,3,3,3,exo off,raw,OOD-dangerous,21,23.8095,2.75,2.96
+0,deployed lengths,3,3,3,exo off,raw,ID-safe,180,0,,
+0,deployed lengths,3,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.6,0.95
+0,deployed lengths,3,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,93.3333,0.6,1.2
+0,deployed lengths,3,3,3,exo off,0.5 s median,OOD-dangerous,21,9.52381,3,3
+0,deployed lengths,3,3,3,exo off,0.5 s median,ID-safe,180,0,,
+0,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.65
+0,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,raw,ID-safe,180,97.2222,0.35,0.8
+0,TCN-VAE shorter,2.4,3,3,exo off,raw,OOD-dangerous,21,19.0476,2.65,2.91
+0,TCN-VAE shorter,2.4,3,3,exo off,raw,ID-safe,180,0,,
+0,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.6,0.85
+0,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,94.4444,0.55,1.205
+0,TCN-VAE shorter,2.4,3,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.85,2.93
+0,TCN-VAE shorter,2.4,3,3,exo off,0.5 s median,ID-safe,180,0,,
+0,TCN-VAE shorter,2,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.7
+0,TCN-VAE shorter,2,3,3,JME leaves 1.0,raw,ID-safe,180,97.2222,0.35,0.85
+0,TCN-VAE shorter,2,3,3,exo off,raw,OOD-dangerous,21,19.0476,2.575,2.635
+0,TCN-VAE shorter,2,3,3,exo off,raw,ID-safe,180,0,,
+0,TCN-VAE shorter,2,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.6,0.9
+0,TCN-VAE shorter,2,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,93.8889,0.55,1.2
+0,TCN-VAE shorter,2,3,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.85,2.85
+0,TCN-VAE shorter,2,3,3,exo off,0.5 s median,ID-safe,180,0,,
+0,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.7
+0,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,raw,ID-safe,180,96.1111,0.35,0.85
+0,TCN-VAE shorter,1.6,3,3,exo off,raw,OOD-dangerous,21,14.2857,2.55,2.55
+0,TCN-VAE shorter,1.6,3,3,exo off,raw,ID-safe,180,0,,
+0,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.6,0.95
+0,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,93.3333,0.55,1.065
+0,TCN-VAE shorter,1.6,3,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.75,2.79
+0,TCN-VAE shorter,1.6,3,3,exo off,0.5 s median,ID-safe,180,0,,
+0,TCN-VAE shorter,1,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.7
+0,TCN-VAE shorter,1,3,3,JME leaves 1.0,raw,ID-safe,180,97.7778,0.325,0.825
+0,TCN-VAE shorter,1,3,3,exo off,raw,OOD-dangerous,21,14.2857,2.45,2.57
+0,TCN-VAE shorter,1,3,3,exo off,raw,ID-safe,180,0,,
+0,TCN-VAE shorter,1,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.6,0.95
+0,TCN-VAE shorter,1,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,92.2222,0.55,0.95
+0,TCN-VAE shorter,1,3,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.8,2.8
+0,TCN-VAE shorter,1,3,3,exo off,0.5 s median,ID-safe,180,0,,
+0,rhythm features shorter,3,2.4,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.55
+0,rhythm features shorter,3,2.4,3,JME leaves 1.0,raw,ID-safe,180,97.7778,0.3,0.8
+0,rhythm features shorter,3,2.4,3,exo off,raw,OOD-dangerous,21,28.5714,2.75,2.9
+0,rhythm features shorter,3,2.4,3,exo off,raw,ID-safe,180,0,,
+0,rhythm features shorter,3,2.4,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.8
+0,rhythm features shorter,3,2.4,3,JME leaves 1.0,0.5 s median,ID-safe,180,93.8889,0.55,1.06
+0,rhythm features shorter,3,2.4,3,exo off,0.5 s median,OOD-dangerous,21,4.7619,2.8,2.8
+0,rhythm features shorter,3,2.4,3,exo off,0.5 s median,ID-safe,180,0,,
+0,rhythm features shorter,3,2,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.3,0.45
+0,rhythm features shorter,3,2,3,JME leaves 1.0,raw,ID-safe,180,98.3333,0.3,0.75
+0,rhythm features shorter,3,2,3,exo off,raw,OOD-dangerous,21,14.2857,2.8,2.84
+0,rhythm features shorter,3,2,3,exo off,raw,ID-safe,180,0,,
+0,rhythm features shorter,3,2,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.65
+0,rhythm features shorter,3,2,3,JME leaves 1.0,0.5 s median,ID-safe,180,93.8889,0.55,1.1
+0,rhythm features shorter,3,2,3,exo off,0.5 s median,OOD-dangerous,21,0,,
+0,rhythm features shorter,3,2,3,exo off,0.5 s median,ID-safe,180,0,,
+0,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.5
+0,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,raw,ID-safe,180,98.3333,0.3,0.8
+0,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,raw,OOD-dangerous,21,28.5714,2.575,2.7
+0,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,raw,ID-safe,180,0,,
+0,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.8
+0,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,0.5 s median,ID-safe,180,93.3333,0.55,1.1
+0,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.65,2.65
+0,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,0.5 s median,ID-safe,180,0,,
+0,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.3,0.45
+0,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,raw,ID-safe,180,99.4444,0.3,0.81
+0,TCN-VAE and rhythm features shorter,2,2,3,exo off,raw,OOD-dangerous,21,28.5714,2.35,2.7
+0,TCN-VAE and rhythm features shorter,2,2,3,exo off,raw,ID-safe,180,0,,
+0,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.5,0.75
+0,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,0.5 s median,ID-safe,180,92.2222,0.525,1
+0,TCN-VAE and rhythm features shorter,2,2,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.6,2.6
+0,TCN-VAE and rhythm features shorter,2,2,3,exo off,0.5 s median,ID-safe,180,0,,
+0,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,raw,OOD-dangerous,21,100,0.3,0.45
+0,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,raw,ID-safe,180,97.2222,0.3,0.65
+0,whole layer shorter,2.4,2.4,2.4,exo off,raw,OOD-dangerous,21,42.8571,2.5,2.7
+0,whole layer shorter,2.4,2.4,2.4,exo off,raw,ID-safe,180,0,,
+0,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.7
+0,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,0.5 s median,ID-safe,180,94.4444,0.5,0.9
+0,whole layer shorter,2.4,2.4,2.4,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.6,2.64
+0,whole layer shorter,2.4,2.4,2.4,exo off,0.5 s median,ID-safe,180,0,,
+0,whole layer shorter,2,2,2,JME leaves 1.0,raw,OOD-dangerous,21,100,0.25,0.45
+0,whole layer shorter,2,2,2,JME leaves 1.0,raw,ID-safe,180,98.8889,0.25,0.65
+0,whole layer shorter,2,2,2,exo off,raw,OOD-dangerous,21,14.2857,2.35,2.35
+0,whole layer shorter,2,2,2,exo off,raw,ID-safe,180,0,,
+0,whole layer shorter,2,2,2,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.5,0.7
+0,whole layer shorter,2,2,2,JME leaves 1.0,0.5 s median,ID-safe,180,95,0.45,0.9
+0,whole layer shorter,2,2,2,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.6,2.6
+0,whole layer shorter,2,2,2,exo off,0.5 s median,ID-safe,180,0,,
+1,deployed lengths,3,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.7
+1,deployed lengths,3,3,3,JME leaves 1.0,raw,ID-safe,180,98.3333,0.35,0.7
+1,deployed lengths,3,3,3,exo off,raw,OOD-dangerous,21,19.0476,2.7,2.855
+1,deployed lengths,3,3,3,exo off,raw,ID-safe,180,0,,
+1,deployed lengths,3,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.9
+1,deployed lengths,3,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,97.7778,0.55,0.95
+1,deployed lengths,3,3,3,exo off,0.5 s median,OOD-dangerous,21,4.7619,3,3
+1,deployed lengths,3,3,3,exo off,0.5 s median,ID-safe,180,0,,
+1,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.4,0.7
+1,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,raw,ID-safe,180,97.7778,0.325,0.7
+1,TCN-VAE shorter,2.4,3,3,exo off,raw,OOD-dangerous,21,19.0476,2.575,2.635
+1,TCN-VAE shorter,2.4,3,3,exo off,raw,ID-safe,180,0,,
+1,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.65,0.95
+1,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,96.1111,0.55,0.94
+1,TCN-VAE shorter,2.4,3,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.85,2.85
+1,TCN-VAE shorter,2.4,3,3,exo off,0.5 s median,ID-safe,180,0,,
+1,TCN-VAE shorter,2,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.4,0.65
+1,TCN-VAE shorter,2,3,3,JME leaves 1.0,raw,ID-safe,180,98.8889,0.35,0.65
+1,TCN-VAE shorter,2,3,3,exo off,raw,OOD-dangerous,21,23.8095,2.6,2.74
+1,TCN-VAE shorter,2,3,3,exo off,raw,ID-safe,180,0.555556,1.75,1.75
+1,TCN-VAE shorter,2,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.6,0.9
+1,TCN-VAE shorter,2,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,97.7778,0.55,0.975
+1,TCN-VAE shorter,2,3,3,exo off,0.5 s median,OOD-dangerous,21,19.0476,2.85,2.95
+1,TCN-VAE shorter,2,3,3,exo off,0.5 s median,ID-safe,180,0,,
+1,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.5
+1,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,raw,ID-safe,180,98.8889,0.35,0.7
+1,TCN-VAE shorter,1.6,3,3,exo off,raw,OOD-dangerous,21,23.8095,2.4,2.63
+1,TCN-VAE shorter,1.6,3,3,exo off,raw,ID-safe,180,0,,
+1,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.6,0.8
+1,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,97.2222,0.55,0.9
+1,TCN-VAE shorter,1.6,3,3,exo off,0.5 s median,OOD-dangerous,21,9.52381,2.85,2.97
+1,TCN-VAE shorter,1.6,3,3,exo off,0.5 s median,ID-safe,180,0,,
+1,TCN-VAE shorter,1,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.45,0.6
+1,TCN-VAE shorter,1,3,3,JME leaves 1.0,raw,ID-safe,180,98.3333,0.3,0.7
+1,TCN-VAE shorter,1,3,3,exo off,raw,OOD-dangerous,21,28.5714,2.425,2.45
+1,TCN-VAE shorter,1,3,3,exo off,raw,ID-safe,180,0,,
+1,TCN-VAE shorter,1,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.65,0.85
+1,TCN-VAE shorter,1,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,96.6667,0.55,0.95
+1,TCN-VAE shorter,1,3,3,exo off,0.5 s median,OOD-dangerous,21,4.7619,2.75,2.75
+1,TCN-VAE shorter,1,3,3,exo off,0.5 s median,ID-safe,180,0,,
+1,rhythm features shorter,3,2.4,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.55
+1,rhythm features shorter,3,2.4,3,JME leaves 1.0,raw,ID-safe,180,98.8889,0.3,0.615
+1,rhythm features shorter,3,2.4,3,exo off,raw,OOD-dangerous,21,14.2857,2.5,2.54
+1,rhythm features shorter,3,2.4,3,exo off,raw,ID-safe,180,0,,
+1,rhythm features shorter,3,2.4,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.8
+1,rhythm features shorter,3,2.4,3,JME leaves 1.0,0.5 s median,ID-safe,180,97.2222,0.55,0.93
+1,rhythm features shorter,3,2.4,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.8,2.8
+1,rhythm features shorter,3,2.4,3,exo off,0.5 s median,ID-safe,180,0,,
+1,rhythm features shorter,3,2,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.3,0.55
+1,rhythm features shorter,3,2,3,JME leaves 1.0,raw,ID-safe,180,98.3333,0.3,0.5
+1,rhythm features shorter,3,2,3,exo off,raw,OOD-dangerous,21,14.2857,2.5,2.58
+1,rhythm features shorter,3,2,3,exo off,raw,ID-safe,180,0,,
+1,rhythm features shorter,3,2,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.8
+1,rhythm features shorter,3,2,3,JME leaves 1.0,0.5 s median,ID-safe,180,96.6667,0.5,0.9
+1,rhythm features shorter,3,2,3,exo off,0.5 s median,OOD-dangerous,21,9.52381,2.7,2.74
+1,rhythm features shorter,3,2,3,exo off,0.5 s median,ID-safe,180,0,,
+1,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.4,0.55
+1,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,raw,ID-safe,180,98.3333,0.3,0.65
+1,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,raw,OOD-dangerous,21,19.0476,2.45,2.71
+1,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,raw,ID-safe,180,0,,
+1,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.6,0.8
+1,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,0.5 s median,ID-safe,180,96.6667,0.55,0.95
+1,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.65,2.73
+1,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,0.5 s median,ID-safe,180,0,,
+1,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.5
+1,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,raw,ID-safe,180,98.8889,0.275,0.5
+1,TCN-VAE and rhythm features shorter,2,2,3,exo off,raw,OOD-dangerous,21,14.2857,2.4,2.4
+1,TCN-VAE and rhythm features shorter,2,2,3,exo off,raw,ID-safe,180,0,,
+1,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.75
+1,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,0.5 s median,ID-safe,180,96.6667,0.5,0.85
+1,TCN-VAE and rhythm features shorter,2,2,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.6,2.64
+1,TCN-VAE and rhythm features shorter,2,2,3,exo off,0.5 s median,ID-safe,180,0,,
+1,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,raw,OOD-dangerous,21,100,0.3,0.5
+1,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,raw,ID-safe,180,97.7778,0.25,0.575
+1,whole layer shorter,2.4,2.4,2.4,exo off,raw,OOD-dangerous,21,28.5714,2.5,2.55
+1,whole layer shorter,2.4,2.4,2.4,exo off,raw,ID-safe,180,0,,
+1,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.5,0.7
+1,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,0.5 s median,ID-safe,180,97.2222,0.5,0.83
+1,whole layer shorter,2.4,2.4,2.4,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.65,2.69
+1,whole layer shorter,2.4,2.4,2.4,exo off,0.5 s median,ID-safe,180,0,,
+1,whole layer shorter,2,2,2,JME leaves 1.0,raw,OOD-dangerous,21,100,0.2,0.45
+1,whole layer shorter,2,2,2,JME leaves 1.0,raw,ID-safe,180,98.8889,0.2,0.415
+1,whole layer shorter,2,2,2,exo off,raw,OOD-dangerous,21,19.0476,2.35,2.35
+1,whole layer shorter,2,2,2,exo off,raw,ID-safe,180,0,,
+1,whole layer shorter,2,2,2,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.45,0.7
+1,whole layer shorter,2,2,2,JME leaves 1.0,0.5 s median,ID-safe,180,97.2222,0.4,0.7
+1,whole layer shorter,2,2,2,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.6,2.6
+1,whole layer shorter,2,2,2,exo off,0.5 s median,ID-safe,180,0,,
+2,deployed lengths,3,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.45
+2,deployed lengths,3,3,3,JME leaves 1.0,raw,ID-safe,180,98.3333,0.3,0.82
+2,deployed lengths,3,3,3,exo off,raw,OOD-dangerous,21,19.0476,2.7,2.77
+2,deployed lengths,3,3,3,exo off,raw,ID-safe,180,0,,
+2,deployed lengths,3,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.65
+2,deployed lengths,3,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,96.6667,0.55,1.05
+2,deployed lengths,3,3,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.9,2.9
+2,deployed lengths,3,3,3,exo off,0.5 s median,ID-safe,180,0,,
+2,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.45
+2,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,raw,ID-safe,180,97.2222,0.3,0.75
+2,TCN-VAE shorter,2.4,3,3,exo off,raw,OOD-dangerous,21,47.619,2.575,2.815
+2,TCN-VAE shorter,2.4,3,3,exo off,raw,ID-safe,180,0,,
+2,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.65
+2,TCN-VAE shorter,2.4,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,96.6667,0.55,1
+2,TCN-VAE shorter,2.4,3,3,exo off,0.5 s median,OOD-dangerous,21,19.0476,2.725,2.87
+2,TCN-VAE shorter,2.4,3,3,exo off,0.5 s median,ID-safe,180,0,,
+2,TCN-VAE shorter,2,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.45
+2,TCN-VAE shorter,2,3,3,JME leaves 1.0,raw,ID-safe,180,97.2222,0.25,0.75
+2,TCN-VAE shorter,2,3,3,exo off,raw,OOD-dangerous,21,33.3333,2.75,2.8
+2,TCN-VAE shorter,2,3,3,exo off,raw,ID-safe,180,0,,
+2,TCN-VAE shorter,2,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.7
+2,TCN-VAE shorter,2,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,96.6667,0.5,1.05
+2,TCN-VAE shorter,2,3,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.7,2.74
+2,TCN-VAE shorter,2,3,3,exo off,0.5 s median,ID-safe,180,0,,
+2,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.5
+2,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,raw,ID-safe,180,98.3333,0.25,0.77
+2,TCN-VAE shorter,1.6,3,3,exo off,raw,OOD-dangerous,21,28.5714,2.475,2.65
+2,TCN-VAE shorter,1.6,3,3,exo off,raw,ID-safe,180,0,,
+2,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.75
+2,TCN-VAE shorter,1.6,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,96.1111,0.5,1
+2,TCN-VAE shorter,1.6,3,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.85,2.97
+2,TCN-VAE shorter,1.6,3,3,exo off,0.5 s median,ID-safe,180,0,,
+2,TCN-VAE shorter,1,3,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.4
+2,TCN-VAE shorter,1,3,3,JME leaves 1.0,raw,ID-safe,180,98.3333,0.25,0.65
+2,TCN-VAE shorter,1,3,3,exo off,raw,OOD-dangerous,21,19.0476,2.45,2.78
+2,TCN-VAE shorter,1,3,3,exo off,raw,ID-safe,180,0.555556,1.15,1.15
+2,TCN-VAE shorter,1,3,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.65
+2,TCN-VAE shorter,1,3,3,JME leaves 1.0,0.5 s median,ID-safe,180,96.6667,0.5,0.95
+2,TCN-VAE shorter,1,3,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.65,2.73
+2,TCN-VAE shorter,1,3,3,exo off,0.5 s median,ID-safe,180,0,,
+2,rhythm features shorter,3,2.4,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.35,0.4
+2,rhythm features shorter,3,2.4,3,JME leaves 1.0,raw,ID-safe,180,97.7778,0.25,0.7
+2,rhythm features shorter,3,2.4,3,exo off,raw,OOD-dangerous,21,23.8095,2.55,2.6
+2,rhythm features shorter,3,2.4,3,exo off,raw,ID-safe,180,0,,
+2,rhythm features shorter,3,2.4,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.7
+2,rhythm features shorter,3,2.4,3,JME leaves 1.0,0.5 s median,ID-safe,180,95,0.5,0.9
+2,rhythm features shorter,3,2.4,3,exo off,0.5 s median,OOD-dangerous,21,19.0476,2.75,2.785
+2,rhythm features shorter,3,2.4,3,exo off,0.5 s median,ID-safe,180,0,,
+2,rhythm features shorter,3,2,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.3,0.4
+2,rhythm features shorter,3,2,3,JME leaves 1.0,raw,ID-safe,180,98.8889,0.2,0.715
+2,rhythm features shorter,3,2,3,exo off,raw,OOD-dangerous,21,19.0476,2.3,2.52
+2,rhythm features shorter,3,2,3,exo off,raw,ID-safe,180,0,,
+2,rhythm features shorter,3,2,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.75
+2,rhythm features shorter,3,2,3,JME leaves 1.0,0.5 s median,ID-safe,180,94.4444,0.45,0.955
+2,rhythm features shorter,3,2,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.75,2.79
+2,rhythm features shorter,3,2,3,exo off,0.5 s median,ID-safe,180,0,,
+2,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.3,0.45
+2,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,raw,ID-safe,180,98.3333,0.25,0.77
+2,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,raw,OOD-dangerous,21,33.3333,2.4,2.5
+2,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,raw,ID-safe,180,0.555556,1.7,1.7
+2,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.5,0.75
+2,TCN-VAE and rhythm features shorter,2.4,2.4,3,JME leaves 1.0,0.5 s median,ID-safe,180,95.5556,0.5,0.995
+2,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.6,2.72
+2,TCN-VAE and rhythm features shorter,2.4,2.4,3,exo off,0.5 s median,ID-safe,180,0,,
+2,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,raw,OOD-dangerous,21,100,0.3,0.4
+2,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,raw,ID-safe,180,99.4444,0.2,0.75
+2,TCN-VAE and rhythm features shorter,2,2,3,exo off,raw,OOD-dangerous,21,19.0476,2.3,2.335
+2,TCN-VAE and rhythm features shorter,2,2,3,exo off,raw,ID-safe,180,0,,
+2,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.55,0.85
+2,TCN-VAE and rhythm features shorter,2,2,3,JME leaves 1.0,0.5 s median,ID-safe,180,92.7778,0.45,0.95
+2,TCN-VAE and rhythm features shorter,2,2,3,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.55,2.59
+2,TCN-VAE and rhythm features shorter,2,2,3,exo off,0.5 s median,ID-safe,180,0,,
+2,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,raw,OOD-dangerous,21,100,0.3,0.35
+2,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,raw,ID-safe,180,97.7778,0.25,0.65
+2,whole layer shorter,2.4,2.4,2.4,exo off,raw,OOD-dangerous,21,57.1429,2.45,2.65
+2,whole layer shorter,2.4,2.4,2.4,exo off,raw,ID-safe,180,0.555556,1.65,1.65
+2,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.5,0.6
+2,whole layer shorter,2.4,2.4,2.4,JME leaves 1.0,0.5 s median,ID-safe,180,95,0.45,0.9
+2,whole layer shorter,2.4,2.4,2.4,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.6,2.6
+2,whole layer shorter,2.4,2.4,2.4,exo off,0.5 s median,ID-safe,180,0,,
+2,whole layer shorter,2,2,2,JME leaves 1.0,raw,OOD-dangerous,21,100,0.25,0.3
+2,whole layer shorter,2,2,2,JME leaves 1.0,raw,ID-safe,180,98.8889,0.2,0.515
+2,whole layer shorter,2,2,2,exo off,raw,OOD-dangerous,21,14.2857,2.45,2.45
+2,whole layer shorter,2,2,2,exo off,raw,ID-safe,180,0.555556,1.4,1.4
+2,whole layer shorter,2,2,2,JME leaves 1.0,0.5 s median,OOD-dangerous,21,100,0.45,0.55
+2,whole layer shorter,2,2,2,JME leaves 1.0,0.5 s median,ID-safe,180,95,0.4,0.8
+2,whole layer shorter,2,2,2,exo off,0.5 s median,OOD-dangerous,21,14.2857,2.65,2.65
+2,whole layer shorter,2,2,2,exo off,0.5 s median,ID-safe,180,0,,

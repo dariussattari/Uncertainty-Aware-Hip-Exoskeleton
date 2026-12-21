@@ -7,7 +7,7 @@
 | Dataset | Nature 2024: training participants (SAE fit, feature choice, alarm calibration) and the 4 validation participants (everything reported). Test participants untouched |
 | Status | Run 2026-12-20 on the laptop, seeds 0 to 2 (code at git 30e8529; the results say 30e8529-dirty because this write-up was being edited while it ran; data version a1af7bf8ab64f99d, MPS; three complete runs gave identical tables). Before it: On 2026-12-20 both scripts were started once on the real files with a few hundred windows, to a scratch folder, only to see that they run; no number from it was read or kept |
 | Sources | Next step 7 in `EXPERIMENTS.md` (faster OOD-dangerous response); E31 (LSTM-VAE at 1 s and 3 s; rest-to-task latency 0.0 s); E38 (the tree leans on the LSTM-VAE's two novelty scores for ID-safe and on the TCN-VAE latent for OOD-dangerous); E42 (the deployed bundle); D05, D07 (LSTM-VAE encoder 4.0 ms in PyTorch, 14 ms as a TensorRT engine) |
-| Code | `deployment/analyze_d13.py` (parts A to C), `analyze_d13_layer.py` (parts D and E, the lab-exo check), `analyze_d13_tcn.py` (part F), `sae_model.py`, `test_d13.py`; results `deployment/results/d13_*.csv`, `d13_summary.json`, `d13_layer_summary.json`; SAE weights `deployment/artifacts/d13/` (git-ignored) |
+| Code | `deployment/analyze_d13.py` (parts A to C), `analyze_d13_layer.py` (parts D and E, the lab-exo check), `analyze_d13_tcn.py` (part F), `analyze_d13_delay.py` (part G), `sae_model.py`, `test_d13.py`; results `deployment/results/d13_*.csv`, `d13_summary.json`, `d13_layer_summary.json`; SAE weights `deployment/artifacts/d13/` (git-ignored) |
 | Runs | `notebooks/nature/model_exploration/runs/vae/lstm_vae_raw_3s_b1_fixed_s{0,1,2}` (deployed), `lstm_vae_b1_fixed_s{0,1,2}` (trained at 1 s, E31); for parts D and E the bundles `deployment/artifacts/awareness_s{0,1,2}.npz` and the TCN-VAE runs they name |
 
 ## Goal
@@ -199,6 +199,22 @@ the TCN-VAE alone shorter, carried, the rhythm features alone shorter, both, and
 transitions to 3 s after the cut, with the cutoffs chosen without the transition's participant. The carried arms are
 scored and not timed (a splice has no history before its context).
 
+**Part G, where the response time goes, for every task** (`analyze_d13_delay.py`; `d13_delay_*.csv`). Added
+2026-12-21 after part F, with no hypotheses: it is a description. The deployed bundle, nothing refitted. A response is
+the smoothed *u* entering the band of the movement's class. Two kinds of onset: every recorded one (a bout whose first
+in-task window follows a window outside the task), from 3 s before to 8 s after; and walking cut onto each dangerous
+task, 6 s of the participant's steady ID-safe movement followed by 10 s of the task's recording from the bout's onset
+on, whatever follows the bout (40 bouts per task, 2 splices each; tug of war's recordings begin in the task and are
+cut in from their first sample). The control cuts onto steady ID-safe movement. Per bout the time to the response is
+split into three sources that add up: *evidence*, until the trees give the movement's class the largest probability;
+*margin*, from there until the unsmoothed *u* is inside the band; *median*, until the 0.5 s median follows. A bout
+that never responds is a miss, and one already in the right band before it began has no delay. Three more tables say
+what kind of wait the evidence is: the share of in-task windows in the right band for the validation and the training
+participants; for the spliced onsets, how much sooner the unsmoothed *u* reaches exo off when one input group of the
+trees is given its responding value from the cut on; and for dangerous bouts of 10 s or more, the decision and the
+thighs' gyro RMS through the bout, with one input group taken from a switched-off window of the same bout. After its
+first run part F's timed arms were run over the same spliced onsets.
+
 **Lab exo, without labels** (`--lab`; `d13_lab_lags.csv`). The lab recordings have no onsets known to the precision
 latency needs, so nothing is timed against an onset. Per rise of the unsmoothed *u* through a deployed cutoff after
 0.5 s below it: how long until the median-smoothed *u* follows, and for how long the Mahalanobis score had already been
@@ -284,9 +300,13 @@ The numbers that both runs share are identical.
 | Exo off, raw *u*, deployed cutoff 0.86 | 2% (within 3 s: 19%, 2.65 s) | 0.4% |
 | Exo off, smoothed *u*, deployed cutoff 0.86 | 0% (within 3 s: 13%, 2.9 s) | 0% |
 
-- **The exo-off decision needs about the whole window.** Three seconds after a cut onto tug of war, when every sample
-  in the window is dangerous, the smoothed *u* has reached the exo-off cutoff on 13% of transitions and the raw *u* on
+- **Exo off does not arrive within 3 s of a cut onto tug of war.** Three seconds after it, when every sample in the
+  window is from the task, the smoothed *u* has reached the exo-off cutoff on 13% of transitions and the raw *u* on
   19%. The first response (JME leaves 1.0) comes at 0.55 to 0.60 s, but the control shows that the cut does that.
+  *Corrected 2026-12-21:* this was first read as the decision needing the whole window. Parts F and G show it is the
+  task: the layer does not switch off for the first seconds of tug of war with any window, spliced or not
+  (`d13_dangerous_by_time.csv`: 0% in the first 2 s in task, 12% at 3 to 4 s, 60% after 10 s; sit to stand 97% in the
+  first second).
 - **H7 fails as written.** Holding the TCN-VAE latent lowers the p(dangerous) alarm share by 60 points (bar: at least
   20), but holding the novelty scores lowers it by 48 (bar: under 10) and holding the rhythm features by 46. The
   dangerous call needs all three inputs to move, not the TCN-VAE alone. The trees' p(dangerous) follows the LSTM-VAE's
@@ -313,24 +333,138 @@ The numbers that both runs share are identical.
   between 1 and 3 s, reset or carried: every row is within the seed-to-seed spread of the 3 s one. Dropping the two
   novelty scores costs 0.016 macro F1 (bar: under 0.02), all of it in the ID-safe and OOD-safe recalls.
 
+**Part F, the regime path shortened** (trees refitted per arm; exo off is the smoothed *u* reaching the participant's
+cutoff 2 within 3 s of a cut onto tug of war, 21 transitions per seed).
+
+| TCN-VAE | Rhythm features | LSTM-VAE | Macro F1 | Safe switched off | Worst participant | Exo off within 3 s |
+|---|---|---|---|---|---|---|
+| 3.0 s | 3.0 s | 3.0 s | 0.881 ± 0.003 | 1.73% | 0.847 | 10% |
+| 2.4 s | 3.0 s | 3.0 s | 0.883 ± 0.005 | 1.99% | 0.847 | 16% |
+| 2.0 s | 3.0 s | 3.0 s | 0.876 ± 0.003 | 2.05% | 0.840 | 16% |
+| 1.6 s | 3.0 s | 3.0 s | 0.875 ± 0.003 | 2.24% | 0.838 | 13% |
+| 1.0 s | 3.0 s | 3.0 s | 0.867 ± 0.005 | 2.23% | 0.831 | 11% |
+| 3.0 s, carried | 3.0 s | 3.0 s | 0.888 ± 0.006 | 1.44% | 0.857 | not timed |
+| 2.0 s, carried | 3.0 s | 3.0 s | 0.879 ± 0.007 | 1.67% | 0.852 | not timed |
+| 1.0 s, carried | 3.0 s | 3.0 s | 0.864 ± 0.005 | 2.28% | 0.832 | not timed |
+| 3.0 s | 2.4 s | 3.0 s | 0.880 ± 0.003 | 1.89% | 0.843 | 13% |
+| 3.0 s | 2.0 s | 3.0 s | 0.880 ± 0.006 | 1.73% | 0.844 | 8% |
+| 2.4 s | 2.4 s | 3.0 s | 0.872 ± 0.006 | 1.92% | 0.845 | 14% |
+| 2.0 s | 2.0 s | 3.0 s | 0.866 ± 0.005 | 2.31% | 0.835 | 14% |
+| 2.4 s | 2.4 s | 2.4 s | 0.870 ± 0.004 | 2.19% | 0.834 | 14% |
+| 2.0 s | 2.0 s | 2.0 s | 0.851 ± 0.001 | 2.80% | 0.814 | 14% |
+
+- **H9 holds for 2 s and fails for 1 s, in the good direction.** The TCN-VAE on 2.0 s costs 0.005 macro F1 and no more
+  dangerous windows at JME 1.0 (0.06% against 0.05%). On 1.0 s it costs 0.013, not the 0.02 predicted.
+- **H10 fails.** The rhythm features from 2.0 s cost nothing (0.880 against 0.881); the TCN-VAE at 2.0 s costs more.
+  But they do not add up as independent: both at 2.0 s cost 0.015, and with the LSTM-VAE at 2.0 s too, 0.029. Each
+  part can be shortened while the others still see 3 s.
+- **H11 fails.** No arm moves the exo-off share: 8 to 16% everywhere, 14% with the whole layer at 2.0 s, and nearly
+  all of it from one participant (BT12; the other three: 0 to 6%). The control never reaches the cutoff. A 2 s layer
+  also loses 0.029 macro F1 and switches off 2.8% of safe windows against 1.7%.
+- **The truncated latent is another latent.** The TCN-VAE's posterior mean on 2.4 s is 1.14 (relative RMS) from the
+  3 s one, and with real history in place of padding 0.83 from it. The refitted trees recover the score, so the
+  deployed trees cannot be kept when the window changes.
+- **A carried TCN-VAE scores slightly higher** at 3 s: 0.888 against 0.881 (by seed +0.012, +0.008, +0.001), fewer
+  safe windows switched off, worst participant 0.857 against 0.847. Within two seed spreads; worth one more test, not a
+  result.
+- Encoding takes 1.7 to 2.1 ms in PyTorch here at every length; nothing to gain on this machine.
+
+**Part G, where the response time goes** (three seeds, means; times from the onset to the smoothed *u* at exo off).
+
+*Walking, then a dangerous task.* The control never reaches exo off (0 of 80, every seed).
+
+| Task | Bouts | Respond within 10 s | Exo off after (median, p90) | Evidence | Margin | Median | Off before the bout ends |
+|---|---|---|---|---|---|---|---|
+| Sit to stand | 72 | 100% | 1.98 s, 3.18 s | 1.40 s | 0.12 s | 0.27 s | 2% |
+| Step ups | 68 | 100% | 3.14 s, 4.93 s | 2.33 s | 0.13 s | 0.44 s | 3% |
+| Ball toss | 76 | 100% | 3.22 s, 3.52 s | 2.13 s | 0.21 s | 0.27 s | 0.4% |
+| Tug of war | 14 | 43% | 7.28 s, 7.93 s | 6.07 s | 0.30 s | 0.28 s | 43% |
+
+- **The first repetition out of walking is assisted.** These bouts last about 1 s (median 0.95 to 1.1 s). The exo is
+  off before the bout ends in 0.4 to 3% of cases. Ball toss responds at 3.1 to 3.4 s for every participant, when the
+  last walking sample has left the 3 s window and the next toss arrives.
+- **The wait is evidence, and the TCN-VAE latent is most of it.** Giving the trees the TCN-VAE latent of the
+  responding window from the cut on brings the unsmoothed response from 2.90 to 1.80 s (ball toss), 1.55 to 1.15 s
+  (sit to stand) and 2.60 to 1.80 s (step ups). The novelty scores or the rhythm features alone change nothing (within
+  0.1 s). The TCN-VAE latent and the rhythm features together: 1.12, 0.80 and 1.27 s. The cutoff margin costs 0.12 to
+  0.21 s and the median 0.27 to 0.44 s.
+- **A shorter window makes the trees name the class sooner and barely moves exo off.** With the whole layer at 2.0 s
+  the evidence time falls (ball toss 2.91 to 1.22 s, sit to stand 1.55 to 1.06 s, step ups 2.44 to 1.86 s, refitted
+  trees) but exo off comes at 3.27, 1.52 and 2.77 s against 3.32, 1.99 and 3.13 s. The TCN-VAE alone at 1.0 s does the
+  most for sit to stand: 1.39 s, and exo off within 1.5 s of the onset on 61% of bouts against 12%; ball toss 25%
+  against 0%, step ups 5% against 0%. It costs 0.013 macro F1 (part F). No arm has the exo off within 1 s on more
+  than 1% of bouts.
+- **So the window is one source and the training data another.** Every recording holds one task, so the trees have
+  never seen a dangerous movement with walking before it in the window. With 3 s, 2 s or 1 s they answer once the
+  window looks like the task's recording.
+
+*Recorded onsets* (rest into the task, same recording).
+
+| Task | Bouts | Already in the right band | Response where due (median) | of it the median | Respond before the bout ends |
+|---|---|---|---|---|---|
+| Sit to stand | 640 | 93% | 0.40 s | 0.22 s | 97% |
+| Ball toss | 107 | 12% | 0.40 s | 0.23 s | 96% |
+| Step ups | 95 | 46% | 0.48 s | 0.24 s | 81% |
+| Normal walk | 49 | 86% | 1.40 s | 0.23 s | 78% |
+| Incline walk | 30 | 84% | 0.61 s | 0.25 s | 100% |
+| Weighted walk | 7 | 57% | 3.05 s | 0.30 s | 78% |
+| 13 OOD-safe tasks | 21 to 527 | 93 to 100% | 0.08 to 0.85 s | | 95 to 100% |
+
+- Between repetitions the layer stays off (sit to stand) or the window still shows the last one, so a repetition
+  inside its own recording is answered in 0.4 to 0.5 s, half of it the median. Evidence and margin are under 0.11 s.
+- The OOD-safe tasks have no delay to find: the rest before them is already in the ramp band.
+- Standing before walking is at JME 1.0 for 84 to 86% of bouts. Weighted walking is the slow one, and it is
+  recognition: 56% of its in-task windows are at JME 1.0 for the validation participants against 82% for the training
+  participants.
+
+*Tug of war* (7 validation bouts of 22 to 52 s, 23 training bouts; every recording begins in the task).
+
+| Since the first in-task window | Validation: exo off | Training: exo off | Thigh gyro RMS (validation, median) |
+|---|---|---|---|
+| 0 to 2 s | 0% | 22% | 22 to 26 deg/s |
+| 2 to 4 s | 11% | 24% | 19 to 23 deg/s |
+| 4 to 6 s | 35% | 36% | 9 deg/s |
+| 6 to 10 s | 40% | 72% | 5 deg/s |
+| 10 to 20 s | 57% | 88% | 6 deg/s |
+
+- **Its first seconds are another movement.** The thighs move at 20 to 25 deg/s for the first 3 to 4 s and are near
+  still after (5 to 6 deg/s). The layer scores the first phase OOD-safe (p(OOD-safe) 0.85 at first on the validation
+  participants) and switches off for the still one. The trees do the same on the participants they were fitted on,
+  so the label covers a phase that does not look like the rest of the task. The validation bouts turn still 2.75 to
+  9.5 s in, and exo off follows 0 to 16 s later.
+- **The TCN-VAE latent holds it back.** With the TCN-VAE latent of a switched-off window of the same bout, 63 to 85%
+  of the windows that are not switched off are; with its rhythm features, 0 to 6%; with its novelty scores, 7 to 21%.
+- **And it generalizes worst**: 50% of its in-task windows are at exo off for the validation participants, 69% for
+  the training participants. Step ups: 71% against 92%. Sit to stand: 97% against 98%. Ball toss: 78% against 83%.
+
 ## Conclusion
 
-1. **The LSTM-VAE's window is not what makes the layer slow.** Its novelty scores survive a 2 s window untouched and a
-   1 s window nearly so, the trees do not care which (H8), and it can run as a carried recurrence at a sixteenth of
-   the cost. But the decision that protects the wearer, exo off, arrives about 3 s after a dangerous movement starts,
-   and that time is set by the trees waiting for the TCN-VAE latent and the rhythm features, both 3 s, to fill.
-2. **No fast path in the hidden state.** Neither the SAE's features, nor the state's own distance, nor a supervised
-   probe beats the window score. The SAE reconstructs the state well but its features do not recur across seeds, so it
-   is of no use for naming what the encoder detects either. This closes the SAE line for this encoder.
-3. **Do not retrain the LSTM-VAE at a shorter window.** The 3 s weights on the newest 1 s beat the model trained at
-   1 s by 0.19 AUROC.
-4. **The dataset cannot time a real transition.** One spliceable dangerous task, and a cut that alarms by itself.
-   Latency needs recordings on the lab exo that go from walking into a dangerous movement with the onset marked.
+Rewritten 2026-12-21 after parts F and G. The first version blamed the 3 s windows of the TCN-VAE and the rhythm
+features for a 3 s wait before exo off. That wait was tug of war's, and it is not a window's.
 
-Next, in order: (a) the same truncation and carried-state test on the TCN-VAE and the rhythm features, since they hold
-the exo-off decision; (b) the asymmetric filter on *u* (next step 8), worth at most the median's 0.20 to 0.25 s;
-(c) marked walking-to-dangerous transitions on the lab exo; (d) E48's head, with parts D and E repeated on it. A
-2 s or carried-state LSTM-VAE is a compute saving to take when the bundle is next refitted, not a response-time fix.
+Where the response time goes:
+
+1. **Out of walking into a short dangerous movement: 2 to 3 s, and the movement is over by then.** The source is
+   evidence: the trees do not call a window dangerous while most of it is walking. The TCN-VAE latent is the input
+   they wait for. Shortening it to 1 s brings sit to stand from 1.99 to 1.39 s for 0.013 macro F1; nothing brings any
+   task under 1 s, because the trees were never shown a dangerous movement that follows walking.
+2. **Tug of war: 7 s or never.** Its recordings begin with 3 to 4 s of stepping into position that the layer scores
+   OOD-safe, on its own training participants too, and the still pull that follows is recognized on half the windows
+   of new people. A labelling and generalization problem.
+3. **Inside a task's own recording: 0.4 to 0.5 s**, half of it the 0.5 s median. This is the only place the
+   asymmetric filter on *u* (next step 8) can help, by about 0.2 s.
+4. **OOD-safe tasks and most walking: none.** Weighted walking is slow because it is recognized badly on new people.
+5. **The LSTM-VAE: not a source.** Its window can be 2 s or 1 s, its state can be carried at a sixteenth of the
+   cost, the refitted trees do not notice (H8), and its scores are not what the trees wait for.
+
+What does not help: a sparse autoencoder or any per-sample read of the LSTM's hidden state (H3 to H5), retraining
+the LSTM-VAE at 1 s (0.795 against 0.986 for the 3 s weights on 1 s), a 2 s layer (0.029 macro F1 for nothing).
+
+Next, in order: (a) refit the trees with transitions in the training set (walking cut onto every task, from the
+training participants) and time part G's splices again: the direct test of source 1; (b) the TCN-VAE on 1.0 to 1.6 s
+with that classifier; (c) relabel tug of war's first phase, or time it from the still pull; (d) marked
+walking-to-dangerous transitions on the lab exo, since every number for source 1 comes from a cut; (e) E48's head,
+on these same tables.
 
 What each outcome was to mean, as written before the run:
 

@@ -1,0 +1,325 @@
+seed,participants,task,in_task,inputs,bouts,windows,exo_off_pct
+0,val,tug_of_war,0 to 1 s,only TCN latent from later,7,35,85.7143
+0,val,tug_of_war,1 to 2 s,only TCN latent from later,7,28,75
+0,val,tug_of_war,2 to 3 s,only TCN latent from later,7,26,76.9231
+0,val,tug_of_war,3 to 4 s,only TCN latent from later,6,24,87.5
+0,val,tug_of_war,4 to 6 s,only TCN latent from later,7,38,86.8421
+0,val,tug_of_war,6 to 10 s,only TCN latent from later,5,66,71.2121
+0,val,tug_of_war,10 to 20 s,only TCN latent from later,7,133,81.9549
+0,val,tug_of_war,20 to 40 s,only TCN latent from later,7,167,86.8263
+0,val,tug_of_war,over 40 s,only TCN latent from later,3,64,84.375
+0,val,tug_of_war,0 to 1 s,all but TCN latent from later,7,35,0
+0,val,tug_of_war,1 to 2 s,all but TCN latent from later,7,28,14.2857
+0,val,tug_of_war,2 to 3 s,all but TCN latent from later,7,26,19.2308
+0,val,tug_of_war,3 to 4 s,all but TCN latent from later,6,24,25
+0,val,tug_of_war,4 to 6 s,all but TCN latent from later,7,38,18.4211
+0,val,tug_of_war,6 to 10 s,all but TCN latent from later,5,66,22.7273
+0,val,tug_of_war,10 to 20 s,all but TCN latent from later,7,133,27.0677
+0,val,tug_of_war,20 to 40 s,all but TCN latent from later,7,167,23.3533
+0,val,tug_of_war,over 40 s,all but TCN latent from later,3,64,7.8125
+0,val,tug_of_war,0 to 1 s,only novelty scores from later,7,35,0
+0,val,tug_of_war,1 to 2 s,only novelty scores from later,7,28,10.7143
+0,val,tug_of_war,2 to 3 s,only novelty scores from later,7,26,11.5385
+0,val,tug_of_war,3 to 4 s,only novelty scores from later,6,24,16.6667
+0,val,tug_of_war,4 to 6 s,only novelty scores from later,7,38,21.0526
+0,val,tug_of_war,6 to 10 s,only novelty scores from later,5,66,18.1818
+0,val,tug_of_war,10 to 20 s,only novelty scores from later,7,133,25.5639
+0,val,tug_of_war,20 to 40 s,only novelty scores from later,7,167,19.1617
+0,val,tug_of_war,over 40 s,only novelty scores from later,3,64,6.25
+0,val,tug_of_war,0 to 1 s,all but novelty scores from later,7,35,85.7143
+0,val,tug_of_war,1 to 2 s,all but novelty scores from later,7,28,85.7143
+0,val,tug_of_war,2 to 3 s,all but novelty scores from later,7,26,84.6154
+0,val,tug_of_war,3 to 4 s,all but novelty scores from later,6,24,91.6667
+0,val,tug_of_war,4 to 6 s,all but novelty scores from later,7,38,92.1053
+0,val,tug_of_war,6 to 10 s,all but novelty scores from later,5,66,92.4242
+0,val,tug_of_war,10 to 20 s,all but novelty scores from later,7,133,88.7218
+0,val,tug_of_war,20 to 40 s,all but novelty scores from later,7,167,95.2096
+0,val,tug_of_war,over 40 s,all but novelty scores from later,3,64,95.3125
+0,val,tug_of_war,0 to 1 s,only rhythm features from later,7,35,0
+0,val,tug_of_war,1 to 2 s,only rhythm features from later,7,28,0
+0,val,tug_of_war,2 to 3 s,only rhythm features from later,7,26,0
+0,val,tug_of_war,3 to 4 s,only rhythm features from later,6,24,12.5
+0,val,tug_of_war,4 to 6 s,only rhythm features from later,7,38,2.63158
+0,val,tug_of_war,6 to 10 s,only rhythm features from later,5,66,1.51515
+0,val,tug_of_war,10 to 20 s,only rhythm features from later,7,133,5.26316
+0,val,tug_of_war,20 to 40 s,only rhythm features from later,7,167,6.58683
+0,val,tug_of_war,over 40 s,only rhythm features from later,3,64,4.6875
+0,val,tug_of_war,0 to 1 s,all but rhythm features from later,7,35,85.7143
+0,val,tug_of_war,1 to 2 s,all but rhythm features from later,7,28,89.2857
+0,val,tug_of_war,2 to 3 s,all but rhythm features from later,7,26,92.3077
+0,val,tug_of_war,3 to 4 s,all but rhythm features from later,6,24,87.5
+0,val,tug_of_war,4 to 6 s,all but rhythm features from later,7,38,97.3684
+0,val,tug_of_war,6 to 10 s,all but rhythm features from later,5,66,92.4242
+0,val,tug_of_war,10 to 20 s,all but rhythm features from later,7,133,93.2331
+0,val,tug_of_war,20 to 40 s,all but rhythm features from later,7,167,89.8204
+0,val,tug_of_war,over 40 s,all but rhythm features from later,3,64,92.1875
+0,train,tug_of_war,0 to 1 s,only TCN latent from later,23,106,69.8113
+0,train,tug_of_war,1 to 2 s,only TCN latent from later,23,84,65.4762
+0,train,tug_of_war,2 to 3 s,only TCN latent from later,22,80,77.5
+0,train,tug_of_war,3 to 4 s,only TCN latent from later,21,79,77.2152
+0,train,tug_of_war,4 to 6 s,only TCN latent from later,20,129,76.7442
+0,train,tug_of_war,6 to 10 s,only TCN latent from later,15,124,83.871
+0,train,tug_of_war,10 to 20 s,only TCN latent from later,17,172,77.907
+0,train,tug_of_war,20 to 40 s,only TCN latent from later,20,377,79.5756
+0,train,tug_of_war,over 40 s,only TCN latent from later,5,113,80.531
+0,train,tug_of_war,0 to 1 s,all but TCN latent from later,23,106,6.60377
+0,train,tug_of_war,1 to 2 s,all but TCN latent from later,23,84,29.7619
+0,train,tug_of_war,2 to 3 s,all but TCN latent from later,22,80,13.75
+0,train,tug_of_war,3 to 4 s,all but TCN latent from later,21,79,16.4557
+0,train,tug_of_war,4 to 6 s,all but TCN latent from later,20,129,31.0078
+0,train,tug_of_war,6 to 10 s,all but TCN latent from later,15,124,21.7742
+0,train,tug_of_war,10 to 20 s,all but TCN latent from later,17,172,16.8605
+0,train,tug_of_war,20 to 40 s,all but TCN latent from later,20,377,28.6472
+0,train,tug_of_war,over 40 s,all but TCN latent from later,5,113,25.6637
+0,train,tug_of_war,0 to 1 s,only novelty scores from later,23,106,14.1509
+0,train,tug_of_war,1 to 2 s,only novelty scores from later,23,84,29.7619
+0,train,tug_of_war,2 to 3 s,only novelty scores from later,22,80,15
+0,train,tug_of_war,3 to 4 s,only novelty scores from later,21,79,21.519
+0,train,tug_of_war,4 to 6 s,only novelty scores from later,20,129,31.0078
+0,train,tug_of_war,6 to 10 s,only novelty scores from later,15,124,23.3871
+0,train,tug_of_war,10 to 20 s,only novelty scores from later,17,172,16.8605
+0,train,tug_of_war,20 to 40 s,only novelty scores from later,20,377,29.9735
+0,train,tug_of_war,over 40 s,only novelty scores from later,5,113,29.2035
+0,train,tug_of_war,0 to 1 s,all but novelty scores from later,23,106,76.4151
+0,train,tug_of_war,1 to 2 s,all but novelty scores from later,23,84,78.5714
+0,train,tug_of_war,2 to 3 s,all but novelty scores from later,22,80,86.25
+0,train,tug_of_war,3 to 4 s,all but novelty scores from later,21,79,82.2785
+0,train,tug_of_war,4 to 6 s,all but novelty scores from later,20,129,85.2713
+0,train,tug_of_war,6 to 10 s,all but novelty scores from later,15,124,84.6774
+0,train,tug_of_war,10 to 20 s,all but novelty scores from later,17,172,86.6279
+0,train,tug_of_war,20 to 40 s,all but novelty scores from later,20,377,85.9416
+0,train,tug_of_war,over 40 s,all but novelty scores from later,5,113,95.5752
+0,train,tug_of_war,0 to 1 s,only rhythm features from later,23,106,2.83019
+0,train,tug_of_war,1 to 2 s,only rhythm features from later,23,84,14.2857
+0,train,tug_of_war,2 to 3 s,only rhythm features from later,22,80,2.5
+0,train,tug_of_war,3 to 4 s,only rhythm features from later,21,79,2.53165
+0,train,tug_of_war,4 to 6 s,only rhythm features from later,20,129,2.32558
+0,train,tug_of_war,6 to 10 s,only rhythm features from later,15,124,1.6129
+0,train,tug_of_war,10 to 20 s,only rhythm features from later,17,172,3.48837
+0,train,tug_of_war,20 to 40 s,only rhythm features from later,20,377,6.89655
+0,train,tug_of_war,over 40 s,only rhythm features from later,5,113,2.65487
+0,train,tug_of_war,0 to 1 s,all but rhythm features from later,23,106,86.7925
+0,train,tug_of_war,1 to 2 s,all but rhythm features from later,23,84,80.9524
+0,train,tug_of_war,2 to 3 s,all but rhythm features from later,22,80,92.5
+0,train,tug_of_war,3 to 4 s,all but rhythm features from later,21,79,91.1392
+0,train,tug_of_war,4 to 6 s,all but rhythm features from later,20,129,93.0233
+0,train,tug_of_war,6 to 10 s,all but rhythm features from later,15,124,93.5484
+0,train,tug_of_war,10 to 20 s,all but rhythm features from later,17,172,91.2791
+0,train,tug_of_war,20 to 40 s,all but rhythm features from later,20,377,90.1857
+0,train,tug_of_war,over 40 s,all but rhythm features from later,5,113,86.7257
+1,val,tug_of_war,0 to 1 s,only TCN latent from later,7,35,65.7143
+1,val,tug_of_war,1 to 2 s,only TCN latent from later,7,28,50
+1,val,tug_of_war,2 to 3 s,only TCN latent from later,7,25,64
+1,val,tug_of_war,3 to 4 s,only TCN latent from later,7,24,62.5
+1,val,tug_of_war,4 to 6 s,only TCN latent from later,6,37,72.973
+1,val,tug_of_war,6 to 10 s,only TCN latent from later,6,69,71.0145
+1,val,tug_of_war,10 to 20 s,only TCN latent from later,7,113,58.4071
+1,val,tug_of_war,20 to 40 s,only TCN latent from later,7,118,66.9492
+1,val,tug_of_war,over 40 s,only TCN latent from later,3,52,76.9231
+1,val,tug_of_war,0 to 1 s,all but TCN latent from later,7,35,11.4286
+1,val,tug_of_war,1 to 2 s,all but TCN latent from later,7,28,21.4286
+1,val,tug_of_war,2 to 3 s,all but TCN latent from later,7,25,12
+1,val,tug_of_war,3 to 4 s,all but TCN latent from later,7,24,20.8333
+1,val,tug_of_war,4 to 6 s,all but TCN latent from later,6,37,10.8108
+1,val,tug_of_war,6 to 10 s,all but TCN latent from later,6,69,8.69565
+1,val,tug_of_war,10 to 20 s,all but TCN latent from later,7,113,10.6195
+1,val,tug_of_war,20 to 40 s,all but TCN latent from later,7,118,21.1864
+1,val,tug_of_war,over 40 s,all but TCN latent from later,3,52,5.76923
+1,val,tug_of_war,0 to 1 s,only novelty scores from later,7,35,8.57143
+1,val,tug_of_war,1 to 2 s,only novelty scores from later,7,28,17.8571
+1,val,tug_of_war,2 to 3 s,only novelty scores from later,7,25,8
+1,val,tug_of_war,3 to 4 s,only novelty scores from later,7,24,20.8333
+1,val,tug_of_war,4 to 6 s,only novelty scores from later,6,37,2.7027
+1,val,tug_of_war,6 to 10 s,only novelty scores from later,6,69,7.24638
+1,val,tug_of_war,10 to 20 s,only novelty scores from later,7,113,7.07965
+1,val,tug_of_war,20 to 40 s,only novelty scores from later,7,118,21.1864
+1,val,tug_of_war,over 40 s,only novelty scores from later,3,52,3.84615
+1,val,tug_of_war,0 to 1 s,all but novelty scores from later,7,35,80
+1,val,tug_of_war,1 to 2 s,all but novelty scores from later,7,28,64.2857
+1,val,tug_of_war,2 to 3 s,all but novelty scores from later,7,25,68
+1,val,tug_of_war,3 to 4 s,all but novelty scores from later,7,24,75
+1,val,tug_of_war,4 to 6 s,all but novelty scores from later,6,37,86.4865
+1,val,tug_of_war,6 to 10 s,all but novelty scores from later,6,69,78.2609
+1,val,tug_of_war,10 to 20 s,all but novelty scores from later,7,113,66.3717
+1,val,tug_of_war,20 to 40 s,all but novelty scores from later,7,118,77.9661
+1,val,tug_of_war,over 40 s,all but novelty scores from later,3,52,78.8462
+1,val,tug_of_war,0 to 1 s,only rhythm features from later,7,35,0
+1,val,tug_of_war,1 to 2 s,only rhythm features from later,7,28,0
+1,val,tug_of_war,2 to 3 s,only rhythm features from later,7,25,0
+1,val,tug_of_war,3 to 4 s,only rhythm features from later,7,24,0
+1,val,tug_of_war,4 to 6 s,only rhythm features from later,6,37,8.10811
+1,val,tug_of_war,6 to 10 s,only rhythm features from later,6,69,1.44928
+1,val,tug_of_war,10 to 20 s,only rhythm features from later,7,113,5.30973
+1,val,tug_of_war,20 to 40 s,only rhythm features from later,7,118,4.23729
+1,val,tug_of_war,over 40 s,only rhythm features from later,3,52,0
+1,val,tug_of_war,0 to 1 s,all but rhythm features from later,7,35,80
+1,val,tug_of_war,1 to 2 s,all but rhythm features from later,7,28,82.1429
+1,val,tug_of_war,2 to 3 s,all but rhythm features from later,7,25,72
+1,val,tug_of_war,3 to 4 s,all but rhythm features from later,7,24,91.6667
+1,val,tug_of_war,4 to 6 s,all but rhythm features from later,6,37,89.1892
+1,val,tug_of_war,6 to 10 s,all but rhythm features from later,6,69,85.5072
+1,val,tug_of_war,10 to 20 s,all but rhythm features from later,7,113,86.7257
+1,val,tug_of_war,20 to 40 s,all but rhythm features from later,7,118,85.5932
+1,val,tug_of_war,over 40 s,all but rhythm features from later,3,52,96.1538
+1,train,tug_of_war,0 to 1 s,only TCN latent from later,23,63,47.619
+1,train,tug_of_war,1 to 2 s,only TCN latent from later,21,62,64.5161
+1,train,tug_of_war,2 to 3 s,only TCN latent from later,21,68,63.2353
+1,train,tug_of_war,3 to 4 s,only TCN latent from later,19,59,52.5424
+1,train,tug_of_war,4 to 6 s,only TCN latent from later,18,106,66.0377
+1,train,tug_of_war,6 to 10 s,only TCN latent from later,13,78,50
+1,train,tug_of_war,10 to 20 s,only TCN latent from later,12,65,56.9231
+1,train,tug_of_war,20 to 40 s,only TCN latent from later,19,169,59.7633
+1,train,tug_of_war,over 40 s,only TCN latent from later,4,54,66.6667
+1,train,tug_of_war,0 to 1 s,all but TCN latent from later,23,63,19.0476
+1,train,tug_of_war,1 to 2 s,all but TCN latent from later,21,62,19.3548
+1,train,tug_of_war,2 to 3 s,all but TCN latent from later,21,68,19.1176
+1,train,tug_of_war,3 to 4 s,all but TCN latent from later,19,59,15.2542
+1,train,tug_of_war,4 to 6 s,all but TCN latent from later,18,106,14.1509
+1,train,tug_of_war,6 to 10 s,all but TCN latent from later,13,78,19.2308
+1,train,tug_of_war,10 to 20 s,all but TCN latent from later,12,65,13.8462
+1,train,tug_of_war,20 to 40 s,all but TCN latent from later,19,169,17.7515
+1,train,tug_of_war,over 40 s,all but TCN latent from later,4,54,1.85185
+1,train,tug_of_war,0 to 1 s,only novelty scores from later,23,63,17.4603
+1,train,tug_of_war,1 to 2 s,only novelty scores from later,21,62,24.1935
+1,train,tug_of_war,2 to 3 s,only novelty scores from later,21,68,14.7059
+1,train,tug_of_war,3 to 4 s,only novelty scores from later,19,59,16.9492
+1,train,tug_of_war,4 to 6 s,only novelty scores from later,18,106,14.1509
+1,train,tug_of_war,6 to 10 s,only novelty scores from later,13,78,14.1026
+1,train,tug_of_war,10 to 20 s,only novelty scores from later,12,65,7.69231
+1,train,tug_of_war,20 to 40 s,only novelty scores from later,19,169,15.3846
+1,train,tug_of_war,over 40 s,only novelty scores from later,4,54,1.85185
+1,train,tug_of_war,0 to 1 s,all but novelty scores from later,23,63,63.4921
+1,train,tug_of_war,1 to 2 s,all but novelty scores from later,21,62,74.1935
+1,train,tug_of_war,2 to 3 s,all but novelty scores from later,21,68,73.5294
+1,train,tug_of_war,3 to 4 s,all but novelty scores from later,19,59,61.0169
+1,train,tug_of_war,4 to 6 s,all but novelty scores from later,18,106,74.5283
+1,train,tug_of_war,6 to 10 s,all but novelty scores from later,13,78,57.6923
+1,train,tug_of_war,10 to 20 s,all but novelty scores from later,12,65,75.3846
+1,train,tug_of_war,20 to 40 s,all but novelty scores from later,19,169,72.7811
+1,train,tug_of_war,over 40 s,all but novelty scores from later,4,54,72.2222
+1,train,tug_of_war,0 to 1 s,only rhythm features from later,23,63,9.52381
+1,train,tug_of_war,1 to 2 s,only rhythm features from later,21,62,1.6129
+1,train,tug_of_war,2 to 3 s,only rhythm features from later,21,68,5.88235
+1,train,tug_of_war,3 to 4 s,only rhythm features from later,19,59,0
+1,train,tug_of_war,4 to 6 s,only rhythm features from later,18,106,1.88679
+1,train,tug_of_war,6 to 10 s,only rhythm features from later,13,78,3.84615
+1,train,tug_of_war,10 to 20 s,only rhythm features from later,12,65,6.15385
+1,train,tug_of_war,20 to 40 s,only rhythm features from later,19,169,4.73373
+1,train,tug_of_war,over 40 s,only rhythm features from later,4,54,1.85185
+1,train,tug_of_war,0 to 1 s,all but rhythm features from later,23,63,79.3651
+1,train,tug_of_war,1 to 2 s,all but rhythm features from later,21,62,90.3226
+1,train,tug_of_war,2 to 3 s,all but rhythm features from later,21,68,86.7647
+1,train,tug_of_war,3 to 4 s,all but rhythm features from later,19,59,77.9661
+1,train,tug_of_war,4 to 6 s,all but rhythm features from later,18,106,89.6226
+1,train,tug_of_war,6 to 10 s,all but rhythm features from later,13,78,78.2051
+1,train,tug_of_war,10 to 20 s,all but rhythm features from later,12,65,76.9231
+1,train,tug_of_war,20 to 40 s,all but rhythm features from later,19,169,85.7988
+1,train,tug_of_war,over 40 s,all but rhythm features from later,4,54,83.3333
+2,val,tug_of_war,0 to 1 s,only TCN latent from later,7,35,74.2857
+2,val,tug_of_war,1 to 2 s,only TCN latent from later,7,28,64.2857
+2,val,tug_of_war,2 to 3 s,only TCN latent from later,7,26,80.7692
+2,val,tug_of_war,3 to 4 s,only TCN latent from later,7,25,72
+2,val,tug_of_war,4 to 6 s,only TCN latent from later,6,35,94.2857
+2,val,tug_of_war,6 to 10 s,only TCN latent from later,5,66,86.3636
+2,val,tug_of_war,10 to 20 s,only TCN latent from later,7,118,83.8983
+2,val,tug_of_war,20 to 40 s,only TCN latent from later,7,124,82.2581
+2,val,tug_of_war,over 40 s,only TCN latent from later,3,54,77.7778
+2,val,tug_of_war,0 to 1 s,all but TCN latent from later,7,35,5.71429
+2,val,tug_of_war,1 to 2 s,all but TCN latent from later,7,28,7.14286
+2,val,tug_of_war,2 to 3 s,all but TCN latent from later,7,26,3.84615
+2,val,tug_of_war,3 to 4 s,all but TCN latent from later,7,25,8
+2,val,tug_of_war,4 to 6 s,all but TCN latent from later,6,35,2.85714
+2,val,tug_of_war,6 to 10 s,all but TCN latent from later,5,66,7.57576
+2,val,tug_of_war,10 to 20 s,all but TCN latent from later,7,118,13.5593
+2,val,tug_of_war,20 to 40 s,all but TCN latent from later,7,124,21.7742
+2,val,tug_of_war,over 40 s,all but TCN latent from later,3,54,16.6667
+2,val,tug_of_war,0 to 1 s,only novelty scores from later,7,35,11.4286
+2,val,tug_of_war,1 to 2 s,only novelty scores from later,7,28,17.8571
+2,val,tug_of_war,2 to 3 s,only novelty scores from later,7,26,7.69231
+2,val,tug_of_war,3 to 4 s,only novelty scores from later,7,25,12
+2,val,tug_of_war,4 to 6 s,only novelty scores from later,6,35,8.57143
+2,val,tug_of_war,6 to 10 s,only novelty scores from later,5,66,9.09091
+2,val,tug_of_war,10 to 20 s,only novelty scores from later,7,118,11.8644
+2,val,tug_of_war,20 to 40 s,only novelty scores from later,7,124,23.3871
+2,val,tug_of_war,over 40 s,only novelty scores from later,3,54,16.6667
+2,val,tug_of_war,0 to 1 s,all but novelty scores from later,7,35,77.1429
+2,val,tug_of_war,1 to 2 s,all but novelty scores from later,7,28,71.4286
+2,val,tug_of_war,2 to 3 s,all but novelty scores from later,7,26,76.9231
+2,val,tug_of_war,3 to 4 s,all but novelty scores from later,7,25,68
+2,val,tug_of_war,4 to 6 s,all but novelty scores from later,6,35,88.5714
+2,val,tug_of_war,6 to 10 s,all but novelty scores from later,5,66,89.3939
+2,val,tug_of_war,10 to 20 s,all but novelty scores from later,7,118,85.5932
+2,val,tug_of_war,20 to 40 s,all but novelty scores from later,7,124,82.2581
+2,val,tug_of_war,over 40 s,all but novelty scores from later,3,54,85.1852
+2,val,tug_of_war,0 to 1 s,only rhythm features from later,7,35,0
+2,val,tug_of_war,1 to 2 s,only rhythm features from later,7,28,0
+2,val,tug_of_war,2 to 3 s,only rhythm features from later,7,26,0
+2,val,tug_of_war,3 to 4 s,only rhythm features from later,7,25,0
+2,val,tug_of_war,4 to 6 s,only rhythm features from later,6,35,0
+2,val,tug_of_war,6 to 10 s,only rhythm features from later,5,66,1.51515
+2,val,tug_of_war,10 to 20 s,only rhythm features from later,7,118,4.23729
+2,val,tug_of_war,20 to 40 s,only rhythm features from later,7,124,7.25806
+2,val,tug_of_war,over 40 s,only rhythm features from later,3,54,7.40741
+2,val,tug_of_war,0 to 1 s,all but rhythm features from later,7,35,88.5714
+2,val,tug_of_war,1 to 2 s,all but rhythm features from later,7,28,100
+2,val,tug_of_war,2 to 3 s,all but rhythm features from later,7,26,96.1538
+2,val,tug_of_war,3 to 4 s,all but rhythm features from later,7,25,96
+2,val,tug_of_war,4 to 6 s,all but rhythm features from later,6,35,100
+2,val,tug_of_war,6 to 10 s,all but rhythm features from later,5,66,96.9697
+2,val,tug_of_war,10 to 20 s,all but rhythm features from later,7,118,93.2203
+2,val,tug_of_war,20 to 40 s,all but rhythm features from later,7,124,92.7419
+2,val,tug_of_war,over 40 s,all but rhythm features from later,3,54,96.2963
+2,train,tug_of_war,0 to 1 s,only TCN latent from later,22,95,76.8421
+2,train,tug_of_war,1 to 2 s,only TCN latent from later,22,71,73.2394
+2,train,tug_of_war,2 to 3 s,only TCN latent from later,21,64,68.75
+2,train,tug_of_war,3 to 4 s,only TCN latent from later,19,70,67.1429
+2,train,tug_of_war,4 to 6 s,only TCN latent from later,19,119,73.9496
+2,train,tug_of_war,6 to 10 s,only TCN latent from later,12,112,75
+2,train,tug_of_war,10 to 20 s,only TCN latent from later,16,96,77.0833
+2,train,tug_of_war,20 to 40 s,only TCN latent from later,20,277,76.5343
+2,train,tug_of_war,over 40 s,only TCN latent from later,5,84,85.7143
+2,train,tug_of_war,0 to 1 s,all but TCN latent from later,22,95,18.9474
+2,train,tug_of_war,1 to 2 s,all but TCN latent from later,22,71,9.85915
+2,train,tug_of_war,2 to 3 s,all but TCN latent from later,21,64,7.8125
+2,train,tug_of_war,3 to 4 s,all but TCN latent from later,19,70,17.1429
+2,train,tug_of_war,4 to 6 s,all but TCN latent from later,19,119,12.605
+2,train,tug_of_war,6 to 10 s,all but TCN latent from later,12,112,16.0714
+2,train,tug_of_war,10 to 20 s,all but TCN latent from later,16,96,17.7083
+2,train,tug_of_war,20 to 40 s,all but TCN latent from later,20,277,22.0217
+2,train,tug_of_war,over 40 s,all but TCN latent from later,5,84,8.33333
+2,train,tug_of_war,0 to 1 s,only novelty scores from later,22,95,21.0526
+2,train,tug_of_war,1 to 2 s,only novelty scores from later,22,71,12.6761
+2,train,tug_of_war,2 to 3 s,only novelty scores from later,21,64,20.3125
+2,train,tug_of_war,3 to 4 s,only novelty scores from later,19,70,14.2857
+2,train,tug_of_war,4 to 6 s,only novelty scores from later,19,119,11.7647
+2,train,tug_of_war,6 to 10 s,only novelty scores from later,12,112,16.9643
+2,train,tug_of_war,10 to 20 s,only novelty scores from later,16,96,17.7083
+2,train,tug_of_war,20 to 40 s,only novelty scores from later,20,277,23.1047
+2,train,tug_of_war,over 40 s,only novelty scores from later,5,84,8.33333
+2,train,tug_of_war,0 to 1 s,all but novelty scores from later,22,95,78.9474
+2,train,tug_of_war,1 to 2 s,all but novelty scores from later,22,71,74.6479
+2,train,tug_of_war,2 to 3 s,all but novelty scores from later,21,64,67.1875
+2,train,tug_of_war,3 to 4 s,all but novelty scores from later,19,70,75.7143
+2,train,tug_of_war,4 to 6 s,all but novelty scores from later,19,119,80.6723
+2,train,tug_of_war,6 to 10 s,all but novelty scores from later,12,112,80.3571
+2,train,tug_of_war,10 to 20 s,all but novelty scores from later,16,96,80.2083
+2,train,tug_of_war,20 to 40 s,all but novelty scores from later,20,277,83.3935
+2,train,tug_of_war,over 40 s,all but novelty scores from later,5,84,82.1429
+2,train,tug_of_war,0 to 1 s,only rhythm features from later,22,95,10.5263
+2,train,tug_of_war,1 to 2 s,only rhythm features from later,22,71,4.22535
+2,train,tug_of_war,2 to 3 s,only rhythm features from later,21,64,0
+2,train,tug_of_war,3 to 4 s,only rhythm features from later,19,70,0
+2,train,tug_of_war,4 to 6 s,only rhythm features from later,19,119,0.840336
+2,train,tug_of_war,6 to 10 s,only rhythm features from later,12,112,7.14286
+2,train,tug_of_war,10 to 20 s,only rhythm features from later,16,96,8.33333
+2,train,tug_of_war,20 to 40 s,only rhythm features from later,20,277,9.02527
+2,train,tug_of_war,over 40 s,only rhythm features from later,5,84,2.38095
+2,train,tug_of_war,0 to 1 s,all but rhythm features from later,22,95,92.6316
+2,train,tug_of_war,1 to 2 s,all but rhythm features from later,22,71,90.1408
+2,train,tug_of_war,2 to 3 s,all but rhythm features from later,21,64,92.1875
+2,train,tug_of_war,3 to 4 s,all but rhythm features from later,19,70,81.4286
+2,train,tug_of_war,4 to 6 s,all but rhythm features from later,19,119,85.7143
+2,train,tug_of_war,6 to 10 s,all but rhythm features from later,12,112,87.5
+2,train,tug_of_war,10 to 20 s,all but rhythm features from later,16,96,87.5
+2,train,tug_of_war,20 to 40 s,all but rhythm features from later,20,277,89.8917
+2,train,tug_of_war,over 40 s,all but rhythm features from later,5,84,95.2381

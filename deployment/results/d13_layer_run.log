@@ -1,4 +1,4 @@
-seed 0 (241 s): {
+seed 0 (171 s): {
   "seed": 0,
   "n_transitions": {
     "rest to task": {
@@ -25,7 +25,7 @@ seed 0 (241 s): {
     "u, 0.5 s median": 0.2801064471132145
   }
 }
-seed 1 (512 s): {
+seed 1 (358 s): {
   "seed": 1,
   "n_transitions": {
     "rest to task": {
@@ -52,7 +52,7 @@ seed 1 (512 s): {
     "u, 0.5 s median": 0.1658338198768086
   }
 }
-seed 2 (766 s): {
+seed 2 (548 s): {
   "seed": 2,
   "n_transitions": {
     "rest to task": {
@@ -80,5 +80,5 @@ seed 2 (766 s): {
   }
 }
 HIP006: 82,879 samples at 200 Hz, 0.00-414.39 s; angle sign -1; hip angle zeroed at the standing [ 0.  -0.1] deg; up on [1.0, 3.5] s, heading from the mount; walk validation none; pelvis calibrated; 0.0% of 100 Hz samples filled; ['stand-only; mediolateral axis from mount mount-HIP014', 'l: up 3.6 deg from the mount reference, |g| 9.73 m/s^2', 'r: up 6.9 deg from the mount reference, |g| 9.81 m/s^2', 'pelvis: up 6.5 deg from the mount reference, |g| 9.40 m/s^2', 'hip angle zero [1.9 2.5] deg (standing reads [-1.9 -2.6] deg)']
-wrote d13_layer_onset.csv, d13_layer_latency.csv, d13_refit.csv, d13_lab_lags.csv and d13_layer_summary.json to /Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/deployment/results in 784 s
+wrote d13_layer_onset.csv, d13_dangerous_by_time.csv, d13_layer_latency.csv, d13_refit.csv, d13_lab_lags.csv and d13_layer_summary.json to /Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/deployment/results in 571 s
 D-E exit 0

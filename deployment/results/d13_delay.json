@@ -1,0 +1,47 @@
+{
+  "git_sha": "0885c97-dirty",
+  "data_version": "a1af7bf8ab64f99d",
+  "device": "mps",
+  "torch": "2.14.0",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "sizes": {
+    "bouts_per_task": 40,
+    "splices_per_bout": 2,
+    "target_s": 10.0,
+    "long_bout_s": 10.0,
+    "recognition_stride": 10
+  },
+  "still_deg_s": 10.0,
+  "still_for_s": 2.0,
+  "splices": [
+    {
+      "task": "ID-safe (control)",
+      "onset": "steady",
+      "n": 80
+    },
+    {
+      "task": "ball_toss",
+      "onset": "in the recording",
+      "n": 76
+    },
+    {
+      "task": "sit_to_stand",
+      "onset": "in the recording",
+      "n": 72
+    },
+    {
+      "task": "step_ups",
+      "onset": "in the recording",
+      "n": 68
+    },
+    {
+      "task": "tug_of_war",
+      "onset": "recording start",
+      "n": 14
+    }
+  ]
+}
