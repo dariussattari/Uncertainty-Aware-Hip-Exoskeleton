@@ -23,6 +23,7 @@ import analyze_d13_delay as dd  # noqa: E402
 import analyze_d13_tcn as dt  # noqa: E402
 import analyze_d13_transitions as dh  # noqa: E402
 import analyze_d14_heads as d14  # noqa: E402
+import analyze_d15_onset as d15  # noqa: E402
 import awareness as aw  # noqa: E402
 from encoder_model import WINDOW, StandardizedEncoder, load_encoder  # noqa: E402
 from export_awareness import get_trees  # noqa: E402
@@ -380,6 +381,31 @@ def check_delay(root: Path) -> None:
     assert one['n'].sum() == out['refit']['n_val'].iloc[0]
     done = out['delay'].dropna(subset = ['response_s'])
     np.testing.assert_allclose(done[['evidence_s', 'margin_s', 'median_s']].sum(axis = 1), done['response_s'], atol = 1e-9)
+    # D15: the gate reads the onset head only for ONSET_S after the steady head leaves JME 1.0, and holds exo off for HOLD_S
+    band, votes = np.zeros((4, 120), dtype = np.int64), np.zeros((4, 120), dtype = bool)
+    band[:, 2:] = 1
+    votes[0, 5:8], votes[1, 40:43], votes[3, 5:7] = True, True, True            # in time, too late, one vote short
+    band[2, 10] = 2                                                             # the steady head's own exo off
+    off, edge = d15.get_gated_off(band, votes)
+    assert (np.flatnonzero(edge.ravel()) == 120 * np.arange(4) + 2).all()
+    assert (np.flatnonzero(off[0]) == np.arange(7, 67)).all() and not off[1].any() and not off[3].any()
+    assert (np.flatnonzero(off[2]) == [10]).all()
+    ramp = np.repeat(np.arange(700, dtype = np.float32)[:, None], 16, axis = 1)
+    recent = d15.get_recent(ramp, np.array([0, 50]))                            # (2, 64): the last 100 samples of each window
+    np.testing.assert_allclose(recent[:, [0, 32, 48]], [[549.5, 500, 599], [599.5, 550, 649]])
+    d15.main(['--seeds', '0', '--data-dir', str(root / 'data'), '--repo', str(root), '--bundles', str(root / 'bundles'),
+              '--out', str(root / 'out_onset'), '--device', 'cpu'],
+             d13.Sizes(per_class_fit = 200, per_class_eval = 150, calibration_spans = 20, splice_bouts_per_class = 4, splices_per_bout = 2, refit_stride = 20),
+             small, dd.Sizes(bouts_per_task = 2, splices_per_bout = 1), dd.Sizes(bouts_per_task = 2, splices_per_bout = 1))
+    gated = pd.read_csv(root / 'out_onset' / 'd15_bouts.csv')
+    assert set(gated['arm']) == {d15.STEADY, d15.STEADY_RECENT, *(f'onset gate: {inputs}' for inputs in d15.INPUTS)}
+    steady = gated[gated['arm'] == d15.STEADY]['response_s'].to_numpy()
+    trees = out['delay'].query("head == 'tree' and transitions_in_training")['response_s'].to_numpy()
+    np.testing.assert_allclose(steady, trees, atol = 1e-9, equal_nan = True)    # the steady head is D14's trees with transitions
+    for inputs in d15.INPUTS:                                                   # the gate only ever adds exo off
+        mine = gated[gated['arm'] == f'onset gate: {inputs}']
+        assert (mine['off_total_s'].to_numpy() >= gated[gated['arm'] == d15.STEADY]['off_total_s'].to_numpy()).all()
+        assert (np.nan_to_num(mine['response_s'].to_numpy(), nan = np.inf) <= np.nan_to_num(steady, nan = np.inf)).all()
 
 
 if __name__ == '__main__':
