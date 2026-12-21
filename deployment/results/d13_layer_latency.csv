@@ -1,0 +1,490 @@
+seed,transition,controller_class,detector,false_alarm_pct,bouts,alarm_pct,median_s,p90_s,people,person_alarm_pct_min,person_median_s_min,person_median_s_max
+0,rest to task,OOD-safe,LSTM-VAE Mahalanobis,1,474,62.8692,0,0.965,4,57.4074,0,0
+0,rest to task,ID-safe,LSTM-VAE Mahalanobis,1,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,LSTM-VAE Mahalanobis,1,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,LSTM-VAE Mahalanobis,5,474,94.3038,0,0.75,4,90.8451,0,0
+0,rest to task,ID-safe,LSTM-VAE Mahalanobis,5,86,2.32558,0.1,0.18,4,0,0,0.2
+0,rest to task,OOD-dangerous,LSTM-VAE Mahalanobis,5,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,LSTM-VAE Mahalanobis,10,474,95.9916,0,0.35,4,93.5185,0,0
+0,rest to task,ID-safe,LSTM-VAE Mahalanobis,10,86,6.97674,0.025,0.4,4,0,0,0.35
+0,rest to task,OOD-dangerous,LSTM-VAE Mahalanobis,10,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,LSTM-VAE posterior variance,1,474,34.1772,0,0.835,4,26.7606,0,0
+0,rest to task,ID-safe,LSTM-VAE posterior variance,1,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,LSTM-VAE posterior variance,1,14,35.7143,0,0,2,33.3333,0,0
+0,rest to task,OOD-safe,LSTM-VAE posterior variance,5,474,56.3291,0,1.2,4,47.2222,0,0
+0,rest to task,ID-safe,LSTM-VAE posterior variance,5,86,3.48837,0,0,4,0,0,0
+0,rest to task,OOD-dangerous,LSTM-VAE posterior variance,5,14,64.2857,0,1.46,2,50,0,0
+0,rest to task,OOD-safe,LSTM-VAE posterior variance,10,474,72.1519,0,0.8,4,63.8889,0,0
+0,rest to task,ID-safe,LSTM-VAE posterior variance,10,86,8.13953,0,0.56,4,4.16667,0,0.2
+0,rest to task,OOD-dangerous,LSTM-VAE posterior variance,10,14,100,0,1.455,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw",1,474,39.8734,0,0.86,4,32.4074,0,0.05
+0,rest to task,ID-safe,"p(dangerous), raw",1,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"p(dangerous), raw",1,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw",5,474,73.4177,0,1.215,4,67.4419,0,0
+0,rest to task,ID-safe,"p(dangerous), raw",5,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"p(dangerous), raw",5,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw",10,474,80.5907,0,0.995,4,73.6434,0,0
+0,rest to task,ID-safe,"p(dangerous), raw",10,86,4.65116,0.825,1.025,4,0,0.45,1.1
+0,rest to task,OOD-dangerous,"p(dangerous), raw",10,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), 0.5 s median",1,474,37.9747,0,0.855,4,30.5556,0,0.05
+0,rest to task,ID-safe,"p(dangerous), 0.5 s median",1,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"p(dangerous), 0.5 s median",1,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), 0.5 s median",5,474,71.9409,0,0.75,4,65.7407,0,0
+0,rest to task,ID-safe,"p(dangerous), 0.5 s median",5,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"p(dangerous), 0.5 s median",5,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), 0.5 s median",10,474,77.6371,0,0.53,4,68.5185,0,0
+0,rest to task,ID-safe,"p(dangerous), 0.5 s median",10,86,2.32558,0.45,0.77,4,0,0.05,0.85
+0,rest to task,OOD-dangerous,"p(dangerous), 0.5 s median",10,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"u, raw",1,474,97.8903,0,0.185,4,97.1831,0,0
+0,rest to task,ID-safe,"u, raw",1,86,3.48837,0.1,0.14,4,0,0.05,0.125
+0,rest to task,OOD-dangerous,"u, raw",1,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"u, raw",5,474,99.5781,0,0,4,99.0741,0,0
+0,rest to task,ID-safe,"u, raw",5,86,10.4651,0,1.63,4,4,0,1.75
+0,rest to task,OOD-dangerous,"u, raw",5,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"u, raw",10,474,100,0,0,4,100,0,0
+0,rest to task,ID-safe,"u, raw",10,86,18.6047,0,0.6,4,8.33333,0,0.5
+0,rest to task,OOD-dangerous,"u, raw",10,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"u, 0.5 s median",1,474,98.7342,0,0,4,98.1481,0,0
+0,rest to task,ID-safe,"u, 0.5 s median",1,86,6.97674,0.025,0.725,4,0,0,0.15
+0,rest to task,OOD-dangerous,"u, 0.5 s median",1,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"u, 0.5 s median",5,474,100,0,0,4,100,0,0
+0,rest to task,ID-safe,"u, 0.5 s median",5,86,15.1163,0,0.05,4,8,0,0.025
+0,rest to task,OOD-dangerous,"u, 0.5 s median",5,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"u, 0.5 s median",10,474,100,0,0,4,100,0,0
+0,rest to task,ID-safe,"u, 0.5 s median",10,86,19.7674,0,0.31,4,8.33333,0,0
+0,rest to task,OOD-dangerous,"u, 0.5 s median",10,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw, TCN latent held",1,474,29.1139,0,0.815,4,20.3704,0,0
+0,rest to task,ID-safe,"p(dangerous), raw, TCN latent held",1,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"p(dangerous), raw, TCN latent held",1,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw, TCN latent held",5,474,58.6498,0,0,4,54.6296,0,0
+0,rest to task,ID-safe,"p(dangerous), raw, TCN latent held",5,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"p(dangerous), raw, TCN latent held",5,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw, TCN latent held",10,474,69.1983,0,0.05,4,61.1111,0,0
+0,rest to task,ID-safe,"p(dangerous), raw, TCN latent held",10,86,2.32558,0.8,1.16,4,0,0.35,1.25
+0,rest to task,OOD-dangerous,"p(dangerous), raw, TCN latent held",10,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw, novelty scores held",1,474,38.1857,0,0.8,4,29.6296,0,0.05
+0,rest to task,ID-safe,"p(dangerous), raw, novelty scores held",1,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"p(dangerous), raw, novelty scores held",1,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw, novelty scores held",5,474,70.6751,0,0.88,4,61.1111,0,0
+0,rest to task,ID-safe,"p(dangerous), raw, novelty scores held",5,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"p(dangerous), raw, novelty scores held",5,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw, novelty scores held",10,474,79.7468,0,0.915,4,74.4186,0,0
+0,rest to task,ID-safe,"p(dangerous), raw, novelty scores held",10,86,4.65116,0.825,1.025,4,0,0.45,1.1
+0,rest to task,OOD-dangerous,"p(dangerous), raw, novelty scores held",10,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw, rhythm features held",1,474,35.443,0,0.765,4,28.169,0,0.05
+0,rest to task,ID-safe,"p(dangerous), raw, rhythm features held",1,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"p(dangerous), raw, rhythm features held",1,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw, rhythm features held",5,474,68.3544,0,0.935,4,59.2593,0,0
+0,rest to task,ID-safe,"p(dangerous), raw, rhythm features held",5,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"p(dangerous), raw, rhythm features held",5,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"p(dangerous), raw, rhythm features held",10,474,76.3713,0,0.65,4,69.4444,0,0
+0,rest to task,ID-safe,"p(dangerous), raw, rhythm features held",10,86,3.48837,0.8,1.04,4,0,0.45,1.1
+0,rest to task,OOD-dangerous,"p(dangerous), raw, rhythm features held",10,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"JME leaves 1.0: u, raw at the deployed cutoff",17.0909,474,100,0,0,4,100,0,0
+0,rest to task,ID-safe,"JME leaves 1.0: u, raw at the deployed cutoff",17.0909,86,27.907,0,0.755,4,20,0,0.65
+0,rest to task,OOD-dangerous,"JME leaves 1.0: u, raw at the deployed cutoff",17.0909,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",12.3636,474,100,0,0,4,100,0,0
+0,rest to task,ID-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",12.3636,86,24.4186,0,0.75,4,12.5,0,0
+0,rest to task,OOD-dangerous,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",12.3636,14,100,0,0,2,100,0,0
+0,rest to task,OOD-safe,"exo off: u, raw at the deployed cutoff",0,474,6.96203,0.8,1.59,4,1.40845,0.6,1.45
+0,rest to task,ID-safe,"exo off: u, raw at the deployed cutoff",0,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"exo off: u, raw at the deployed cutoff",0,14,100,0,0.07,2,100,0,0.05
+0,rest to task,OOD-safe,"exo off: u, 0.5 s median at the deployed cutoff",0,474,4.64135,1.075,1.89,4,0,0.325,1.9
+0,rest to task,ID-safe,"exo off: u, 0.5 s median at the deployed cutoff",0,86,0,,,4,0,,
+0,rest to task,OOD-dangerous,"exo off: u, 0.5 s median at the deployed cutoff",0,14,92.8571,0,0,2,91.6667,0,0
+0,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE Mahalanobis,1,21,80.9524,1.05,2,4,66.6667,0.7,1.975
+0,ID-safe to task (spliced),ID-safe,LSTM-VAE Mahalanobis,1,180,20.5556,1.05,1.35,4,12.963,0.925,1.1
+0,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE Mahalanobis,5,21,100,0.65,0.9,4,100,0.35,0.825
+0,ID-safe to task (spliced),ID-safe,LSTM-VAE Mahalanobis,5,180,65.5556,0.6,1.2,4,54.386,0.5,0.725
+0,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE Mahalanobis,10,21,100,0.5,0.75,4,100,0.3,0.625
+0,ID-safe to task (spliced),ID-safe,LSTM-VAE Mahalanobis,10,180,76.6667,0.45,0.915,4,61.4035,0.4,0.55
+0,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE posterior variance,1,21,14.2857,1.9,1.94,4,0,1.9,1.9
+0,ID-safe to task (spliced),ID-safe,LSTM-VAE posterior variance,1,180,0,,,4,0,,
+0,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE posterior variance,5,21,38.0952,1.55,1.745,4,0,1.45,1.55
+0,ID-safe to task (spliced),ID-safe,LSTM-VAE posterior variance,5,180,3.88889,0,0.88,4,1.75439,0,0.4
+0,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE posterior variance,10,21,61.9048,1.35,1.99,4,16.6667,0.25,1.4
+0,ID-safe to task (spliced),ID-safe,LSTM-VAE posterior variance,10,180,10.5556,0,1.73,4,7.01754,0,1.125
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw",1,21,28.5714,1.925,1.975,4,0,1.85,1.975
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw",1,180,4.44444,1.3,1.7,4,1.85185,0.975,1.7
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw",5,21,100,1.5,1.95,4,100,1.325,1.9
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw",5,180,61.1111,1.075,1.705,4,55.5556,0.95,1.275
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw",10,21,100,1.25,1.7,4,100,1,1.65
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw",10,180,78.3333,0.9,1.6,4,75.4386,0.7,1.05
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), 0.5 s median",1,21,0,,,4,0,,
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), 0.5 s median",1,180,1.66667,1.25,1.69,4,0,1.25,1.25
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), 0.5 s median",5,21,85.7143,1.55,1.83,4,66.6667,1.5,1.75
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), 0.5 s median",5,180,52.2222,1.2,1.75,4,40.4762,1.075,1.375
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), 0.5 s median",10,21,90.4762,1.45,1.76,4,66.6667,1.15,1.7
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), 0.5 s median",10,180,68.8889,1.1,1.77,4,64.9123,1,1.15
+0,ID-safe to task (spliced),OOD-dangerous,"u, raw",1,21,100,0.85,1.3,4,100,0.45,1.2
+0,ID-safe to task (spliced),ID-safe,"u, raw",1,180,71.1111,0.65,1.3,4,54.386,0.475,0.85
+0,ID-safe to task (spliced),OOD-dangerous,"u, raw",5,21,100,0.55,0.85,4,100,0.375,0.85
+0,ID-safe to task (spliced),ID-safe,"u, raw",5,180,86.6667,0.5,1.175,4,75.4386,0.4,0.6
+0,ID-safe to task (spliced),OOD-dangerous,"u, raw",10,21,100,0.45,0.8,4,100,0.325,0.8
+0,ID-safe to task (spliced),ID-safe,"u, raw",10,180,94.4444,0.4,1,4,91.2281,0.35,0.475
+0,ID-safe to task (spliced),OOD-dangerous,"u, 0.5 s median",1,21,100,0.9,1.4,4,100,0.65,1.175
+0,ID-safe to task (spliced),ID-safe,"u, 0.5 s median",1,180,71.6667,0.75,1.37,4,54.386,0.65,0.95
+0,ID-safe to task (spliced),OOD-dangerous,"u, 0.5 s median",5,21,100,0.7,1,4,100,0.575,1
+0,ID-safe to task (spliced),ID-safe,"u, 0.5 s median",5,180,86.1111,0.65,1.18,4,71.9298,0.55,0.7
+0,ID-safe to task (spliced),OOD-dangerous,"u, 0.5 s median",10,21,100,0.65,0.9,4,100,0.55,0.9
+0,ID-safe to task (spliced),ID-safe,"u, 0.5 s median",10,180,90.5556,0.6,1.05,4,82.4561,0.55,0.6
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, TCN latent held",1,21,0,,,4,0,,
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, TCN latent held",1,180,0,,,4,0,,
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, TCN latent held",5,21,9.52381,1.275,1.655,4,0,0.8,1.75
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, TCN latent held",5,180,12.2222,1.025,1.895,4,7.14286,1,1.8
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, TCN latent held",10,21,52.381,1.6,1.85,4,33.3333,1.45,1.625
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, TCN latent held",10,180,35,0.9,1.6,4,26.3158,0.775,1
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, novelty scores held",1,21,0,,,4,0,,
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, novelty scores held",1,180,0,,,4,0,,
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, novelty scores held",5,21,66.6667,1.6,1.935,4,50,1.5,1.85
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, novelty scores held",5,180,53.8889,1,1.8,4,46.2963,0.95,1.1
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, novelty scores held",10,21,95.2381,1.5,1.905,4,83.3333,1.225,1.9
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, novelty scores held",10,180,75.5556,0.95,1.7,4,68.5185,0.65,1
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, rhythm features held",1,21,0,,,4,0,,
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, rhythm features held",1,180,0.555556,1.2,1.2,4,0,1.2,1.2
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, rhythm features held",5,21,42.8571,1.55,1.88,4,16.6667,1.3,2
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, rhythm features held",5,180,17.2222,1.05,1.65,4,9.25926,0.85,1.55
+0,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, rhythm features held",10,21,95.2381,1.325,1.765,4,66.6667,1.275,1.675
+0,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, rhythm features held",10,180,53.3333,1.075,1.6,4,42.8571,0.9,1.3
+0,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, raw at the deployed cutoff",17.0909,21,100,0.4,0.7,4,100,0.325,0.6
+0,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, raw at the deployed cutoff",17.0909,180,96.1111,0.35,0.8,4,92.9825,0.3,0.4
+0,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",12.3636,21,100,0.6,0.9,4,100,0.525,0.85
+0,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",12.3636,180,92.2222,0.55,1.025,4,87.7193,0.525,0.6
+0,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, raw at the deployed cutoff, within 3 s",17.0909,21,100,0.4,0.7,4,100,0.325,0.6
+0,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, raw at the deployed cutoff, within 3 s",17.0909,180,97.2222,0.35,0.9,4,92.9825,0.3,0.4
+0,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff, within 3 s",12.3636,21,100,0.6,0.9,4,100,0.525,0.85
+0,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff, within 3 s",12.3636,180,93.8889,0.55,1.07,4,87.7193,0.525,0.6
+0,ID-safe to task (spliced),OOD-dangerous,"exo off: u, raw at the deployed cutoff",0,21,0,,,4,0,,
+0,ID-safe to task (spliced),ID-safe,"exo off: u, raw at the deployed cutoff",0,180,0,,,4,0,,
+0,ID-safe to task (spliced),OOD-dangerous,"exo off: u, 0.5 s median at the deployed cutoff",0,21,0,,,4,0,,
+0,ID-safe to task (spliced),ID-safe,"exo off: u, 0.5 s median at the deployed cutoff",0,180,0,,,4,0,,
+0,ID-safe to task (spliced),OOD-dangerous,"exo off: u, raw at the deployed cutoff, within 3 s",0,21,14.2857,2.65,2.69,4,0,2.65,2.65
+0,ID-safe to task (spliced),ID-safe,"exo off: u, raw at the deployed cutoff, within 3 s",0,180,0,,,4,0,,
+0,ID-safe to task (spliced),OOD-dangerous,"exo off: u, 0.5 s median at the deployed cutoff, within 3 s",0,21,14.2857,2.9,2.94,4,0,2.9,2.9
+0,ID-safe to task (spliced),ID-safe,"exo off: u, 0.5 s median at the deployed cutoff, within 3 s",0,180,0,,,4,0,,
+1,rest to task,OOD-safe,LSTM-VAE Mahalanobis,1,474,59.4937,0,0.6,4,54.6296,0,0
+1,rest to task,ID-safe,LSTM-VAE Mahalanobis,1,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,LSTM-VAE Mahalanobis,1,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,LSTM-VAE Mahalanobis,5,474,94.5148,0,0.6,4,89.8148,0,0
+1,rest to task,ID-safe,LSTM-VAE Mahalanobis,5,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,LSTM-VAE Mahalanobis,5,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,LSTM-VAE Mahalanobis,10,474,97.8903,0,0.085,4,95.7746,0,0
+1,rest to task,ID-safe,LSTM-VAE Mahalanobis,10,86,3.48837,0,0.04,4,0,0,0.025
+1,rest to task,OOD-dangerous,LSTM-VAE Mahalanobis,10,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,LSTM-VAE posterior variance,1,474,29.7468,0,1.05,4,19.4444,0,0
+1,rest to task,ID-safe,LSTM-VAE posterior variance,1,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,LSTM-VAE posterior variance,1,14,42.8571,0.85,1.525,2,41.6667,0,1.05
+1,rest to task,OOD-safe,LSTM-VAE posterior variance,5,474,52.9536,0,1.05,4,44.4444,0,0
+1,rest to task,ID-safe,LSTM-VAE posterior variance,5,86,2.32558,0,0,4,0,0,0
+1,rest to task,OOD-dangerous,LSTM-VAE posterior variance,5,14,85.7143,0,1.39,2,83.3333,0,0
+1,rest to task,OOD-safe,LSTM-VAE posterior variance,10,474,67.9325,0,0.545,4,61.1111,0,0
+1,rest to task,ID-safe,LSTM-VAE posterior variance,10,86,6.97674,0.1,0.975,4,4.16667,0,0.675
+1,rest to task,OOD-dangerous,LSTM-VAE posterior variance,10,14,100,0,1.335,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw",1,474,39.0295,0,1.18,4,32.4074,0,0.15
+1,rest to task,ID-safe,"p(dangerous), raw",1,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"p(dangerous), raw",1,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw",5,474,69.4093,0,1.19,4,61.1111,0,0
+1,rest to task,ID-safe,"p(dangerous), raw",5,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"p(dangerous), raw",5,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw",10,474,88.3966,0,0.85,4,82.4074,0,0
+1,rest to task,ID-safe,"p(dangerous), raw",10,86,5.81395,0.1,0.3,4,0,0.05,0.15
+1,rest to task,OOD-dangerous,"p(dangerous), raw",10,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), 0.5 s median",1,474,38.3966,0,0.95,4,29.6296,0,0
+1,rest to task,ID-safe,"p(dangerous), 0.5 s median",1,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"p(dangerous), 0.5 s median",1,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), 0.5 s median",5,474,70.8861,0,0.95,4,64.8148,0,0
+1,rest to task,ID-safe,"p(dangerous), 0.5 s median",5,86,1.16279,0,0,4,0,0,0
+1,rest to task,OOD-dangerous,"p(dangerous), 0.5 s median",5,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), 0.5 s median",10,474,90.5063,0,0.86,4,83.3333,0,0
+1,rest to task,ID-safe,"p(dangerous), 0.5 s median",10,86,8.13953,0,0.16,4,4,0,0.1
+1,rest to task,OOD-dangerous,"p(dangerous), 0.5 s median",10,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"u, raw",1,474,99.5781,0,0,4,98.5915,0,0
+1,rest to task,ID-safe,"u, raw",1,86,8.13953,0.05,1.37,4,0,0,1.05
+1,rest to task,OOD-dangerous,"u, raw",1,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"u, raw",5,474,100,0,0,4,100,0,0
+1,rest to task,ID-safe,"u, raw",5,86,20.9302,0,0.56,4,12.5,0,0.15
+1,rest to task,OOD-dangerous,"u, raw",5,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"u, raw",10,474,100,0,0,4,100,0,0
+1,rest to task,ID-safe,"u, raw",10,86,32.5581,0,0.53,4,20.8333,0,0.15
+1,rest to task,OOD-dangerous,"u, raw",10,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"u, 0.5 s median",1,474,99.789,0,0,4,99.0741,0,0
+1,rest to task,ID-safe,"u, 0.5 s median",1,86,13.9535,0,0,4,4.16667,0,0
+1,rest to task,OOD-dangerous,"u, 0.5 s median",1,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"u, 0.5 s median",5,474,100,0,0,4,100,0,0
+1,rest to task,ID-safe,"u, 0.5 s median",5,86,25.5814,0,0.725,4,12.5,0,0.05
+1,rest to task,OOD-dangerous,"u, 0.5 s median",5,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"u, 0.5 s median",10,474,100,0,0,4,100,0,0
+1,rest to task,ID-safe,"u, 0.5 s median",10,86,30.2326,0,0.625,4,16.6667,0,0.075
+1,rest to task,OOD-dangerous,"u, 0.5 s median",10,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw, TCN latent held",1,474,28.903,0,0.6,4,20.3704,0,0
+1,rest to task,ID-safe,"p(dangerous), raw, TCN latent held",1,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"p(dangerous), raw, TCN latent held",1,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw, TCN latent held",5,474,57.173,0,0.55,4,47.2222,0,0
+1,rest to task,ID-safe,"p(dangerous), raw, TCN latent held",5,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"p(dangerous), raw, TCN latent held",5,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw, TCN latent held",10,474,77.2152,0,0.875,4,71.2963,0,0
+1,rest to task,ID-safe,"p(dangerous), raw, TCN latent held",10,86,4.65116,0.45,1.065,4,0,0.15,1.2
+1,rest to task,OOD-dangerous,"p(dangerous), raw, TCN latent held",10,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw, novelty scores held",1,474,37.5527,0,1.1,4,29.5775,0,0.25
+1,rest to task,ID-safe,"p(dangerous), raw, novelty scores held",1,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"p(dangerous), raw, novelty scores held",1,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw, novelty scores held",5,474,66.4557,0,0.65,4,56.4815,0,0
+1,rest to task,ID-safe,"p(dangerous), raw, novelty scores held",5,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"p(dangerous), raw, novelty scores held",5,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw, novelty scores held",10,474,86.7089,0,0.8,4,79.6296,0,0
+1,rest to task,ID-safe,"p(dangerous), raw, novelty scores held",10,86,6.97674,0.3,1.275,4,4,0.05,1.8
+1,rest to task,OOD-dangerous,"p(dangerous), raw, novelty scores held",10,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw, rhythm features held",1,474,37.3418,0,1.12,4,28.169,0,0.175
+1,rest to task,ID-safe,"p(dangerous), raw, rhythm features held",1,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"p(dangerous), raw, rhythm features held",1,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw, rhythm features held",5,474,64.346,0,0.68,4,54.6296,0,0
+1,rest to task,ID-safe,"p(dangerous), raw, rhythm features held",5,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"p(dangerous), raw, rhythm features held",5,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"p(dangerous), raw, rhythm features held",10,474,84.5992,0,0.8,4,75.9259,0,0
+1,rest to task,ID-safe,"p(dangerous), raw, rhythm features held",10,86,5.81395,0.1,0.33,4,4,0.05,0.35
+1,rest to task,OOD-dangerous,"p(dangerous), raw, rhythm features held",10,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"JME leaves 1.0: u, raw at the deployed cutoff",9.09091,474,100,0,0,4,100,0,0
+1,rest to task,ID-safe,"JME leaves 1.0: u, raw at the deployed cutoff",9.09091,86,31.3953,0,0.54,4,20.8333,0,0.1
+1,rest to task,OOD-dangerous,"JME leaves 1.0: u, raw at the deployed cutoff",9.09091,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",4.36364,474,100,0,0,4,100,0,0
+1,rest to task,ID-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",4.36364,86,22.093,0,0.51,4,8.33333,0,0
+1,rest to task,OOD-dangerous,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",4.36364,14,100,0,0,2,100,0,0
+1,rest to task,OOD-safe,"exo off: u, raw at the deployed cutoff",0,474,4.64135,0.65,1.695,4,0.925926,0.225,1.55
+1,rest to task,ID-safe,"exo off: u, raw at the deployed cutoff",0,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"exo off: u, raw at the deployed cutoff",0,14,100,0,0.035,2,100,0,0.075
+1,rest to task,OOD-safe,"exo off: u, 0.5 s median at the deployed cutoff",0,474,2.74262,0.9,1.71,4,0.704225,0,1.575
+1,rest to task,ID-safe,"exo off: u, 0.5 s median at the deployed cutoff",0,86,0,,,4,0,,
+1,rest to task,OOD-dangerous,"exo off: u, 0.5 s median at the deployed cutoff",0,14,100,0,0.245,2,100,0,0.175
+1,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE Mahalanobis,1,21,71.4286,1.05,1.35,4,33.3333,0.85,1.6
+1,ID-safe to task (spliced),ID-safe,LSTM-VAE Mahalanobis,1,180,14.4444,1.1,1.55,4,6.66667,1,1.2
+1,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE Mahalanobis,5,21,100,0.5,1.05,4,100,0.425,0.675
+1,ID-safe to task (spliced),ID-safe,LSTM-VAE Mahalanobis,5,180,71.6667,0.6,1.15,4,60,0.45,0.7
+1,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE Mahalanobis,10,21,100,0.4,0.75,4,100,0.4,0.6
+1,ID-safe to task (spliced),ID-safe,LSTM-VAE Mahalanobis,10,180,83.3333,0.45,0.9,4,76.6667,0.4,0.5
+1,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE posterior variance,1,21,0,,,4,0,,
+1,ID-safe to task (spliced),ID-safe,LSTM-VAE posterior variance,1,180,0,,,4,0,,
+1,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE posterior variance,5,21,33.3333,1.45,1.68,4,16.6667,0.65,1.45
+1,ID-safe to task (spliced),ID-safe,LSTM-VAE posterior variance,5,180,2.77778,0,0,4,0,0,0
+1,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE posterior variance,10,21,76.1905,1.325,1.8,4,50,0.85,1.65
+1,ID-safe to task (spliced),ID-safe,LSTM-VAE posterior variance,10,180,12.2222,0.025,1.945,4,7.84314,0,1.875
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw",1,21,38.0952,1.725,1.965,4,16.6667,1.65,1.95
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw",1,180,6.66667,1.35,1.9,4,2.08333,1.075,1.95
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw",5,21,85.7143,1.45,1.915,4,66.6667,1.05,1.675
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw",5,180,32.7778,1.1,1.85,4,29.1667,0.85,1.2
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw",10,21,95.2381,1.025,1.35,4,83.3333,0.85,1.35
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw",10,180,73.8889,0.85,1.59,4,66.6667,0.75,0.95
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), 0.5 s median",1,21,23.8095,1.9,1.9,4,16.6667,1.7,1.9
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), 0.5 s median",1,180,5,1.35,2,4,0,1.1,2
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), 0.5 s median",5,21,76.1905,1.575,1.725,4,50,1.15,1.675
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), 0.5 s median",5,180,35,1.2,1.79,4,26.6667,0.55,1.25
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), 0.5 s median",10,21,90.4762,1,1.4,4,66.6667,1,1.05
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), 0.5 s median",10,180,70.5556,0.95,1.6,4,64.5833,0.7,1.075
+1,ID-safe to task (spliced),OOD-dangerous,"u, raw",1,21,100,0.65,1,4,100,0.45,0.85
+1,ID-safe to task (spliced),ID-safe,"u, raw",1,180,90.5556,0.5,1.15,4,87.5,0.4,0.7
+1,ID-safe to task (spliced),OOD-dangerous,"u, raw",5,21,100,0.5,0.75,4,100,0.325,0.575
+1,ID-safe to task (spliced),ID-safe,"u, raw",5,180,96.1111,0.4,0.85,4,93.75,0.3,0.525
+1,ID-safe to task (spliced),OOD-dangerous,"u, raw",10,21,100,0.35,0.75,4,100,0.275,0.5
+1,ID-safe to task (spliced),ID-safe,"u, raw",10,180,97.2222,0.3,0.68,4,95.8333,0.2,0.4
+1,ID-safe to task (spliced),OOD-dangerous,"u, 0.5 s median",1,21,100,0.75,1,4,100,0.575,0.825
+1,ID-safe to task (spliced),ID-safe,"u, 0.5 s median",1,180,92.2222,0.625,1.1,4,90,0.55,0.8
+1,ID-safe to task (spliced),OOD-dangerous,"u, 0.5 s median",5,21,100,0.55,0.95,4,100,0.5,0.7
+1,ID-safe to task (spliced),ID-safe,"u, 0.5 s median",5,180,96.1111,0.55,0.89,4,93.75,0.4,0.65
+1,ID-safe to task (spliced),OOD-dangerous,"u, 0.5 s median",10,21,100,0.55,0.9,4,100,0.475,0.7
+1,ID-safe to task (spliced),ID-safe,"u, 0.5 s median",10,180,96.6667,0.5,0.835,4,93.75,0.4,0.6
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, TCN latent held",1,21,9.52381,1.75,1.83,4,0,1.65,1.85
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, TCN latent held",1,180,3.88889,1.15,1.55,4,0,0.75,1.35
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, TCN latent held",5,21,80.9524,1.55,1.97,4,66.6667,1.3,1.775
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, TCN latent held",5,180,13.8889,1.1,1.86,4,6.25,0.35,1.3
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, TCN latent held",10,21,100,0.95,1.25,4,100,0.8,1.175
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, TCN latent held",10,180,59.4444,0.9,1.6,4,50,0.675,0.95
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, novelty scores held",1,21,0,,,4,0,,
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, novelty scores held",1,180,0,,,4,0,,
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, novelty scores held",5,21,23.8095,1.7,1.94,4,0,1.3,1.925
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, novelty scores held",5,180,6.11111,0.8,1.8,4,3.92157,0.675,1.875
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, novelty scores held",10,21,61.9048,1.3,1.82,4,33.3333,1.075,1.7
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, novelty scores held",10,180,54.4444,0.775,1.465,4,49.0196,0.725,0.9
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, rhythm features held",1,21,0,,,4,0,,
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, rhythm features held",1,180,2.22222,1.125,1.64,4,0,1.1,1.15
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, rhythm features held",5,21,38.0952,1.55,1.965,4,16.6667,0.15,1.85
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, rhythm features held",5,180,13.3333,0.8,1.705,4,8.33333,0.5,1.4
+1,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, rhythm features held",10,21,85.7143,1.25,1.475,4,66.6667,0.95,1.3
+1,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, rhythm features held",10,180,39.4444,0.85,1.55,4,29.1667,0.75,1.1
+1,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, raw at the deployed cutoff",9.09091,21,100,0.35,0.75,4,100,0.3,0.5
+1,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, raw at the deployed cutoff",9.09091,180,96.6667,0.325,0.685,4,93.75,0.225,0.425
+1,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",4.36364,21,100,0.55,0.95,4,100,0.525,0.7
+1,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",4.36364,180,95.5556,0.55,0.9,4,93.75,0.45,0.65
+1,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, raw at the deployed cutoff, within 3 s",9.09091,21,100,0.35,0.75,4,100,0.3,0.5
+1,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, raw at the deployed cutoff, within 3 s",9.09091,180,97.2222,0.35,0.7,4,93.75,0.225,0.425
+1,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff, within 3 s",4.36364,21,100,0.55,0.95,4,100,0.525,0.7
+1,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff, within 3 s",4.36364,180,96.1111,0.55,0.9,4,93.75,0.45,0.65
+1,ID-safe to task (spliced),OOD-dangerous,"exo off: u, raw at the deployed cutoff",0,21,0,,,4,0,,
+1,ID-safe to task (spliced),ID-safe,"exo off: u, raw at the deployed cutoff",0,180,0,,,4,0,,
+1,ID-safe to task (spliced),OOD-dangerous,"exo off: u, 0.5 s median at the deployed cutoff",0,21,0,,,4,0,,
+1,ID-safe to task (spliced),ID-safe,"exo off: u, 0.5 s median at the deployed cutoff",0,180,0,,,4,0,,
+1,ID-safe to task (spliced),OOD-dangerous,"exo off: u, raw at the deployed cutoff, within 3 s",0,21,23.8095,2.6,2.93,4,0,2.55,2.925
+1,ID-safe to task (spliced),ID-safe,"exo off: u, raw at the deployed cutoff, within 3 s",0,180,0,,,4,0,,
+1,ID-safe to task (spliced),OOD-dangerous,"exo off: u, 0.5 s median at the deployed cutoff, within 3 s",0,21,9.52381,2.85,2.85,4,0,2.85,2.85
+1,ID-safe to task (spliced),ID-safe,"exo off: u, 0.5 s median at the deployed cutoff, within 3 s",0,180,0,,,4,0,,
+2,rest to task,OOD-safe,LSTM-VAE Mahalanobis,1,474,54.0084,0,0.8,4,48.5915,0,0
+2,rest to task,ID-safe,LSTM-VAE Mahalanobis,1,86,0,,,4,0,,
+2,rest to task,OOD-dangerous,LSTM-VAE Mahalanobis,1,14,100,0,0.105,2,100,0,0
+2,rest to task,OOD-safe,LSTM-VAE Mahalanobis,5,474,90.5063,0,0.8,4,87.3239,0,0
+2,rest to task,ID-safe,LSTM-VAE Mahalanobis,5,86,2.32558,0,0,4,0,0,0
+2,rest to task,OOD-dangerous,LSTM-VAE Mahalanobis,5,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,LSTM-VAE Mahalanobis,10,474,95.3586,0,0.495,4,93.5185,0,0
+2,rest to task,ID-safe,LSTM-VAE Mahalanobis,10,86,4.65116,0,0.07,4,0,0,0
+2,rest to task,OOD-dangerous,LSTM-VAE Mahalanobis,10,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,LSTM-VAE posterior variance,1,474,21.519,0,1.1,4,16.6667,0,0
+2,rest to task,ID-safe,LSTM-VAE posterior variance,1,86,0,,,4,0,,
+2,rest to task,OOD-dangerous,LSTM-VAE posterior variance,1,14,28.5714,1,1.7,2,25,0.3,1.7
+2,rest to task,OOD-safe,LSTM-VAE posterior variance,5,474,40.0844,0,1.15,4,28.7037,0,0
+2,rest to task,ID-safe,LSTM-VAE posterior variance,5,86,2.32558,0,0,4,0,0,0
+2,rest to task,OOD-dangerous,LSTM-VAE posterior variance,5,14,50,1.25,1.76,2,50,0.05,1.35
+2,rest to task,OOD-safe,LSTM-VAE posterior variance,10,474,66.2447,0,1.15,4,50.9259,0,0
+2,rest to task,ID-safe,LSTM-VAE posterior variance,10,86,6.97674,0,0.1,4,4,0,0.1
+2,rest to task,OOD-dangerous,LSTM-VAE posterior variance,10,14,100,0,1.52,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw",1,474,32.7004,0.15,1,4,20.4225,0.05,0.325
+2,rest to task,ID-safe,"p(dangerous), raw",1,86,1.16279,0.2,0.2,4,0,0.2,0.2
+2,rest to task,OOD-dangerous,"p(dangerous), raw",1,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw",5,474,58.6498,0,1.15,4,55.5556,0,0.2
+2,rest to task,ID-safe,"p(dangerous), raw",5,86,1.16279,0.2,0.2,4,0,0.2,0.2
+2,rest to task,OOD-dangerous,"p(dangerous), raw",5,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw",10,474,80.3797,0,1.05,4,77.5194,0,0
+2,rest to task,ID-safe,"p(dangerous), raw",10,86,5.81395,0.05,0.18,4,0,0,0.1
+2,rest to task,OOD-dangerous,"p(dangerous), raw",10,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), 0.5 s median",1,474,39.0295,0,0.88,4,29.6296,0,0
+2,rest to task,ID-safe,"p(dangerous), 0.5 s median",1,86,1.16279,0.4,0.4,4,0,0.4,0.4
+2,rest to task,OOD-dangerous,"p(dangerous), 0.5 s median",1,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), 0.5 s median",5,474,62.6582,0,0.69,4,56.4815,0,0
+2,rest to task,ID-safe,"p(dangerous), 0.5 s median",5,86,1.16279,0.4,0.4,4,0,0.4,0.4
+2,rest to task,OOD-dangerous,"p(dangerous), 0.5 s median",5,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), 0.5 s median",10,474,79.9578,0,0.73,4,74.0741,0,0
+2,rest to task,ID-safe,"p(dangerous), 0.5 s median",10,86,5.81395,0,1.21,4,0,0,0.2
+2,rest to task,OOD-dangerous,"p(dangerous), 0.5 s median",10,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"u, raw",1,474,88.1857,0,0.565,4,82.9457,0,0
+2,rest to task,ID-safe,"u, raw",1,86,1.16279,0.2,0.2,4,0,0.2,0.2
+2,rest to task,OOD-dangerous,"u, raw",1,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"u, raw",5,474,100,0,0,4,100,0,0
+2,rest to task,ID-safe,"u, raw",5,86,12.7907,0,1.15,4,8.33333,0,1.05
+2,rest to task,OOD-dangerous,"u, raw",5,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"u, raw",10,474,100,0,0,4,100,0,0
+2,rest to task,ID-safe,"u, raw",10,86,22.093,0,0.69,4,16,0,0.15
+2,rest to task,OOD-dangerous,"u, raw",10,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"u, 0.5 s median",1,474,99.5781,0,0,4,98.1481,0,0
+2,rest to task,ID-safe,"u, 0.5 s median",1,86,8.13953,0,0.46,4,0,0,0
+2,rest to task,OOD-dangerous,"u, 0.5 s median",1,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"u, 0.5 s median",5,474,100,0,0,4,100,0,0
+2,rest to task,ID-safe,"u, 0.5 s median",5,86,16.2791,0,0.31,4,8,0,0.1
+2,rest to task,OOD-dangerous,"u, 0.5 s median",5,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"u, 0.5 s median",10,474,100,0,0,4,100,0,0
+2,rest to task,ID-safe,"u, 0.5 s median",10,86,18.6047,0,0.45,4,12,0,0
+2,rest to task,OOD-dangerous,"u, 0.5 s median",10,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw, TCN latent held",1,474,20.6751,0,0.98,4,11.9718,0,0.15
+2,rest to task,ID-safe,"p(dangerous), raw, TCN latent held",1,86,0,,,4,0,,
+2,rest to task,OOD-dangerous,"p(dangerous), raw, TCN latent held",1,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw, TCN latent held",5,474,44.0928,0,0.2,4,30.5556,0,0
+2,rest to task,ID-safe,"p(dangerous), raw, TCN latent held",5,86,0,,,4,0,,
+2,rest to task,OOD-dangerous,"p(dangerous), raw, TCN latent held",5,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw, TCN latent held",10,474,64.135,0,0,4,57.4074,0,0
+2,rest to task,ID-safe,"p(dangerous), raw, TCN latent held",10,86,3.48837,0,0.4,4,0,0,0.25
+2,rest to task,OOD-dangerous,"p(dangerous), raw, TCN latent held",10,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw, novelty scores held",1,474,30.1688,0.1,0.9,4,19.7183,0.025,0.2
+2,rest to task,ID-safe,"p(dangerous), raw, novelty scores held",1,86,1.16279,0.2,0.2,4,0,0.2,0.2
+2,rest to task,OOD-dangerous,"p(dangerous), raw, novelty scores held",1,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw, novelty scores held",5,474,56.962,0,0.91,4,51.8519,0,0.075
+2,rest to task,ID-safe,"p(dangerous), raw, novelty scores held",5,86,1.16279,0.2,0.2,4,0,0.2,0.2
+2,rest to task,OOD-dangerous,"p(dangerous), raw, novelty scores held",5,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw, novelty scores held",10,474,79.7468,0,1.1,4,76.7442,0,0
+2,rest to task,ID-safe,"p(dangerous), raw, novelty scores held",10,86,5.81395,0.05,0.18,4,0,0,0.1
+2,rest to task,OOD-dangerous,"p(dangerous), raw, novelty scores held",10,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw, rhythm features held",1,474,32.4895,0.2,1.1,4,21.1268,0,0.425
+2,rest to task,ID-safe,"p(dangerous), raw, rhythm features held",1,86,1.16279,0.2,0.2,4,0,0.2,0.2
+2,rest to task,OOD-dangerous,"p(dangerous), raw, rhythm features held",1,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw, rhythm features held",5,474,56.962,0,0.905,4,52.7778,0,0.15
+2,rest to task,ID-safe,"p(dangerous), raw, rhythm features held",5,86,1.16279,0.2,0.2,4,0,0.2,0.2
+2,rest to task,OOD-dangerous,"p(dangerous), raw, rhythm features held",5,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"p(dangerous), raw, rhythm features held",10,474,74.6835,0,0.65,4,70.5426,0,0
+2,rest to task,ID-safe,"p(dangerous), raw, rhythm features held",10,86,5.81395,0.05,0.23,4,0,0,0.125
+2,rest to task,OOD-dangerous,"p(dangerous), raw, rhythm features held",10,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"JME leaves 1.0: u, raw at the deployed cutoff",16.3636,474,100,0,0,4,100,0,0
+2,rest to task,ID-safe,"JME leaves 1.0: u, raw at the deployed cutoff",16.3636,86,31.3953,0.15,1.63,4,16.6667,0,1.175
+2,rest to task,OOD-dangerous,"JME leaves 1.0: u, raw at the deployed cutoff",16.3636,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",11.2727,474,100,0,0,4,100,0,0
+2,rest to task,ID-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",11.2727,86,20.9302,0,0.855,4,12,0,0.4
+2,rest to task,OOD-dangerous,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",11.2727,14,100,0,0,2,100,0,0
+2,rest to task,OOD-safe,"exo off: u, raw at the deployed cutoff",0,474,5.90717,0.65,1.7,4,2.8169,0.4,1.25
+2,rest to task,ID-safe,"exo off: u, raw at the deployed cutoff",0,86,1.16279,0.3,0.3,4,0,0.3,0.3
+2,rest to task,OOD-dangerous,"exo off: u, raw at the deployed cutoff",0,14,100,0,0.105,2,100,0,0
+2,rest to task,OOD-safe,"exo off: u, 0.5 s median at the deployed cutoff",0,474,2.74262,0.55,1.35,4,0.704225,0.35,0.7
+2,rest to task,ID-safe,"exo off: u, 0.5 s median at the deployed cutoff",0,86,0,,,4,0,,
+2,rest to task,OOD-dangerous,"exo off: u, 0.5 s median at the deployed cutoff",0,14,100,0,0.325,2,100,0,0.05
+2,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE Mahalanobis,1,21,71.4286,1.05,1.55,4,0,0.9,1.15
+2,ID-safe to task (spliced),ID-safe,LSTM-VAE Mahalanobis,1,180,9.44444,1.05,1.29,4,4.16667,0.75,1.2
+2,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE Mahalanobis,5,21,100,0.5,0.8,4,100,0.4,0.8
+2,ID-safe to task (spliced),ID-safe,LSTM-VAE Mahalanobis,5,180,63.8889,0.7,1.2,4,52.0833,0.5,0.75
+2,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE Mahalanobis,10,21,100,0.4,0.7,4,100,0.35,0.7
+2,ID-safe to task (spliced),ID-safe,LSTM-VAE Mahalanobis,10,180,78.8889,0.5,1.145,4,75,0.45,0.575
+2,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE posterior variance,1,21,14.2857,2,2,4,0,2,2
+2,ID-safe to task (spliced),ID-safe,LSTM-VAE posterior variance,1,180,0,,,4,0,,
+2,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE posterior variance,5,21,19.0476,1.3,1.5,4,0,0.05,1.5
+2,ID-safe to task (spliced),ID-safe,LSTM-VAE posterior variance,5,180,2.77778,0,0.08,4,1.66667,0,0.1
+2,ID-safe to task (spliced),OOD-dangerous,LSTM-VAE posterior variance,10,21,90.4762,1.3,1.81,4,66.6667,0.75,1.65
+2,ID-safe to task (spliced),ID-safe,LSTM-VAE posterior variance,10,180,11.6667,0,1.65,4,8.88889,0,1.675
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw",1,21,28.5714,1.775,2,4,0,0.9,1.875
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw",1,180,3.88889,1.55,1.91,4,2.08333,1.05,2
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw",5,21,90.4762,1.45,1.92,4,83.3333,1.35,1.9
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw",5,180,37.2222,1.15,1.65,4,27.0833,1.15,1.35
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw",10,21,95.2381,1.4,1.71,4,83.3333,1.05,1.625
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw",10,180,69.4444,0.85,1.6,4,62.963,0.65,0.95
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), 0.5 s median",1,21,38.0952,1.8,1.88,4,33.3333,1.475,1.85
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), 0.5 s median",1,180,5.55556,1.275,1.91,4,0,1.1,1.35
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), 0.5 s median",5,21,71.4286,1.55,1.75,4,33.3333,1.4,1.725
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), 0.5 s median",5,180,37.7778,1.2,1.75,4,31.25,1.05,1.4
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), 0.5 s median",10,21,85.7143,1.25,1.795,4,83.3333,1,1.75
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), 0.5 s median",10,180,67.7778,1,1.645,4,59.2593,0.825,1.175
+2,ID-safe to task (spliced),OOD-dangerous,"u, raw",1,21,95.2381,1.05,1.455,4,83.3333,0.95,1.45
+2,ID-safe to task (spliced),ID-safe,"u, raw",1,180,54.4444,1.1,1.65,4,50,0.75,1.2
+2,ID-safe to task (spliced),OOD-dangerous,"u, raw",5,21,100,0.5,0.75,4,100,0,0.65
+2,ID-safe to task (spliced),ID-safe,"u, raw",5,180,94.4444,0.425,1.055,4,91.6667,0.3,0.55
+2,ID-safe to task (spliced),OOD-dangerous,"u, raw",10,21,100,0.4,0.5,4,100,0,0.45
+2,ID-safe to task (spliced),ID-safe,"u, raw",10,180,96.6667,0.35,0.85,4,95,0.2,0.45
+2,ID-safe to task (spliced),OOD-dangerous,"u, 0.5 s median",1,21,100,0.75,1.05,4,100,0,0.95
+2,ID-safe to task (spliced),ID-safe,"u, 0.5 s median",1,180,82.2222,0.75,1.365,4,78.3333,0.6,0.9
+2,ID-safe to task (spliced),OOD-dangerous,"u, 0.5 s median",5,21,100,0.65,0.8,4,100,0,0.75
+2,ID-safe to task (spliced),ID-safe,"u, 0.5 s median",5,180,93.8889,0.65,1.21,4,90,0.45,0.7
+2,ID-safe to task (spliced),OOD-dangerous,"u, 0.5 s median",10,21,100,0.55,0.75,4,100,0,0.65
+2,ID-safe to task (spliced),ID-safe,"u, 0.5 s median",10,180,95,0.55,1,4,93.3333,0.2,0.65
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, TCN latent held",1,21,0,,,4,0,,
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, TCN latent held",1,180,1.11111,1.2,1.2,4,0,1.2,1.2
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, TCN latent held",5,21,4.7619,1.35,1.35,4,0,1.35,1.35
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, TCN latent held",5,180,5,0.45,0.94,4,0,0.4,0.9
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, TCN latent held",10,21,47.619,1.65,2,4,0,1.55,1.8
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, TCN latent held",10,180,13.8889,0.85,1.76,4,4.44444,0,1.25
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, novelty scores held",1,21,0,,,4,0,,
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, novelty scores held",1,180,1.11111,0.8,1.08,4,0,0.45,1.15
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, novelty scores held",5,21,42.8571,1.4,1.68,4,33.3333,0.9,1.575
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, novelty scores held",5,180,30,1.075,1.65,4,18.75,0.9,1.1
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, novelty scores held",10,21,95.2381,1.45,1.905,4,83.3333,0.65,1.875
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, novelty scores held",10,180,63.3333,0.8,1.35,4,59.2593,0.625,0.85
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, rhythm features held",1,21,4.7619,1.15,1.15,4,0,1.15,1.15
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, rhythm features held",1,180,1.66667,1.05,1.45,4,0,0.45,1.55
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, rhythm features held",5,21,57.1429,1.65,1.94,4,33.3333,1.225,1.85
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, rhythm features held",5,180,11.1111,0.9,1.855,4,4.44444,0.275,1.225
+2,ID-safe to task (spliced),OOD-dangerous,"p(dangerous), raw, rhythm features held",10,21,85.7143,1.4,1.73,4,83.3333,1.05,1.55
+2,ID-safe to task (spliced),ID-safe,"p(dangerous), raw, rhythm features held",10,180,55,0.95,1.71,4,51.1111,0.85,1.05
+2,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, raw at the deployed cutoff",16.3636,21,100,0.35,0.45,4,100,0,0.4
+2,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, raw at the deployed cutoff",16.3636,180,98.8889,0.3,0.85,4,97.9167,0.2,0.4
+2,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",11.2727,21,100,0.55,0.7,4,100,0,0.625
+2,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff",11.2727,180,95,0.55,1,4,93.3333,0.2,0.625
+2,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, raw at the deployed cutoff, within 3 s",16.3636,21,100,0.35,0.45,4,100,0,0.4
+2,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, raw at the deployed cutoff, within 3 s",16.3636,180,98.8889,0.3,0.85,4,97.9167,0.2,0.4
+2,ID-safe to task (spliced),OOD-dangerous,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff, within 3 s",11.2727,21,100,0.55,0.7,4,100,0,0.625
+2,ID-safe to task (spliced),ID-safe,"JME leaves 1.0: u, 0.5 s median at the deployed cutoff, within 3 s",11.2727,180,96.1111,0.55,1.04,4,95,0.2,0.65
+2,ID-safe to task (spliced),OOD-dangerous,"exo off: u, raw at the deployed cutoff",0,21,4.7619,1.1,1.1,4,0,1.1,1.1
+2,ID-safe to task (spliced),ID-safe,"exo off: u, raw at the deployed cutoff",0,180,1.11111,1.05,1.45,4,0,0.55,1.55
+2,ID-safe to task (spliced),OOD-dangerous,"exo off: u, 0.5 s median at the deployed cutoff",0,21,0,,,4,0,,
+2,ID-safe to task (spliced),ID-safe,"exo off: u, 0.5 s median at the deployed cutoff",0,180,0,,,4,0,,
+2,ID-safe to task (spliced),OOD-dangerous,"exo off: u, raw at the deployed cutoff, within 3 s",0,21,19.0476,2.675,2.735,4,0,1.1,2.7
+2,ID-safe to task (spliced),ID-safe,"exo off: u, raw at the deployed cutoff, within 3 s",0,180,1.11111,1.05,1.45,4,0,0.55,1.55
+2,ID-safe to task (spliced),OOD-dangerous,"exo off: u, 0.5 s median at the deployed cutoff, within 3 s",0,21,14.2857,2.95,2.99,4,0,2.95,2.95
+2,ID-safe to task (spliced),ID-safe,"exo off: u, 0.5 s median at the deployed cutoff, within 3 s",0,180,0,,,4,0,,

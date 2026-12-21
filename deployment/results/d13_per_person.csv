@@ -1,0 +1,265 @@
+seed,encoder,window_s,score,subject,n_dangerous,n_id,AUROC dangerous,AUROC unfamiliar
+0,deployed weights,3,Mahalanobis,BT09,296,298,1,0.976176
+0,deployed weights,3,Mahalanobis,BT12,244,286,1,0.974717
+0,deployed weights,3,Mahalanobis,BT13,321,282,0.999216,0.959763
+0,deployed weights,3,Mahalanobis,BT21,139,134,0.999302,0.966351
+0,deployed weights,3,posterior variance,BT09,296,298,0.97439,0.927335
+0,deployed weights,3,posterior variance,BT12,244,286,0.9955,0.944041
+0,deployed weights,3,posterior variance,BT13,321,282,0.996233,0.943171
+0,deployed weights,3,posterior variance,BT21,139,134,0.959787,0.920887
+0,deployed weights,2.4,Mahalanobis,BT09,296,298,1,0.972397
+0,deployed weights,2.4,Mahalanobis,BT12,244,286,1,0.977176
+0,deployed weights,2.4,Mahalanobis,BT13,321,282,0.998951,0.956652
+0,deployed weights,2.4,Mahalanobis,BT21,139,134,0.999195,0.967173
+0,deployed weights,2.4,posterior variance,BT09,296,298,0.97193,0.925329
+0,deployed weights,2.4,posterior variance,BT12,244,286,0.993451,0.939641
+0,deployed weights,2.4,posterior variance,BT13,321,282,0.993924,0.939023
+0,deployed weights,2.4,posterior variance,BT21,139,134,0.952056,0.912114
+0,deployed weights,2,Mahalanobis,BT09,296,298,0.999592,0.971193
+0,deployed weights,2,Mahalanobis,BT12,244,286,0.999412,0.97348
+0,deployed weights,2,Mahalanobis,BT13,321,282,0.99852,0.953895
+0,deployed weights,2,Mahalanobis,BT21,139,134,0.999034,0.959155
+0,deployed weights,2,posterior variance,BT09,296,298,0.965525,0.920472
+0,deployed weights,2,posterior variance,BT12,244,286,0.987662,0.934159
+0,deployed weights,2,posterior variance,BT13,321,282,0.992499,0.932732
+0,deployed weights,2,posterior variance,BT21,139,134,0.951251,0.911381
+0,deployed weights,1.6,Mahalanobis,BT09,296,298,0.998016,0.968682
+0,deployed weights,1.6,Mahalanobis,BT12,244,286,0.995429,0.971813
+0,deployed weights,1.6,Mahalanobis,BT13,321,282,0.996388,0.943816
+0,deployed weights,1.6,Mahalanobis,BT21,139,134,0.995436,0.956912
+0,deployed weights,1.6,posterior variance,BT09,296,298,0.955322,0.914278
+0,deployed weights,1.6,posterior variance,BT12,244,286,0.978419,0.922447
+0,deployed weights,1.6,posterior variance,BT13,321,282,0.988489,0.923001
+0,deployed weights,1.6,posterior variance,BT21,139,134,0.948889,0.907316
+0,deployed weights,1,Mahalanobis,BT09,296,298,0.97388,0.948561
+0,deployed weights,1,Mahalanobis,BT12,244,286,0.951593,0.93727
+0,deployed weights,1,Mahalanobis,BT13,321,282,0.976823,0.921529
+0,deployed weights,1,Mahalanobis,BT21,139,134,0.971116,0.944741
+0,deployed weights,1,posterior variance,BT09,296,298,0.926866,0.890435
+0,deployed weights,1,posterior variance,BT12,244,286,0.957282,0.897875
+0,deployed weights,1,posterior variance,BT13,321,282,0.97436,0.898813
+0,deployed weights,1,posterior variance,BT21,139,134,0.93246,0.88193
+0,"deployed weights, state carried",3,Mahalanobis,BT09,296,298,1,0.97745
+0,"deployed weights, state carried",3,Mahalanobis,BT12,244,286,1,0.975428
+0,"deployed weights, state carried",3,Mahalanobis,BT13,321,282,0.999304,0.961385
+0,"deployed weights, state carried",3,Mahalanobis,BT21,139,134,0.998819,0.964574
+0,"deployed weights, state carried",3,posterior variance,BT09,296,298,0.970105,0.925058
+0,"deployed weights, state carried",3,posterior variance,BT12,244,286,0.994784,0.943286
+0,"deployed weights, state carried",3,posterior variance,BT13,321,282,0.995217,0.942602
+0,"deployed weights, state carried",3,posterior variance,BT21,139,134,0.962848,0.919976
+0,"deployed weights, state carried",2.4,Mahalanobis,BT09,296,298,1,0.973779
+0,"deployed weights, state carried",2.4,Mahalanobis,BT12,244,286,1,0.978502
+0,"deployed weights, state carried",2.4,Mahalanobis,BT13,321,282,0.999116,0.958613
+0,"deployed weights, state carried",2.4,Mahalanobis,BT21,139,134,0.998819,0.967862
+0,"deployed weights, state carried",2.4,posterior variance,BT09,296,298,0.968098,0.923052
+0,"deployed weights, state carried",2.4,posterior variance,BT12,244,286,0.992835,0.939656
+0,"deployed weights, state carried",2.4,posterior variance,BT13,321,282,0.992886,0.939222
+0,"deployed weights, state carried",2.4,posterior variance,BT21,139,134,0.956512,0.913802
+0,"deployed weights, state carried",2,Mahalanobis,BT09,296,298,0.999762,0.973129
+0,"deployed weights, state carried",2,Mahalanobis,BT12,244,286,0.999957,0.975836
+0,"deployed weights, state carried",2,Mahalanobis,BT13,321,282,0.998674,0.955711
+0,"deployed weights, state carried",2,Mahalanobis,BT21,139,134,0.997852,0.959555
+0,"deployed weights, state carried",2,posterior variance,BT09,296,298,0.963269,0.919419
+0,"deployed weights, state carried",2,posterior variance,BT12,244,286,0.98802,0.935204
+0,"deployed weights, state carried",2,posterior variance,BT13,321,282,0.990201,0.932248
+0,"deployed weights, state carried",2,posterior variance,BT21,139,134,0.956727,0.910803
+0,"deployed weights, state carried",1.6,Mahalanobis,BT09,296,298,0.998889,0.970827
+0,"deployed weights, state carried",1.6,Mahalanobis,BT12,244,286,0.999155,0.975102
+0,"deployed weights, state carried",1.6,Mahalanobis,BT13,321,282,0.997028,0.947254
+0,"deployed weights, state carried",1.6,Mahalanobis,BT21,139,134,0.996725,0.958067
+0,"deployed weights, state carried",1.6,posterior variance,BT09,296,298,0.95285,0.912102
+0,"deployed weights, state carried",1.6,posterior variance,BT12,244,286,0.980999,0.923299
+0,"deployed weights, state carried",1.6,posterior variance,BT13,321,282,0.986998,0.921911
+0,"deployed weights, state carried",1.6,posterior variance,BT21,139,134,0.950231,0.904895
+0,"deployed weights, state carried",1,Mahalanobis,BT09,296,298,0.987734,0.957568
+0,"deployed weights, state carried",1,Mahalanobis,BT12,244,286,0.975782,0.95336
+0,"deployed weights, state carried",1,Mahalanobis,BT13,321,282,0.981927,0.927466
+0,"deployed weights, state carried",1,Mahalanobis,BT21,139,134,0.979169,0.945074
+0,"deployed weights, state carried",1,posterior variance,BT09,296,298,0.927047,0.89176
+0,"deployed weights, state carried",1,posterior variance,BT12,244,286,0.958071,0.898838
+0,"deployed weights, state carried",1,posterior variance,BT13,321,282,0.974625,0.89978
+0,"deployed weights, state carried",1,posterior variance,BT21,139,134,0.926447,0.879553
+0,trained at 1 s (E31),1,Mahalanobis,BT09,296,298,0.693543,0.661213
+0,trained at 1 s (E31),1,Mahalanobis,BT12,244,286,0.827425,0.753497
+0,trained at 1 s (E31),1,Mahalanobis,BT13,321,282,0.798833,0.675403
+0,trained at 1 s (E31),1,Mahalanobis,BT21,139,134,0.74745,0.659515
+0,trained at 1 s (E31),1,posterior variance,BT09,296,298,0.729095,0.725097
+0,trained at 1 s (E31),1,posterior variance,BT12,244,286,0.825633,0.787617
+0,trained at 1 s (E31),1,posterior variance,BT13,321,282,0.848926,0.784292
+0,trained at 1 s (E31),1,posterior variance,BT21,139,134,0.789327,0.74618
+1,deployed weights,3,Mahalanobis,BT09,313,289,1,0.9778
+1,deployed weights,3,Mahalanobis,BT12,216,279,1,0.9913
+1,deployed weights,3,Mahalanobis,BT13,324,300,0.999835,0.960679
+1,deployed weights,3,Mahalanobis,BT21,147,132,1,0.957898
+1,deployed weights,3,posterior variance,BT09,313,289,0.978697,0.936724
+1,deployed weights,3,posterior variance,BT12,216,279,0.980718,0.928331
+1,deployed weights,3,posterior variance,BT13,324,300,0.984979,0.929185
+1,deployed weights,3,posterior variance,BT21,147,132,0.977376,0.92437
+1,deployed weights,2.4,Mahalanobis,BT09,313,289,1,0.977744
+1,deployed weights,2.4,Mahalanobis,BT12,216,279,1,0.989448
+1,deployed weights,2.4,Mahalanobis,BT13,324,300,0.999907,0.955178
+1,deployed weights,2.4,Mahalanobis,BT21,147,132,1,0.957262
+1,deployed weights,2.4,posterior variance,BT09,313,289,0.975569,0.932315
+1,deployed weights,2.4,posterior variance,BT12,216,279,0.973931,0.923841
+1,deployed weights,2.4,posterior variance,BT13,324,300,0.980566,0.923918
+1,deployed weights,2.4,posterior variance,BT21,147,132,0.973201,0.917473
+1,deployed weights,2,Mahalanobis,BT09,313,289,1,0.975425
+1,deployed weights,2,Mahalanobis,BT12,216,279,1,0.983915
+1,deployed weights,2,Mahalanobis,BT13,324,300,0.999815,0.951829
+1,deployed weights,2,Mahalanobis,BT21,147,132,1,0.95862
+1,deployed weights,2,posterior variance,BT09,313,289,0.972186,0.928582
+1,deployed weights,2,posterior variance,BT12,216,279,0.957122,0.910025
+1,deployed weights,2,posterior variance,BT13,324,300,0.969105,0.91314
+1,deployed weights,2,posterior variance,BT21,147,132,0.973098,0.915691
+1,deployed weights,1.6,Mahalanobis,BT09,313,289,0.999889,0.968424
+1,deployed weights,1.6,Mahalanobis,BT12,216,279,0.999983,0.979176
+1,deployed weights,1.6,Mahalanobis,BT13,324,300,0.999733,0.946139
+1,deployed weights,1.6,Mahalanobis,BT21,147,132,0.999639,0.953803
+1,deployed weights,1.6,posterior variance,BT09,313,289,0.964856,0.919956
+1,deployed weights,1.6,posterior variance,BT12,216,279,0.949373,0.898022
+1,deployed weights,1.6,posterior variance,BT13,324,300,0.955679,0.901735
+1,deployed weights,1.6,posterior variance,BT21,147,132,0.967687,0.905059
+1,deployed weights,1,Mahalanobis,BT09,313,289,0.993964,0.956506
+1,deployed weights,1,Mahalanobis,BT12,216,279,0.995735,0.962273
+1,deployed weights,1,Mahalanobis,BT13,324,300,0.996708,0.933966
+1,deployed weights,1,Mahalanobis,BT21,147,132,0.993043,0.945866
+1,deployed weights,1,posterior variance,BT09,313,289,0.962723,0.910847
+1,deployed weights,1,posterior variance,BT12,216,279,0.941258,0.881352
+1,deployed weights,1,posterior variance,BT13,324,300,0.938426,0.881588
+1,deployed weights,1,posterior variance,BT21,147,132,0.956452,0.89012
+1,"deployed weights, state carried",3,Mahalanobis,BT09,313,289,1,0.97798
+1,"deployed weights, state carried",3,Mahalanobis,BT12,216,279,1,0.990033
+1,"deployed weights, state carried",3,Mahalanobis,BT13,324,300,0.999877,0.962179
+1,"deployed weights, state carried",3,Mahalanobis,BT21,147,132,1,0.959808
+1,"deployed weights, state carried",3,posterior variance,BT09,313,289,0.979736,0.938157
+1,"deployed weights, state carried",3,posterior variance,BT12,216,279,0.978511,0.927193
+1,"deployed weights, state carried",3,posterior variance,BT13,324,300,0.988673,0.932513
+1,"deployed weights, state carried",3,posterior variance,BT21,147,132,0.975521,0.923903
+1,"deployed weights, state carried",2.4,Mahalanobis,BT09,313,289,1,0.978718
+1,"deployed weights, state carried",2.4,Mahalanobis,BT12,216,279,1,0.98964
+1,"deployed weights, state carried",2.4,Mahalanobis,BT13,324,300,0.999897,0.957497
+1,"deployed weights, state carried",2.4,Mahalanobis,BT21,147,132,1,0.95828
+1,"deployed weights, state carried",2.4,posterior variance,BT09,313,289,0.975193,0.932017
+1,"deployed weights, state carried",2.4,posterior variance,BT12,216,279,0.970994,0.921484
+1,"deployed weights, state carried",2.4,posterior variance,BT13,324,300,0.980813,0.92594
+1,"deployed weights, state carried",2.4,posterior variance,BT21,147,132,0.972171,0.91898
+1,"deployed weights, state carried",2,Mahalanobis,BT09,313,289,1,0.977397
+1,"deployed weights, state carried",2,Mahalanobis,BT12,216,279,1,0.984452
+1,"deployed weights, state carried",2,Mahalanobis,BT13,324,300,0.999897,0.953422
+1,"deployed weights, state carried",2,Mahalanobis,BT21,147,132,1,0.956986
+1,"deployed weights, state carried",2,posterior variance,BT09,313,289,0.97244,0.928545
+1,"deployed weights, state carried",2,posterior variance,BT12,216,279,0.961752,0.912824
+1,"deployed weights, state carried",2,posterior variance,BT13,324,300,0.972027,0.917722
+1,"deployed weights, state carried",2,posterior variance,BT21,147,132,0.971501,0.915606
+1,"deployed weights, state carried",1.6,Mahalanobis,BT09,313,289,0.999845,0.971233
+1,"deployed weights, state carried",1.6,Mahalanobis,BT12,216,279,0.999967,0.979192
+1,"deployed weights, state carried",1.6,Mahalanobis,BT13,324,300,0.999835,0.947952
+1,"deployed weights, state carried",1.6,Mahalanobis,BT21,147,132,0.999742,0.954354
+1,"deployed weights, state carried",1.6,posterior variance,BT09,313,289,0.966736,0.92137
+1,"deployed weights, state carried",1.6,posterior variance,BT12,216,279,0.952874,0.901069
+1,"deployed weights, state carried",1.6,posterior variance,BT13,324,300,0.960977,0.905731
+1,"deployed weights, state carried",1.6,posterior variance,BT21,147,132,0.969027,0.911892
+1,"deployed weights, state carried",1,Mahalanobis,BT09,313,289,0.996407,0.955947
+1,"deployed weights, state carried",1,Mahalanobis,BT12,216,279,0.996366,0.964719
+1,"deployed weights, state carried",1,Mahalanobis,BT13,324,300,0.998128,0.934415
+1,"deployed weights, state carried",1,Mahalanobis,BT21,147,132,0.999278,0.949134
+1,"deployed weights, state carried",1,posterior variance,BT09,313,289,0.960899,0.912589
+1,"deployed weights, state carried",1,posterior variance,BT12,216,279,0.92878,0.877992
+1,"deployed weights, state carried",1,posterior variance,BT13,324,300,0.941924,0.885622
+1,"deployed weights, state carried",1,posterior variance,BT21,147,132,0.952072,0.890544
+1,trained at 1 s (E31),1,Mahalanobis,BT09,313,289,0.706922,0.678281
+1,trained at 1 s (E31),1,Mahalanobis,BT12,216,279,0.829334,0.74483
+1,trained at 1 s (E31),1,Mahalanobis,BT13,324,300,0.792716,0.677466
+1,trained at 1 s (E31),1,Mahalanobis,BT21,147,132,0.741084,0.660873
+1,trained at 1 s (E31),1,posterior variance,BT09,313,289,0.877655,0.820596
+1,trained at 1 s (E31),1,posterior variance,BT12,216,279,0.946685,0.803918
+1,trained at 1 s (E31),1,posterior variance,BT13,324,300,0.93714,0.826599
+1,trained at 1 s (E31),1,posterior variance,BT21,147,132,0.885539,0.816357
+2,deployed weights,3,Mahalanobis,BT09,290,271,0.999911,0.954748
+2,deployed weights,3,Mahalanobis,BT12,228,286,1,0.971872
+2,deployed weights,3,Mahalanobis,BT13,317,292,0.999535,0.950246
+2,deployed weights,3,Mahalanobis,BT21,165,151,0.999679,0.972275
+2,deployed weights,3,posterior variance,BT09,290,271,0.917534,0.880849
+2,deployed weights,3,posterior variance,BT12,228,286,0.937998,0.890417
+2,deployed weights,3,posterior variance,BT13,317,292,0.926775,0.905379
+2,deployed weights,3,posterior variance,BT21,165,151,0.922537,0.902613
+2,deployed weights,2.4,Mahalanobis,BT09,290,271,0.999046,0.948674
+2,deployed weights,2.4,Mahalanobis,BT12,228,286,1,0.981046
+2,deployed weights,2.4,Mahalanobis,BT13,317,292,0.999438,0.951723
+2,deployed weights,2.4,Mahalanobis,BT21,165,151,0.999478,0.969841
+2,deployed weights,2.4,posterior variance,BT09,290,271,0.904606,0.871407
+2,deployed weights,2.4,posterior variance,BT12,228,286,0.928552,0.881571
+2,deployed weights,2.4,posterior variance,BT13,317,292,0.908474,0.891816
+2,deployed weights,2.4,posterior variance,BT21,165,151,0.90881,0.892214
+2,deployed weights,2,Mahalanobis,BT09,290,271,0.998308,0.950441
+2,deployed weights,2,Mahalanobis,BT12,228,286,1,0.983865
+2,deployed weights,2,Mahalanobis,BT13,317,292,0.998671,0.948293
+2,deployed weights,2,Mahalanobis,BT21,165,151,0.999438,0.961249
+2,deployed weights,2,posterior variance,BT09,290,271,0.871994,0.855064
+2,deployed weights,2,posterior variance,BT12,228,286,0.902696,0.864952
+2,deployed weights,2,posterior variance,BT13,317,292,0.885344,0.874466
+2,deployed weights,2,posterior variance,BT21,165,151,0.890949,0.880723
+2,deployed weights,1.6,Mahalanobis,BT09,290,271,0.997213,0.951655
+2,deployed weights,1.6,Mahalanobis,BT12,228,286,1,0.982338
+2,deployed weights,1.6,Mahalanobis,BT13,317,292,0.998099,0.940187
+2,deployed weights,1.6,Mahalanobis,BT21,165,151,0.999318,0.963952
+2,deployed weights,1.6,posterior variance,BT09,290,271,0.821326,0.828656
+2,deployed weights,1.6,posterior variance,BT12,228,286,0.846246,0.825782
+2,deployed weights,1.6,posterior variance,BT13,317,292,0.865542,0.855357
+2,deployed weights,1.6,posterior variance,BT21,165,151,0.871884,0.861267
+2,deployed weights,1,Mahalanobis,BT09,290,271,0.989846,0.942713
+2,deployed weights,1,Mahalanobis,BT12,228,286,0.999755,0.971802
+2,deployed weights,1,Mahalanobis,BT13,317,292,0.989305,0.920503
+2,deployed weights,1,Mahalanobis,BT21,165,151,0.998716,0.953714
+2,deployed weights,1,posterior variance,BT09,290,271,0.767629,0.784783
+2,deployed weights,1,posterior variance,BT12,228,286,0.774077,0.775422
+2,deployed weights,1,posterior variance,BT13,317,292,0.806663,0.80984
+2,deployed weights,1,posterior variance,BT21,165,151,0.821152,0.833614
+2,"deployed weights, state carried",3,Mahalanobis,BT09,290,271,0.999949,0.950119
+2,"deployed weights, state carried",3,Mahalanobis,BT12,228,286,1,0.971179
+2,"deployed weights, state carried",3,Mahalanobis,BT13,317,292,0.999557,0.950755
+2,"deployed weights, state carried",3,Mahalanobis,BT21,165,151,0.999759,0.971666
+2,"deployed weights, state carried",3,posterior variance,BT09,290,271,0.920944,0.881295
+2,"deployed weights, state carried",3,posterior variance,BT12,228,286,0.929779,0.885122
+2,"deployed weights, state carried",3,posterior variance,BT13,317,292,0.927034,0.90489
+2,"deployed weights, state carried",3,posterior variance,BT21,165,151,0.920971,0.899302
+2,"deployed weights, state carried",2.4,Mahalanobis,BT09,290,271,0.999555,0.947696
+2,"deployed weights, state carried",2.4,Mahalanobis,BT12,228,286,1,0.978725
+2,"deployed weights, state carried",2.4,Mahalanobis,BT13,317,292,0.999449,0.950683
+2,"deployed weights, state carried",2.4,Mahalanobis,BT21,165,151,0.999278,0.96925
+2,"deployed weights, state carried",2.4,posterior variance,BT09,290,271,0.909111,0.872825
+2,"deployed weights, state carried",2.4,posterior variance,BT12,228,286,0.913584,0.872899
+2,"deployed weights, state carried",2.4,posterior variance,BT13,317,292,0.907297,0.891739
+2,"deployed weights, state carried",2.4,posterior variance,BT21,165,151,0.909051,0.890746
+2,"deployed weights, state carried",2,Mahalanobis,BT09,290,271,0.998409,0.94698
+2,"deployed weights, state carried",2,Mahalanobis,BT12,228,286,1,0.983584
+2,"deployed weights, state carried",2,Mahalanobis,BT13,317,292,0.999147,0.947695
+2,"deployed weights, state carried",2,Mahalanobis,BT21,165,151,0.999157,0.959907
+2,"deployed weights, state carried",2,posterior variance,BT09,290,271,0.874704,0.854907
+2,"deployed weights, state carried",2,posterior variance,BT12,228,286,0.882162,0.852828
+2,"deployed weights, state carried",2,posterior variance,BT13,317,292,0.881509,0.872662
+2,"deployed weights, state carried",2,posterior variance,BT21,165,151,0.888983,0.87888
+2,"deployed weights, state carried",1.6,Mahalanobis,BT09,290,271,0.997595,0.948359
+2,"deployed weights, state carried",1.6,Mahalanobis,BT12,228,286,0.999954,0.98346
+2,"deployed weights, state carried",1.6,Mahalanobis,BT13,317,292,0.998585,0.938517
+2,"deployed weights, state carried",1.6,Mahalanobis,BT21,165,151,0.998956,0.965062
+2,"deployed weights, state carried",1.6,posterior variance,BT09,290,271,0.823604,0.828216
+2,"deployed weights, state carried",1.6,posterior variance,BT12,228,286,0.826432,0.815425
+2,"deployed weights, state carried",1.6,posterior variance,BT13,317,292,0.850331,0.848225
+2,"deployed weights, state carried",1.6,posterior variance,BT21,165,151,0.864098,0.858887
+2,"deployed weights, state carried",1,Mahalanobis,BT09,290,271,0.987505,0.9366
+2,"deployed weights, state carried",1,Mahalanobis,BT12,228,286,0.999509,0.970875
+2,"deployed weights, state carried",1,Mahalanobis,BT13,317,292,0.993107,0.920674
+2,"deployed weights, state carried",1,Mahalanobis,BT21,165,151,0.99699,0.956918
+2,"deployed weights, state carried",1,posterior variance,BT09,290,271,0.760937,0.781763
+2,"deployed weights, state carried",1,posterior variance,BT12,228,286,0.745476,0.758329
+2,"deployed weights, state carried",1,posterior variance,BT13,317,292,0.797103,0.807517
+2,"deployed weights, state carried",1,posterior variance,BT21,165,151,0.818222,0.82726
+2,trained at 1 s (E31),1,Mahalanobis,BT09,290,271,0.793383,0.763188
+2,trained at 1 s (E31),1,Mahalanobis,BT12,228,286,0.892114,0.837323
+2,trained at 1 s (E31),1,Mahalanobis,BT13,317,292,0.860972,0.743781
+2,trained at 1 s (E31),1,Mahalanobis,BT21,165,151,0.891832,0.781976
+2,trained at 1 s (E31),1,posterior variance,BT09,290,271,0.587645,0.597143
+2,trained at 1 s (E31),1,posterior variance,BT12,228,286,0.593547,0.592973
+2,trained at 1 s (E31),1,posterior variance,BT13,317,292,0.660235,0.647553
+2,trained at 1 s (E31),1,posterior variance,BT21,165,151,0.630664,0.608251

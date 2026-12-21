@@ -1,0 +1,101 @@
+{
+  "git_sha": "30e8529-dirty",
+  "data_version": "a1af7bf8ab64f99d",
+  "device": "mps",
+  "torch": "2.14.0",
+  "span_false_alarm_pct": 5.0,
+  "false_alarm_pcts": [
+    1.0,
+    5.0,
+    10.0
+  ],
+  "refit_stride": 10,
+  "classifier": {
+    "class_weight": "balanced",
+    "max_iter": 300
+  },
+  "lab": "data/offline_from_jae/HIP006.csv",
+  "seeds": [
+    {
+      "seed": 0,
+      "n_transitions": {
+        "rest to task": {
+          "OOD-safe": 474,
+          "ID-safe": 86,
+          "OOD-dangerous": 14
+        },
+        "ID-safe to task (spliced)": {
+          "ID-safe": 180,
+          "OOD-dangerous": 21
+        }
+      },
+      "cutoffs": [
+        0.15,
+        0.86
+      ],
+      "windows without rhythm features (no decision)": 0,
+      "thresholds": {
+        "LSTM-VAE Mahalanobis": 95.44354492121536,
+        "LSTM-VAE posterior variance": 0.027785311453044415,
+        "p(dangerous), raw": 0.008650041076078184,
+        "p(dangerous), 0.5 s median": 0.005072187300377224,
+        "u, raw": 0.38322603788923687,
+        "u, 0.5 s median": 0.2801064471132145
+      }
+    },
+    {
+      "seed": 1,
+      "n_transitions": {
+        "rest to task": {
+          "OOD-safe": 474,
+          "ID-safe": 86,
+          "OOD-dangerous": 14
+        },
+        "ID-safe to task (spliced)": {
+          "ID-safe": 180,
+          "OOD-dangerous": 21
+        }
+      },
+      "cutoffs": [
+        0.195,
+        0.86
+      ],
+      "windows without rhythm features (no decision)": 0,
+      "thresholds": {
+        "LSTM-VAE Mahalanobis": 94.58072509217983,
+        "LSTM-VAE posterior variance": 0.015607376024127028,
+        "p(dangerous), raw": 0.0008482395005466655,
+        "p(dangerous), 0.5 s median": 0.0001831006446470214,
+        "u, raw": 0.3200165737936967,
+        "u, 0.5 s median": 0.1658338198768086
+      }
+    },
+    {
+      "seed": 2,
+      "n_transitions": {
+        "rest to task": {
+          "OOD-safe": 474,
+          "ID-safe": 86,
+          "OOD-dangerous": 14
+        },
+        "ID-safe to task (spliced)": {
+          "ID-safe": 180,
+          "OOD-dangerous": 21
+        }
+      },
+      "cutoffs": [
+        0.155,
+        0.86
+      ],
+      "windows without rhythm features (no decision)": 0,
+      "thresholds": {
+        "LSTM-VAE Mahalanobis": 97.65677767022585,
+        "LSTM-VAE posterior variance": 0.014280632045120003,
+        "p(dangerous), raw": 0.012913116092398858,
+        "p(dangerous), 0.5 s median": 0.0034710114918490376,
+        "u, raw": 0.36557904225155585,
+        "u, 0.5 s median": 0.2585808107704875
+      }
+    }
+  ]
+}

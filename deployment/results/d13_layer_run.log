@@ -1,0 +1,84 @@
+seed 0 (241 s): {
+  "seed": 0,
+  "n_transitions": {
+    "rest to task": {
+      "OOD-safe": 474,
+      "ID-safe": 86,
+      "OOD-dangerous": 14
+    },
+    "ID-safe to task (spliced)": {
+      "ID-safe": 180,
+      "OOD-dangerous": 21
+    }
+  },
+  "cutoffs": [
+    0.15,
+    0.86
+  ],
+  "windows without rhythm features (no decision)": 0,
+  "thresholds": {
+    "LSTM-VAE Mahalanobis": 95.44354492121536,
+    "LSTM-VAE posterior variance": 0.027785311453044415,
+    "p(dangerous), raw": 0.008650041076078184,
+    "p(dangerous), 0.5 s median": 0.005072187300377224,
+    "u, raw": 0.38322603788923687,
+    "u, 0.5 s median": 0.2801064471132145
+  }
+}
+seed 1 (512 s): {
+  "seed": 1,
+  "n_transitions": {
+    "rest to task": {
+      "OOD-safe": 474,
+      "ID-safe": 86,
+      "OOD-dangerous": 14
+    },
+    "ID-safe to task (spliced)": {
+      "ID-safe": 180,
+      "OOD-dangerous": 21
+    }
+  },
+  "cutoffs": [
+    0.195,
+    0.86
+  ],
+  "windows without rhythm features (no decision)": 0,
+  "thresholds": {
+    "LSTM-VAE Mahalanobis": 94.58072509217983,
+    "LSTM-VAE posterior variance": 0.015607376024127028,
+    "p(dangerous), raw": 0.0008482395005466655,
+    "p(dangerous), 0.5 s median": 0.0001831006446470214,
+    "u, raw": 0.3200165737936967,
+    "u, 0.5 s median": 0.1658338198768086
+  }
+}
+seed 2 (766 s): {
+  "seed": 2,
+  "n_transitions": {
+    "rest to task": {
+      "OOD-safe": 474,
+      "ID-safe": 86,
+      "OOD-dangerous": 14
+    },
+    "ID-safe to task (spliced)": {
+      "ID-safe": 180,
+      "OOD-dangerous": 21
+    }
+  },
+  "cutoffs": [
+    0.155,
+    0.86
+  ],
+  "windows without rhythm features (no decision)": 0,
+  "thresholds": {
+    "LSTM-VAE Mahalanobis": 97.65677767022585,
+    "LSTM-VAE posterior variance": 0.014280632045120003,
+    "p(dangerous), raw": 0.012913116092398858,
+    "p(dangerous), 0.5 s median": 0.0034710114918490376,
+    "u, raw": 0.36557904225155585,
+    "u, 0.5 s median": 0.2585808107704875
+  }
+}
+HIP006: 82,879 samples at 200 Hz, 0.00-414.39 s; angle sign -1; hip angle zeroed at the standing [ 0.  -0.1] deg; up on [1.0, 3.5] s, heading from the mount; walk validation none; pelvis calibrated; 0.0% of 100 Hz samples filled; ['stand-only; mediolateral axis from mount mount-HIP014', 'l: up 3.6 deg from the mount reference, |g| 9.73 m/s^2', 'r: up 6.9 deg from the mount reference, |g| 9.81 m/s^2', 'pelvis: up 6.5 deg from the mount reference, |g| 9.40 m/s^2', 'hip angle zero [1.9 2.5] deg (standing reads [-1.9 -2.6] deg)']
+wrote d13_layer_onset.csv, d13_layer_latency.csv, d13_refit.csv, d13_lab_lags.csv and d13_layer_summary.json to /Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/deployment/results in 784 s
+D-E exit 0

@@ -1,0 +1,26 @@
+seed,recording,decision,t_s,median_delay_s,mahalanobis_above_for_s
+0,HIP006.csv,JME leaves 1.0,21.745,1.05,0.25
+0,HIP006.csv,JME leaves 1.0,22.595,0.2,1.1
+0,HIP006.csv,JME leaves 1.0,38.095,0.25,0
+0,HIP006.csv,JME leaves 1.0,43.495,0.25,0
+0,HIP006.csv,JME leaves 1.0,46.295,1.5,0
+0,HIP006.csv,JME leaves 1.0,47.195,0.6,0
+0,HIP006.csv,JME leaves 1.0,56.245,,0
+0,HIP006.csv,JME leaves 1.0,392.445,0.2,0
+0,HIP006.csv,JME leaves 1.0,395.745,0.25,0.1
+1,HIP006.csv,JME leaves 1.0,19.295,0.25,15.9
+1,HIP006.csv,JME leaves 1.0,22.445,0.3,0
+1,HIP006.csv,JME leaves 1.0,38.195,0.2,0
+1,HIP006.csv,JME leaves 1.0,323.245,,0
+1,HIP006.csv,JME leaves 1.0,392.395,0.25,0
+2,HIP006.csv,JME leaves 1.0,19.195,0.2,0.55
+2,HIP006.csv,JME leaves 1.0,22.345,0.25,0
+2,HIP006.csv,JME leaves 1.0,38.095,0.25,0
+2,HIP006.csv,JME leaves 1.0,43.895,,0
+2,HIP006.csv,JME leaves 1.0,45.145,,0
+2,HIP006.csv,JME leaves 1.0,46.495,,0
+2,HIP006.csv,JME leaves 1.0,47.845,,0
+2,HIP006.csv,JME leaves 1.0,49.195,1.4,0
+2,HIP006.csv,JME leaves 1.0,51.445,,0
+2,HIP006.csv,JME leaves 1.0,392.695,0.7,0
+2,HIP006.csv,JME leaves 1.0,395.745,0.25,0.1
