@@ -270,9 +270,12 @@ def check_tcn(root: Path, sizes: d13.Sizes, layer: dl.Layer, signals: np.ndarray
     timed = dt.time_decisions(u, {'a': (0.3, 0.9), 'b': (0.3, 0.9)}, pd.DataFrame({'subject': ['a', 'b']}))
     np.testing.assert_allclose(timed['latency_s'], [0.05, np.nan, 0.10, np.nan])
     dt.main(['--seeds', '0', '--data-dir', str(root / 'data'), '--repo', str(root), '--bundles', str(root / 'bundles'),
-             '--out', str(root / 'out_tcn'), '--device', 'cpu'], sizes)
+             '--out', str(root / 'out_tcn'), '--device', 'cpu'], sizes, dd.Sizes(bouts_per_task = 2, splices_per_bout = 1))
     out = {p.stem[4:]: pd.read_csv(p) for p in (root / 'out_tcn').glob('d13_*.csv')}
-    assert set(out) == {'tcn_refit', 'tcn_onset', 'tcn_latency'}
+    assert set(out) == {'tcn_refit', 'tcn_onset', 'tcn_latency', 'tcn_delay', 'tcn_delay_summary'}
+    done = out['tcn_delay'].dropna(subset = ['response_s'])
+    np.testing.assert_allclose(done[['evidence_s', 'margin_s', 'median_s']].sum(axis = 1), done['response_s'], atol = 1e-9)
+    assert out['tcn_delay'].groupby(['arm', 'tcn_window_s', 'rhythm_window_s', 'lstm_window_s']).size().eq(4).all()   # 2 bouts + 2 controls
     refit = out['tcn_refit']
     assert len(refit) == len(dt.ARMS) and refit['latent_rel_rms'].iat[0] == 0 and refit['macro F1'].between(0, 1).all()
     assert (refit.loc[refit['arm'] == 'rhythm features shorter', 'latent_rel_rms'] > 0).all()   # the TCN reads them too
@@ -284,7 +287,7 @@ def check_tcn(root: Path, sizes: d13.Sizes, layer: dl.Layer, signals: np.ndarray
 def check_delay(root: Path) -> None:
     """analyze_d13_delay.py: the three sources add up to the response time on a hand-made bout, a splice is its two
     recordings joined without a step; then the whole part on the synthetic dataset."""
-    lead, cutoffs = dl.LEAD + 1, (0.2, 0.8)
+    lead, cutoffs = dl.LEAD, (0.2, 0.8)
     proba = np.tile([1.0, 0.0, 0.0], (2, lead + 40, 1))                          # ID-safe throughout
     proba[0, lead + 4:] = [0.3, 0.3, 0.4]                                        # dangerous is the largest class: u 0.55
     proba[0, lead + 10:] = [0.0, 0.1, 0.9]                                       # u 0.95, exo off
@@ -314,7 +317,10 @@ def check_delay(root: Path) -> None:
     dd.main(['--seeds', '0', '--data-dir', str(root / 'data'), '--repo', str(root), '--bundles', str(root / 'bundles'),
              '--out', str(root / 'out_delay'), '--device', 'cpu'], sizes)
     out = {p.stem[10:]: pd.read_csv(p) for p in (root / 'out_delay').glob('d13_delay_*.csv')}
-    assert set(out) == {'bouts', 'course', 'summary', 'recognition', 'long_bouts', 'long_bout_list', 'swap'}
+    assert set(out) == {'bouts', 'course', 'groups', 'summary', 'recognition', 'long_bouts', 'long_bout_list', 'swap'}
+    groups = out['groups'].dropna(subset = ['as recorded'])
+    given = [c for c in groups.columns if c.endswith('given early')]
+    assert len(given) == 6 and len(groups) and groups[given].notna().all().all()   # the responding window's own inputs respond
     bouts = out['bouts']
     assert set(bouts['source']) == {dd.RECORDED, dd.WALKING} and (bouts[bouts['source'] == dd.RECORDED].groupby('task').size() == 4).all()
     done = bouts.dropna(subset = ['response_s'])

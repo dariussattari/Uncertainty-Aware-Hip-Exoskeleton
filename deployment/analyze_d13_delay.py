@@ -32,7 +32,8 @@ ambiguous under its label, one they miss only on new people does not generalize.
 ``d13_delay_swap.csv``, for dangerous bouts of 10 s or more: the decision and the thighs' movement (gyro RMS over the
 window's newest second) through the bout, when the bout turns still (``STILL_DEG_S``), and which of the trees' three
 input groups holds an early window back: one group is replaced by its values in a window of the same bout that is
-switched off (``swap_groups``).
+switched off (``swap_groups``). ``d13_delay_groups.csv`` asks the same of the spliced onsets: how much sooner the
+unsmoothed *u* reaches exo off when one input group is given its responding value from the cut on (``time_groups``).
 """
 import argparse
 from dataclasses import dataclass
@@ -101,8 +102,8 @@ def decompose(proba: npt.NDArray[np.float64], onset: int, target: npt.NDArray[np
     times are counted from, and at least ``dl.LEAD`` windows come before it. ``target`` (B,): the class index of each
     bout's movement. ``in_task`` (B,): the windows from ``onset`` on that end in the bout.
     """
-    if onset < dl.LEAD + 1:
-        raise ValueError(f"the median's history and the state before need {dl.LEAD + 1} windows before the onset")
+    if onset < dl.LEAD:
+        raise ValueError(f"the median's history needs {dl.LEAD} windows before the onset")
     raw = proba[:, dl.LEAD:]                                                            # aligned with the smoothed ones
     first = onset - dl.LEAD
     band_raw = get_band(aw.get_uncertainty(raw), cutoffs)                               # (B, T - LEAD)
@@ -113,7 +114,7 @@ def decompose(proba: npt.NDArray[np.float64], onset: int, target: npt.NDArray[np
     response = get_first(band[:, first:] == wanted)
     reached_raw = np.fmin(get_first(band_raw[:, first:] == wanted), response)           # the median can get there first
     margin = np.where(np.isfinite(evidence), np.maximum(reached_raw - evidence, 0.0), 0.0)   # OOD-safe: the band can come first
-    before = band[:, first - 1]
+    before = band[:, max(first - 1, 0)]                                                 # a splice: the window at the cut
     return pd.DataFrame({
         'state_before': np.where(before >= 0, np.array(aw.REGIMES)[before], 'none'), 'already': before == target,
         'response_s': response, 'evidence_s': reached_raw - margin, 'margin_s': margin, 'median_s': response - reached_raw,
@@ -229,18 +230,45 @@ def build_splices(table: pd.DataFrame, signals: npt.NDArray[np.float32], sizes: 
     return np.stack(pieces), pd.DataFrame(labels)
 
 
-def run_spliced(layer: dl.Layer, pieces: npt.NDArray[np.float32], labels: pd.DataFrame, device: torch.device
-                ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """The spliced onsets: per-bout sources and the bands over time, counted from the window that ends at the cut. The
-    control's target is the exo-off band too: how often the cut alone gets there."""
+def get_splice_starts(pieces: npt.NDArray[np.float32]) -> npt.NDArray[np.int64]:
+    """Window starts in the pieces laid end to end: ``dl.LEAD`` windows of history, the window that ends at the cut
+    (index ``dl.LEAD``), then every 50 ms to the piece's end. (pairs, samples, 16) -> (pairs, T)"""
     steps = np.arange(-dl.LEAD, (pieces.shape[1] - WALK) // d13.STRIDE + 1)
-    starts = (pieces.shape[1] * np.arange(len(pieces)))[:, None] + WALK - WINDOW + d13.STRIDE * steps   # (pairs, T)
-    proba, _ = get_layer_proba(layer, pieces.reshape(-1, pieces.shape[2]), starts.ravel(), device)
-    proba = proba.reshape(*starts.shape, -1)
+    return (pieces.shape[1] * np.arange(len(pieces)))[:, None] + WALK - WINDOW + d13.STRIDE * steps
+
+
+def time_groups(trees: aw.Trees, x: npt.NDArray[np.float64], cutoff: float) -> pd.DataFrame:
+    """Which of the trees' input groups a response waits for. Per bout, the unsmoothed u's first time at ``cutoff``
+    from the window at the cut on, as it was and with input groups already at their values in the window that
+    responds: one group alone ('only ...') and all but one ('all but ...'). A group that the response waits for
+    shortens the time when it is given early. ``x`` (B, T, 41) starts at the window that ends at the cut; bouts that
+    never respond are NaN throughout. -> one row per bout."""
+    shape = x.shape[:2]
+    u = aw.get_uncertainty(dl.get_proba(trees, x.reshape(-1, x.shape[2]))).reshape(shape)
+    reached = np.nan_to_num(u, nan = -np.inf) >= cutoff
+    responds = reached.any(axis = 1)
+    final = x[np.arange(len(x)), reached.argmax(axis = 1)][:, None]                     # (B, 1, 41) the responding window's inputs
+    out = {'as recorded': get_first(reached)}
+    for name, changed in swap_groups(x.reshape(-1, x.shape[2]), np.broadcast_to(final, x.shape).reshape(-1, x.shape[2])).items():
+        early = np.nan_to_num(aw.get_uncertainty(dl.get_proba(trees, changed)).reshape(shape), nan = -np.inf) >= cutoff
+        out[name.replace('from later', 'given early')] = get_first(early)
+    return pd.DataFrame({name: np.where(responds, value, np.nan) for name, value in out.items()})
+
+
+def run_spliced(layer: dl.Layer, pieces: npt.NDArray[np.float32], labels: pd.DataFrame, device: torch.device
+                ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """The spliced onsets: per-bout sources, the bands over time, and the input groups each response waits for, all
+    counted from the window that ends at the cut. The control's target is the exo-off band too: how often the cut
+    alone gets there."""
+    starts = get_splice_starts(pieces)                                                  # (pairs, T)
+    proba, x = get_layer_proba(layer, pieces.reshape(-1, pieces.shape[2]), starts.ravel(), device)
+    proba, x = proba.reshape(*starts.shape, -1), x.reshape(*starts.shape, -1)
     target = np.full(len(labels), aw.REGIMES.index(aw.DANGEROUS))
-    timed = decompose(proba, dl.LEAD + 1, target, layer.bundle.cutoffs, labels['in_task'].to_numpy())
+    timed = decompose(proba, dl.LEAD, target, layer.bundle.cutoffs, labels['in_task'].to_numpy())
     labels = labels.drop(columns = 'in_task')
-    return pd.concat([labels, timed], axis = 1).assign(source = WALKING), get_course(proba, dl.LEAD + 1, layer.bundle.cutoffs, labels).assign(source = WALKING)
+    groups = pd.concat([labels[['task', 'subject']], time_groups(layer.bundle.trees, x[:, dl.LEAD:], layer.bundle.cutoffs[1])], axis = 1)
+    return (pd.concat([labels, timed], axis = 1).assign(source = WALKING),
+            get_course(proba, dl.LEAD, layer.bundle.cutoffs, labels).assign(source = WALKING), groups)
 
 
 # ----------------------------------------------------------------------------- what kind of evidence wait
@@ -355,12 +383,14 @@ def main(argv: list[str] | None = None, sizes: Sizes = Sizes()) -> None:
                                                                 'split', *aw.RHYTHM])
     signals = np.load(a.data_dir / 'signals.npy', mmap_mode = 'r')                          # (n_samples, 16) raw units
     pieces, labels = build_splices(table, signals, sizes, np.random.default_rng(0))         # the same transitions for every seed
-    frames = {name: [] for name in ('bouts', 'course', 'recognition', 'long_bouts', 'long_bout_list', 'swap')}
+    frames = {name: [] for name in ('bouts', 'course', 'groups', 'recognition', 'long_bouts', 'long_bout_list', 'swap')}
     for seed in a.seeds:
         layer = dl.load_layer(a.repo, a.bundles, seed, device)
-        for bouts, course in (run_recorded(layer, table, signals, device), run_spliced(layer, pieces, labels, device)):
+        spliced = run_spliced(layer, pieces, labels, device)
+        for bouts, course in (run_recorded(layer, table, signals, device), spliced[:2]):
             frames['bouts'].append(bouts.assign(seed = seed))
             frames['course'].append(course.assign(seed = seed))
+        frames['groups'].append(spliced[2].assign(seed = seed))
         frames['recognition'].append(run_recognition(layer, table, signals, sizes.recognition_stride, device).assign(seed = seed))
         long = run_long_bouts(layer, table, signals, sizes, np.random.default_rng(seed), device)
         for name, frame in zip(('long_bouts', 'long_bout_list', 'swap'), long):

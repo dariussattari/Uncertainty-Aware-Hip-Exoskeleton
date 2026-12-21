@@ -21,6 +21,11 @@ the cutoffs chosen without the transition's participant: *u* reaching cutoff 1 (
 off), before and after the 0.5 s median (``d13_tcn_onset.csv``, ``d13_tcn_latency.csv``). The control splices (ID-safe
 onto ID-safe) say what the cut alone does; part D found that it moves *u* past cutoff 1 by itself, so the exo-off
 decision is the one to read. The carried arms are scored but not timed (a splice has no history before its context).
+
+Added after part G, which found that walking cut onto the repetitive dangerous tasks waits 1.3 to 2.3 s for the
+window to fill: every timed arm is also run over part G's transitions (``analyze_d13_delay.build_splices``: walking,
+then 10 s of each dangerous task's recording from the bout's onset) and its exo-off time split into the same three
+sources (``d13_tcn_delay.csv``, ``d13_tcn_delay_summary.csv``).
 """
 import argparse
 from dataclasses import dataclass
@@ -38,6 +43,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyze_d13 as d13  # noqa: E402
+import analyze_d13_delay as dd  # noqa: E402
 import analyze_d13_layer as dl  # noqa: E402
 import awareness as aw  # noqa: E402
 from encoder_model import WINDOW, StandardizedEncoder  # noqa: E402
@@ -183,9 +189,21 @@ def time_tcn(encoder: StandardizedEncoder, window: int, device: torch.device, ca
     return 1e3 * float(np.median(took[5:]))
 
 
+def time_onsets(proba: npt.NDArray[np.float64], cutoffs: dict[str, tuple[float, float]], labels: pd.DataFrame) -> pd.DataFrame:
+    """Part G's split of the time to exo off (``analyze_d13_delay.decompose``) on its spliced onsets, each with the
+    cutoffs chosen without its participant. ``proba`` (pairs, T, 3) on ``dd.get_splice_starts``. -> one row per pair."""
+    target = np.full(len(labels), aw.REGIMES.index(aw.DANGEROUS))
+    timed = pd.concat([dd.decompose(proba[group.index.to_numpy()], dl.LEAD, target[:len(group)], cutoffs[who],
+                                    group['in_task'].to_numpy()).set_index(group.index)
+                       for who, group in labels.groupby('subject')]).sort_index()
+    return pd.concat([labels.drop(columns = 'in_task'), timed], axis = 1).assign(source = dd.WALKING)
+
+
 def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArray[np.float32], sets: d13.SampleSets,
-             context: npt.NDArray[np.bool_], stride: int, device: torch.device) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """One seed: the refit table (one row per arm) and the per-transition decision times of the arms that are timed."""
+             context: npt.NDArray[np.bool_], stride: int, device: torch.device,
+             onsets: tuple[npt.NDArray[np.float32], pd.DataFrame]) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """One seed: the refit table (one row per arm), the per-transition decision times of the arms that are timed, and
+    their split of the time to exo off on part G's spliced ``onsets`` (pieces, labels)."""
     starts = table['start'].to_numpy()
     stored = table[list(aw.RHYTHM)].to_numpy(dtype = np.float32)
     rows = {'train': dl.get_refit_rows(table, 'train', stride, context, sets.fit_rows),
@@ -194,11 +212,14 @@ def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArr
     person = table['subject'].astype(str).to_numpy()[rows['val']]
     splices = sets.transitions[d13.SPLICED]
     span = splices.starts[:, :1] + d13.STRIDE * np.arange(-dl.LEAD, dl.LONG + 1)             # (transitions, 70)
+    pieces, piece_labels = onsets
+    grid = dd.get_splice_starts(pieces)                                                       # (pairs, T)
     parts = {**{k: Part(signals, starts[r], stored[r]) for k, r in rows.items()},
-             'splices': Part(splices.signals, span.ravel(), history = False)}
+             'splices': Part(splices.signals, span.ravel(), history = False),
+             'onsets': Part(pieces.reshape(-1, pieces.shape[2]), grid.ravel(), history = False)}
     encoded = encode_parts(layer, parts, Part(signals, starts[sets.fit_rows]), ARMS, device)
     reference = encoded['val']['tcn'][(WINDOW, WINDOW, False)]
-    refit, onset = [], []
+    refit, onset, delay = [], [], []
     for arm in ARMS:
         x = {k: get_features(encoded[k], arm) for k in rows}
         trees = HistGradientBoostingClassifier(**CLASSIFIER, random_state = seed).fit(x['train'], true['train'])
@@ -215,7 +236,9 @@ def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArr
             moving = get_proba(trees, get_features(encoded['splices'], arm)).reshape(*span.shape, -1)   # (transitions, 70, 3)
             u = {'raw': aw.get_uncertainty(moving[:, dl.LEAD:]), '0.5 s median': aw.get_uncertainty(dl.get_median(moving))}
             onset.append(time_decisions(u, cutoffs, splices.labels).assign(**about))
-    return pd.DataFrame(refit), pd.concat(onset, ignore_index = True)
+            begun = get_proba(trees, get_features(encoded['onsets'], arm)).reshape(*grid.shape, -1)   # (pairs, T, 3)
+            delay.append(time_onsets(begun, cutoffs, piece_labels).assign(**about))
+    return pd.DataFrame(refit), pd.concat(onset, ignore_index = True), pd.concat(delay, ignore_index = True)
 
 
 def get_latency_table(onset: pd.DataFrame) -> pd.DataFrame:
@@ -227,7 +250,7 @@ def get_latency_table(onset: pd.DataFrame) -> pd.DataFrame:
                          'median_s': grouped.median(), 'p90_s': grouped.quantile(0.9)}).reset_index()
 
 
-def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes()) -> None:
+def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes(), splice_sizes: dd.Sizes = dd.Sizes()) -> None:
     parser = argparse.ArgumentParser(description = __doc__.split('\n')[0])
     parser.add_argument('--seeds', type = int, nargs = '+', default = [0], help = 'awareness bundles (the deployed candidates: 0 1 2)')
     parser.add_argument('--data-dir', type = Path, default = d13.DATA)
@@ -242,17 +265,23 @@ def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes()) -> None:
                                                                 'split', *aw.RHYTHM])
     signals = np.load(a.data_dir / 'signals.npy', mmap_mode = 'r')                          # (n_samples, 16) raw units
     context = d13.get_context(table)
-    refits, onsets = [], []
+    refits, onsets, delays = [], [], []
+    spliced = dd.build_splices(table, signals, splice_sizes, np.random.default_rng(0))      # part G's transitions
     for seed in a.seeds:
         layer = dl.load_layer(a.repo, a.bundles, seed, device)
         sets, _ = d13.get_sample_sets(seed, a.repo / layer.bundle.meta['detector_run'], table, signals, sizes, context)
-        refit, onset = run_seed(seed, layer, table, signals, sets, context, sizes.refit_stride, device)
+        refit, onset, delay = run_seed(seed, layer, table, signals, sets, context, sizes.refit_stride, device, spliced)
         refits.append(refit.assign(seed = seed))
         onsets.append(onset.assign(seed = seed))
+        delays.append(delay.assign(seed = seed))
         print(f'seed {seed} ({time.time() - t0:.0f} s)\n{refit.round(4).to_string()}')
     a.out.mkdir(parents = True, exist_ok = True)
     onset = pd.concat(onsets, ignore_index = True)
-    frames = {'tcn_refit': pd.concat(refits, ignore_index = True), 'tcn_onset': onset,
+    delay = pd.concat(delays, ignore_index = True)
+    arm_keys = ['seed', 'arm', 'tcn_window_s', 'rhythm_window_s', 'lstm_window_s']
+    frames = {'tcn_refit': pd.concat(refits, ignore_index = True), 'tcn_onset': onset, 'tcn_delay': delay,
+              'tcn_delay_summary': pd.concat([dd.summarize(g).assign(**dict(zip(arm_keys, key)))
+                                              for key, g in delay.groupby(arm_keys, sort = False)], ignore_index = True),
               'tcn_latency': pd.concat([get_latency_table(g).assign(seed = seed) for seed, g in onset.groupby('seed')],
                                        ignore_index = True)}
     for name, frame in frames.items():
