@@ -22,6 +22,7 @@ import analyze_d13_layer as dl  # noqa: E402
 import analyze_d13_delay as dd  # noqa: E402
 import analyze_d13_tcn as dt  # noqa: E402
 import analyze_d13_transitions as dh  # noqa: E402
+import analyze_d14_heads as d14  # noqa: E402
 import awareness as aw  # noqa: E402
 from encoder_model import WINDOW, StandardizedEncoder, load_encoder  # noqa: E402
 from export_awareness import get_trees  # noqa: E402
@@ -349,6 +350,33 @@ def check_delay(root: Path) -> None:
     assert set(out) == {'refit', 'delay', 'summary'} and len(out['refit']) == 2 * len(dh.ARMS)
     assert (out['refit'].loc[out['refit']['transitions_in_training'], 'n_transition_windows'] == len(starts)).all()
     assert set(out['delay']['task']) == {'poses', 'tug_of_war', dd.CONTROL}
+    # D14: the encoder's outputs at 30 steps average to the 8 steps the latent is read from; both networks overfit a
+    # small batch; then the three heads end to end
+    layer = dl.load_layer(root, root / 'bundles', 0, torch.device('cpu'))
+    part = dt.Part(signals, table['start'].to_numpy()[:6], table[list(aw.RHYTHM)].to_numpy(dtype = np.float32)[:6])
+    fine = d14.encode_sequence(layer.regime_encoder, part, part.rhythm, torch.device('cpu'), steps = 40)   # (6, 64, 40)
+    coarse = torch.from_numpy(fine).reshape(6, 64, 8, 5).mean(dim = 3)                                   # (6, 64, 8)
+    with torch.inference_mode():
+        latent = layer.regime_encoder.vae.mu_head(coarse).flatten(1).numpy()
+    np.testing.assert_allclose(latent, dt.encode_tcn(layer.regime_encoder, part, part.rhythm, (WINDOW,), torch.device('cpu'))[WINDOW],
+                               atol = 1e-4)
+    rng = np.random.default_rng(0)
+    y = np.repeat(np.array(aw.REGIMES), 20)
+    toy = {'x': rng.normal(size = (60, 41)), 'sequence': rng.normal(size = (60, 64, 30)).astype(np.float32),
+           'static': rng.normal(size = (60, 9))}
+    for head in ('sngp', 'conv'):
+        predict, _ = d14.FIT[head](toy, y, np.repeat('one', 60), 0, torch.device('cpu'))
+        proba = predict(toy)
+        np.testing.assert_allclose(proba.sum(axis = 1), 1, atol = 1e-5)
+        assert (np.array(aw.REGIMES)[proba.argmax(axis = 1)] == y).mean() > 0.95, head              # memorizes 60 random windows
+    d14.main(['--seeds', '0', '--data-dir', str(root / 'data'), '--repo', str(root), '--bundles', str(root / 'bundles'),
+              '--out', str(root / 'out_heads'), '--device', 'cpu'],
+             d13.Sizes(per_class_fit = 200, per_class_eval = 150, calibration_spans = 20, splice_bouts_per_class = 4, splices_per_bout = 2, refit_stride = 20),
+             small, dd.Sizes(bouts_per_task = 2, splices_per_bout = 1), dd.Sizes(bouts_per_task = 2, splices_per_bout = 1))
+    out = {p.stem[4:]: pd.read_csv(p) for p in (root / 'out_heads').glob('d14_*.csv')}
+    assert set(out) == {'refit', 'delay', 'summary'} and len(out['refit']) == 2 * len(d14.HEADS)
+    done = out['delay'].dropna(subset = ['response_s'])
+    np.testing.assert_allclose(done[['evidence_s', 'margin_s', 'median_s']].sum(axis = 1), done['response_s'], atol = 1e-9)
 
 
 if __name__ == '__main__':
