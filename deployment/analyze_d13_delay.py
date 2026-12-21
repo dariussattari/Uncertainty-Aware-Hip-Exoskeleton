@@ -22,7 +22,7 @@ Per bout the time to the response is split into three sources that add up (``dec
              movement, and the trees recognizing it;
   margin     from there until the unsmoothed *u* is inside the band: the cutoffs ask for more than the largest class
              (exo off needs 0.5 p(OOD-safe) + p(dangerous) to reach cutoff 2);
-  median     from there until the 0.5 s median of the class probabilities follows.
+  median     from there until the 0.5 s median of the class probabilities follows (0 where it is there first).
 
 A bout that never responds is a miss, not a delay; one whose band was already right before it began has no delay.
 ``d13_delay_summary.csv`` has both shares and the medians per task. Two more tables say what kind of evidence wait a
@@ -110,8 +110,8 @@ def decompose(proba: npt.NDArray[np.float64], onset: int, target: npt.NDArray[np
     largest = np.where(np.isfinite(raw).all(axis = 2), np.nan_to_num(raw).argmax(axis = 2), -1)
     wanted = target[:, None]
     evidence = get_first(largest[:, first:] == wanted)
-    reached_raw = get_first(band_raw[:, first:] == wanted)
     response = get_first(band[:, first:] == wanted)
+    reached_raw = np.fmin(get_first(band_raw[:, first:] == wanted), response)           # the median can get there first
     margin = np.where(np.isfinite(evidence), np.maximum(reached_raw - evidence, 0.0), 0.0)   # OOD-safe: the band can come first
     before = band[:, first - 1]
     return pd.DataFrame({
