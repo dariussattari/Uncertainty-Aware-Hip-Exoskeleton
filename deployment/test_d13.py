@@ -1,4 +1,4 @@
-"""The one check for D13 (sae_model.py, analyze_d13.py, analyze_d13_layer.py, analyze_d13_tcn.py), runnable without the data or a trained
+"""The one check for D13 (sae_model.py, analyze_d13.py, analyze_d13_layer.py, analyze_d13_tcn.py, analyze_d13_delay.py), runnable without the data or a trained
 run: python deployment/test_d13.py
 
 Checks the pieces against brute force (bouts and onsets, the causal mean, the SAE's sparsity and recovery of a planted
@@ -19,6 +19,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyze_d13 as d13  # noqa: E402
 import analyze_d13_layer as dl  # noqa: E402
+import analyze_d13_delay as dd  # noqa: E402
 import analyze_d13_tcn as dt  # noqa: E402
 import awareness as aw  # noqa: E402
 from encoder_model import WINDOW, StandardizedEncoder, load_encoder  # noqa: E402
@@ -277,6 +278,52 @@ def check_tcn(root: Path, sizes: d13.Sizes, layer: dl.Layer, signals: np.ndarray
     assert (refit.loc[refit['arm'] == 'rhythm features shorter', 'latent_rel_rms'] > 0).all()   # the TCN reads them too
     assert out['tcn_onset']['arm'].nunique() == refit.loc[~refit['tcn_carried'], 'arm'].nunique()
     assert out['tcn_onset']['latency_s'].dropna().between(0, 3).all() and (out['tcn_latency']['transitions'] == 8).all()
+    check_delay(root)
+
+
+def check_delay(root: Path) -> None:
+    """analyze_d13_delay.py: the three sources add up to the response time on a hand-made bout, a splice is its two
+    recordings joined without a step; then the whole part on the synthetic dataset."""
+    lead, cutoffs = dl.LEAD + 1, (0.2, 0.8)
+    proba = np.tile([1.0, 0.0, 0.0], (2, lead + 40, 1))                          # ID-safe throughout
+    proba[0, lead + 4:] = [0.3, 0.3, 0.4]                                        # dangerous is the largest class: u 0.55
+    proba[0, lead + 10:] = [0.0, 0.1, 0.9]                                       # u 0.95, exo off
+    timed = dd.decompose(proba, lead, np.array([2, 2]), cutoffs, np.array([40, 40]))
+    half = (dl.LEAD + 1) // 2                                                    # the median follows when half its windows have
+    np.testing.assert_allclose(timed.loc[0, ['evidence_s', 'margin_s', 'median_s', 'response_s']].astype(float),
+                               [0.20, 0.30, 0.05 * half, 0.50 + 0.05 * half], atol = 1e-9)
+    np.testing.assert_allclose(timed.loc[0, ['evidence_s', 'margin_s', 'median_s']].astype(float).sum(), timed.at[0, 'response_s'])
+    assert timed.at[0, 'state_before'] == aw.ID and not timed.at[0, 'already'] and np.isnan(timed.at[1, 'response_s'])
+    assert dd.decompose(proba, lead, np.array([0, 0]), cutoffs, np.array([40, 40]))['already'].all()
+    x, donor = np.zeros((2, aw.N_FEATURES)), np.ones((2, aw.N_FEATURES))
+    swapped = dd.swap_groups(x, donor)
+    assert swapped['only novelty scores from later'].sum() == 2 * len(aw.NOVELTY)
+    assert swapped['all but novelty scores from later'].sum() == 2 * (aw.N_FEATURES - len(aw.NOVELTY))
+    table = pd.read_parquet(root / 'data' / d13.TABLE)
+    signals = np.load(root / 'data' / 'signals.npy')
+    sizes = dd.Sizes(bouts_per_task = 3, splices_per_bout = 2, target_s = 10.0, long_bout_s = 10.0, recognition_stride = 20)
+    pieces, labels = dd.build_splices(table, signals, sizes, np.random.default_rng(0))
+    assert pieces.shape[1:] == (dd.WALK + 2000, 16) and set(labels['task']) == {'tug_of_war', dd.CONTROL}
+    assert (labels.loc[labels['task'] == 'tug_of_war', 'onset'] == 'in the recording').all()
+    step = np.abs(pieces[:, dd.WALK, d13.ANGLE] - pieces[:, dd.WALK - 1, d13.ANGLE]).max()
+    assert step < 2 * np.abs(np.diff(pieces[:, :dd.WALK, d13.ANGLE], axis = 1)).max()        # no step at the cut
+    onset = labels.iloc[0]                                                       # after the blend it is the recording itself
+    begin = table.loc[(table['rec'] == onset['rec']) & (table['end'] == onset['onset_end']), 'start'].iat[0] + WINDOW - d13.STRIDE
+    kept = [c for c in range(16) if c not in d13.VELOCITY]
+    np.testing.assert_allclose(pieces[0, dd.WALK + d13.BLEND:, kept], signals[begin + d13.BLEND:begin + 2000].T[kept], atol = 1e-6)
+    dd.main(['--seeds', '0', '--data-dir', str(root / 'data'), '--repo', str(root), '--bundles', str(root / 'bundles'),
+             '--out', str(root / 'out_delay'), '--device', 'cpu'], sizes)
+    out = {p.stem[10:]: pd.read_csv(p) for p in (root / 'out_delay').glob('d13_delay_*.csv')}
+    assert set(out) == {'bouts', 'course', 'summary', 'recognition', 'long_bouts', 'long_bout_list', 'swap'}
+    bouts = out['bouts']
+    assert set(bouts['source']) == {dd.RECORDED, dd.WALKING} and (bouts[bouts['source'] == dd.RECORDED].groupby('task').size() == 4).all()
+    done = bouts.dropna(subset = ['response_s'])
+    np.testing.assert_allclose(done[['evidence_s', 'margin_s', 'median_s']].sum(axis = 1), done['response_s'], atol = 1e-9)
+    assert (done['evidence_s'] >= 0).all() and (done['margin_s'] >= 0).all()
+    assert set(out['recognition']['participants']) == {'val', 'train'} and out['recognition']['right band (%)'].between(0, 100).all()
+    assert set(out['long_bout_list']['task']) == {'tug_of_war'} and len(out['long_bout_list']) == 4 + 3
+    shares = out['course'][[f'{name} (%)' for name in aw.REGIMES]].dropna()
+    np.testing.assert_allclose(shares.sum(axis = 1), 100, atol = 1e-3)
 
 
 if __name__ == '__main__':
@@ -284,4 +331,4 @@ if __name__ == '__main__':
     check_pieces(generator)
     print('pieces: ok')
     check_end_to_end(generator)
-    print('analyze_d13.py, analyze_d13_layer.py and analyze_d13_tcn.py: ok')
+    print('analyze_d13.py and its layer, tcn and delay parts: ok')
