@@ -17,7 +17,8 @@ Windows, transition windows (``analyze_d13_transitions``), cutoffs (each validat
 others), the 0.5 s median and the three sources of the response time (``analyze_d13_delay.decompose``) are D13's.
 The two networks stop on two training participants held out of their fit, as in E48; the trees use all of them.
 
-``d14_refit.csv`` (one row per seed, head and training set), ``d14_delay.csv`` (per spliced bout), ``d14_summary.csv``.
+``d14_refit.csv`` (one row per seed, head and training set), ``d14_delay.csv`` (per spliced bout), ``d14_summary.csv``,
+``d14_tasks.csv`` (per task: the share of its steady validation windows in each band, no splice and no median).
 """
 import argparse
 import json
@@ -201,10 +202,25 @@ def join_inputs(a: dict, b: dict) -> dict:
     return {k: np.concatenate([a[k], b[k]]) for k in a}
 
 
+def get_task_rates(proba: npt.NDArray[np.float64], true: npt.NDArray, person: npt.NDArray, task: npt.NDArray,
+                   cutoffs: dict[str, tuple[float, float]]) -> pd.DataFrame:
+    """Per task of the steady windows: the share in each band of the unsmoothed u, each window judged with its
+    participant's cutoffs. (N, 3), (N,) x 3 -> one row per task."""
+    u = aw.get_uncertainty(proba)                                                             # (N,)
+    band = np.full(len(u), -1, dtype = np.int64)
+    for who, pair in cutoffs.items():
+        band = np.where(person == who, dd.get_band(u, pair), band)
+    frame = pd.DataFrame({'task': task, 'controller_class': true,
+                          **{f'{name} (%)': 100.0 * (band == i) for i, name in enumerate(aw.REGIMES)}})
+    grouped = frame.groupby(['task', 'controller_class'])
+    return grouped.mean().assign(n = grouped.size()).reset_index()
+
+
 def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArray[np.float32], sets: d13.SampleSets,
              context: npt.NDArray[np.bool_], stride: int, device: torch.device, training: tuple, onsets: tuple,
-             heads: tuple[str, ...]) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """One seed: the refit table (one row per head, without and with transitions) and the per-bout times on ``onsets``."""
+             heads: tuple[str, ...]) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """One seed: the refit table (one row per head, without and with transitions), the per-bout times on ``onsets``
+    and the per-task band shares of the steady validation windows."""
     starts = table['start'].to_numpy()
     stored = table[list(aw.RHYTHM)].to_numpy(dtype = np.float32)
     subject = table['subject'].astype(str).to_numpy()
@@ -212,6 +228,7 @@ def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArr
             'val': dl.get_refit_rows(table, 'val', stride, context, np.array([], dtype = np.int64))}
     true = {k: table['controller_class'].astype(str).to_numpy()[r] for k, r in rows.items()}
     person = subject[rows['val']]
+    val_task = table['task'].astype(str).to_numpy()[rows['val']]
     pieces, piece_labels = onsets
     grid = dd.get_splice_starts(pieces)                                                       # (pairs, T)
     train_pieces, train_labels = training
@@ -221,7 +238,7 @@ def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArr
              'onsets': dt.Part(pieces.reshape(-1, pieces.shape[2]), grid.ravel(), history = False),
              'moved': dt.Part(train_pieces.reshape(-1, train_pieces.shape[2]), moved, history = False)}
     inputs = get_inputs(layer, parts, dt.Part(signals, starts[sets.fit_rows]), device)
-    refit, delay = [], []
+    refit, delay, tasks = [], [], []
     for head in heads:
         for with_transitions in (False, True):
             fit_x = join_inputs(inputs['train'], inputs['moved']) if with_transitions else inputs['train']
@@ -237,13 +254,14 @@ def run_seed(seed: int, layer: dl.Layer, table: pd.DataFrame, signals: npt.NDArr
             about = {'head': head, 'transitions_in_training': with_transitions}
             timed = dt.time_onsets(begun, cutoffs, piece_labels).assign(left_jme1_in_3s = dh.count_left(begun, cutoffs, piece_labels), **about)
             delay.append(timed)
+            tasks.append(get_task_rates(proba, true['val'], person, val_task, cutoffs).assign(**about))
             control = timed['task'] == dd.CONTROL
             refit.append({**about, 'n_train': len(fit_y), 'n_transition_windows': len(moved_true) if with_transitions else 0,
                           'n_val': len(rows['val']), 'epochs': epochs, 'fit_s': time.time() - t0,
                           **dl.score_refit(proba, true['val'], person),
                           'control: left JME 1.0 within 3 s (%)': 100 * timed.loc[control, 'left_jme1_in_3s'].mean(),
                           'control: exo off (%)': 100 * timed.loc[control, 'response_s'].notna().mean()})
-    return pd.DataFrame(refit), pd.concat(delay, ignore_index = True)
+    return pd.DataFrame(refit), pd.concat(delay, ignore_index = True), pd.concat(tasks, ignore_index = True)
 
 
 def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes(), train_sizes: dd.Sizes = dh.TRAIN,
@@ -268,17 +286,18 @@ def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes(), train_si
     safe = dd.build_splices(table, signals, safe_sizes, np.random.default_rng(1), regimes = (aw.SAFE,))
     kept = (safe[1]['task'] != dd.CONTROL).to_numpy()
     onsets = (np.concatenate([dangerous[0], safe[0][kept]]), pd.concat([dangerous[1], safe[1][kept]], ignore_index = True))
-    refits, delays = [], []
+    refits, delays, rates = [], [], []
     for seed in a.seeds:
         layer = dl.load_layer(a.repo, a.bundles, seed, device)
         sets, _ = d13.get_sample_sets(seed, a.repo / layer.bundle.meta['detector_run'], table, signals, sizes, context)
-        refit, delay = run_seed(seed, layer, table, signals, sets, context, sizes.refit_stride, device, training, onsets, tuple(a.heads))
+        refit, delay, rate = run_seed(seed, layer, table, signals, sets, context, sizes.refit_stride, device, training, onsets, tuple(a.heads))
         refits.append(refit.assign(seed = seed))
         delays.append(delay.assign(seed = seed))
+        rates.append(rate.assign(seed = seed))
         print(f'seed {seed} ({time.time() - t0:.0f} s)\n{refit.round(4).to_string()}', flush = True)
     delay = pd.concat(delays, ignore_index = True)
     keys = ['seed', 'head', 'transitions_in_training']
-    frames = {'refit': pd.concat(refits, ignore_index = True), 'delay': delay,
+    frames = {'refit': pd.concat(refits, ignore_index = True), 'delay': delay, 'tasks': pd.concat(rates, ignore_index = True),
               'summary': pd.concat([dd.summarize(g).assign(**dict(zip(keys, key))) for key, g in delay.groupby(keys, sort = False)],
                                    ignore_index = True)}
     a.out.mkdir(parents = True, exist_ok = True)
@@ -291,7 +310,7 @@ def main(argv: list[str] | None = None, sizes: d13.Sizes = d13.Sizes(), train_si
          'seeds': a.seeds, 'heads': a.heads, 'classifier': CLASSIFIER, 'sngp': SNGP, 'conv': CONV, 'training': TRAINING,
          'sequence_steps': SEQ_STEPS, 'clip': CLIP, 'every': dh.EVERY, 'train_sizes': vars(train_sizes), 'safe_sizes': vars(safe_sizes)},
         indent = 2, default = str))
-    print(f'wrote d14_refit.csv, d14_delay.csv, d14_summary.csv and d14.json to {a.out} in {time.time() - t0:.0f} s')
+    print(f'wrote d14_refit.csv, d14_delay.csv, d14_summary.csv, d14_tasks.csv and d14.json to {a.out} in {time.time() - t0:.0f} s')
 
 
 if __name__ == '__main__':

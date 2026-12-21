@@ -111,6 +111,54 @@ reproduce D13 part H to the digit.
 - Tug of war does not move for any head.
 - Against the deployed layer the whole change (conv with transitions) is -0.019 macro F1 on steady windows.
 
+## Follow-up: OOD-safe tasks switched off after walking (2026-12-21)
+
+**Question.** Walking cut onto squats, lunges, lift weight and jump is switched off more by the faster heads. Does
+that happen during the movement or after it, and is it a property of the transition or of the movement itself?
+
+### Read from the first run's `d14_delay.csv` (post hoc, no new run)
+
+Each spliced bout's `in_task_s` is the time after the cut that windows still end in the labelled bout (one
+repetition: median 1.1 s jump, 1.7 s squats and lift weight, 1.9 s lunges); the piece runs on for 10 s in the same
+recording. Share of bouts switched off (three seeds pooled; 24 to 27 bouts per task, 8 or 9 distinct):
+
+| Task | Head | Transitions in training | Off within 10 s | Off inside the repetition |
+|---|---|---|---|---|
+| squats | tree | no / yes | 50% / 62% | 4% / 38% |
+| squats | sngp | no / yes | 71% / 88% | 12% / 50% |
+| squats | conv | no / yes | 71% / 88% | 58% / 71% |
+| lunges | tree | no / yes | 33% / 42% | 4% / 25% |
+| lunges | sngp | no / yes | 25% / 67% | 0% / 38% |
+| lunges | conv | no / yes | 33% / 67% | 4% / 50% |
+| lift weight | tree | no / yes | 67% / 70% | 26% / 30% |
+| lift weight | sngp | no / yes | 70% / 70% | 44% / 44% |
+| lift weight | conv | no / yes | 63% / 78% | 56% / 56% |
+| jump | tree | no / yes | 0% / 19% | 0% / 19% |
+| jump | sngp | no / yes | 4% / 22% | 0% / 11% |
+| jump | conv | no / yes | 7% / 30% | 0% / 22% |
+
+- **During the movement, not after.** With transitions the conv head switches squats off at a median 0.75 s into a
+  1.7 s repetition, lunges at 0.8 s, lift weight at 1.0 s.
+- **The confusion was already there.** Without transitions every head switches off 50 to 71% of squats and 63 to 70%
+  of lift-weight bouts within 10 s; the trees and sngp did it late, mostly after the first repetition; conv was already inside it on squats and lift weight. Transitions in training
+  and a faster head make the same call earlier (and on more lunges and jumps), as they do for the dangerous tasks.
+- Every one of these bouts leaves JME 1.0 within 3 s, as it should.
+- The other OOD-safe tasks are not affected: curbs, cutting, side shuffle, start and stop, tire run, backward walk,
+  obstacle walk 0% for every head.
+
+### Hypotheses for the new table (written after the reading above, before the run)
+
+The new table (`d14_tasks.csv`) has no splice and no median: per task, the share of its steady validation windows
+(the ones macro F1 is scored on) in each band, each participant with cutoffs chosen on the others.
+
+- **H5, the movement and not the transition.** In steady windows, without transitions, every head puts more than 20%
+  of squats and of lift-weight windows in the exo-off band, against under 5% for the OOD-safe class as a whole.
+- **H6.** Transitions in training change the steady-window exo-off share of squats, lunges, lift weight and jump by
+  less than 5 points for every head: they move the call earlier, they do not make more of them.
+
+If H5 holds, the thing to settle is the label (a squat and a sit to stand without the chair are close to the same
+hip motion), not the head.
+
 ## Conclusion
 
 The head is a small part of the wait and the training data the large one: transitions in training take the trees

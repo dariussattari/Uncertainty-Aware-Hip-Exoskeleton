@@ -374,7 +374,10 @@ def check_delay(root: Path) -> None:
              d13.Sizes(per_class_fit = 200, per_class_eval = 150, calibration_spans = 20, splice_bouts_per_class = 4, splices_per_bout = 2, refit_stride = 20),
              small, dd.Sizes(bouts_per_task = 2, splices_per_bout = 1), dd.Sizes(bouts_per_task = 2, splices_per_bout = 1))
     out = {p.stem[4:]: pd.read_csv(p) for p in (root / 'out_heads').glob('d14_*.csv')}
-    assert set(out) == {'refit', 'delay', 'summary'} and len(out['refit']) == 2 * len(d14.HEADS)
+    assert set(out) == {'refit', 'delay', 'summary', 'tasks'} and len(out['refit']) == 2 * len(d14.HEADS)
+    np.testing.assert_allclose(out['tasks'][[f'{name} (%)' for name in aw.REGIMES]].sum(axis = 1), 100, atol = 1e-4)   # every window in one band
+    one = out['tasks'].query("head == 'tree' and not transitions_in_training")
+    assert one['n'].sum() == out['refit']['n_val'].iloc[0]
     done = out['delay'].dropna(subset = ['response_s'])
     np.testing.assert_allclose(done[['evidence_s', 'margin_s', 'median_s']].sum(axis = 1), done['response_s'], atol = 1e-9)
 
