@@ -72,6 +72,7 @@ GROUPS = {'TCN latent': slice(0, aw.LATENT_DIM), 'novelty scores': slice(aw.LATE
           'rhythm features': slice(aw.LATENT_DIM + len(aw.NOVELTY), aw.N_FEATURES)}
 DECISIONS = (('JME leaves 1.0', 0), ('exo off', 1))               # the bundle's cutoff each decision is u reaching
 NO_NOVELTY = 'no novelty scores'
+LONG = WINDOW // d13.STRIDE                      # windows to 3 s after a splice's cut, where its piece ends: 60
 
 
 @dataclass(frozen = True)
@@ -191,16 +192,20 @@ def run_stages(layer: Layer, table: pd.DataFrame, signals: npt.NDArray[np.float3
     calibration = {k: get_finite(v) for k, v in get_stages(layer.bundle, encoded, starts.shape, held = False).items()}
     frames, undecided = [], int((~np.isfinite(encoded['rhythm']).all(axis = 1)).sum())
     for name, transition in sets.transitions.items():
-        starts = transition.starts[:, :1] + offsets
+        horizon = LONG if name == d13.SPLICED else d13.SPAN                                # a splice has 3 s after its cut
+        starts = transition.starts[:, :1] + d13.STRIDE * np.arange(-LEAD, horizon + 1)
         encoded = encode_layer(layer, transition.signals, starts.ravel(), device)
         undecided += int((~np.isfinite(encoded['rhythm']).all(axis = 1)).sum())
         stages = {k: get_finite(v) for k, v in get_stages(layer.bundle, encoded, starts.shape).items()}
         for stage, values in stages.items():
             reference = calibration[P_RAW if stage.endswith('held') else stage]
-            frames.append(d13.time_alarms(values, reference, STEP_S, transition.labels, name, stage))
+            frames.append(d13.time_alarms(values[:, :d13.SPAN + 1], reference, STEP_S, transition.labels, name, stage))
         for decision, i in DECISIONS:
-            frames += [time_cutoff(stages[u], calibration[u], layer.bundle.cutoffs[i], transition.labels, name,
+            frames += [time_cutoff(stages[u][:, :d13.SPAN + 1], calibration[u], layer.bundle.cutoffs[i], transition.labels, name,
                                    f'{decision}: {u} at the deployed cutoff') for u in (U_RAW, U_MEDIAN)]
+            if horizon > d13.SPAN:                                                         # the false-alarm share stays the 2 s spans'
+                frames += [time_cutoff(stages[u], calibration[u], layer.bundle.cutoffs[i], transition.labels, name,
+                                       f'{decision}: {u} at the deployed cutoff, within 3 s') for u in (U_RAW, U_MEDIAN)]
     summary = {'cutoffs': list(layer.bundle.cutoffs), 'windows without rhythm features (no decision)': undecided,
                'thresholds': {k: d13.get_span_threshold(v.max(axis = 1)) for k, v in calibration.items()}}
     return pd.concat(frames, ignore_index = True), summary

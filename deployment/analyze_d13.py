@@ -207,6 +207,7 @@ def get_splices(table: pd.DataFrame, signals: npt.NDArray[np.float32], bouts: pd
     the median's history): the spans' first window is the 3 s before the cut.
     """
     starts, subject = table['start'].to_numpy(), table['subject'].astype(str).to_numpy()
+    task = table['task'].astype(str).to_numpy()
     long_enough = bouts[bouts['n'] > STEADY_FROM]
     familiar = long_enough[(long_enough['controller_class'] == aw.ID) & (long_enough['n'] > 2 * STEADY_FROM)]
     if not len(familiar):
@@ -230,7 +231,7 @@ def get_splices(table: pd.DataFrame, signals: npt.NDArray[np.float32], bouts: pd
                     piece[len(a):, velocity] = recomputed[len(a):]
                 pieces.append(piece)
                 labels.append({'rec': targets.at[b, 'rec'], 'onset_end': targets.at[b, 'onset_end'], 'task': targets.at[b, 'task'],
-                               'controller_class': regime, 'subject': subject[after]})
+                               'controller_class': regime, 'subject': subject[after], 'from_task': task[before]})
     if not pieces:
         raise ValueError('no validation participant has both steady ID-safe movement and another bout longer than 3 s')
     span_starts = 3 * WINDOW * np.arange(len(pieces))[:, None] + WINDOW + STRIDE * np.arange(SPAN + 1)   # (pairs, 41)

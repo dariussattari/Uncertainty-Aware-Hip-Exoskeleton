@@ -218,8 +218,9 @@ def check_layer(root: Path, sizes: d13.Sizes) -> None:
              '--out', str(root / 'out_layer'), '--device', 'cpu'], sizes)
     out = {p.stem[4:]: pd.read_csv(p) for p in (root / 'out_layer').glob('d13_*.csv')}
     assert set(out) == {'layer_onset', 'layer_latency', 'refit'}
-    assert out['layer_onset']['detector'].nunique() == 6 + 3 + 4                 # stages, held inputs, deployed decisions
-    assert out['layer_onset']['latency_s'].dropna().between(0, 2).all()
+    assert out['layer_onset']['detector'].nunique() == 6 + 3 + 4 + 4                # stages, held inputs, deployed decisions
+    assert out['layer_onset']['latency_s'].dropna().between(0, 3).all()
+    assert out['layer_onset'].loc[~out['layer_onset']['detector'].str.endswith('within 3 s'), 'latency_s'].dropna().le(2).all()
     assert out['refit']['arm'].tolist() == [d13.DEPLOYED] * 5 + [d13.CARRIED] * 5 + [dl.NO_NOVELTY]
     assert out['refit']['macro F1'].between(0, 1).all() and (out['refit']['macro F1, person min'] <= out['refit']['macro F1']).all()
     # one span through the stages: frozen inputs change nothing at the window they are frozen at, and the smoothed u is

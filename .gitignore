@@ -285,3 +285,7 @@ data/replay/
 data/exo_walk/
 data/model_output/
 data/offline_from_jae/
+
+# D13: per-transition latencies (27 MB), rewritten by deployment/analyze_d13*.py
+deployment/results/d13_onset.csv
+deployment/results/d13_layer_onset.csv
