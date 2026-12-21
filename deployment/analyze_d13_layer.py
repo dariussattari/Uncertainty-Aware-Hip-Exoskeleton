@@ -92,13 +92,14 @@ def load_layer(repo: Path, bundles: Path, seed: int, device: torch.device) -> La
 
 # ----------------------------------------------------------------------------- the layer, stage by stage
 
-def get_rhythm(windows: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]:
+def get_rhythm(windows: npt.NDArray[np.float32], length: int = WINDOW) -> npt.NDArray[np.float32]:
     """The 7 rhythm features of each 3 s window from the window itself, as ``awareness_replay.get_inputs`` computes
-    them live. NaN where a window has no usable signal. (B, 600, 16) -> (B, 7), ``aw.RHYTHM`` order."""
-    flat = windows.reshape(-1, windows.shape[2]).astype(np.float64)                        # the windows end to end
-    ends = WINDOW - 1 + WINDOW * np.arange(len(windows))
-    spec = [ft.get_spectral_features(flat[:, angle], ends) for angle in d13.ANGLE]
-    step = ft.get_step_regularity(flat[:, UP[0]], flat[:, UP[1]], spec[0]['stride_lag'], ends)
+    them live; with a shorter ``length``, from its newest ``length`` samples only (``analyze_d13_tcn.py``). NaN where
+    a window has no usable signal. (B, 600, 16) -> (B, 7), ``aw.RHYTHM`` order."""
+    flat = windows[:, -length:].reshape(-1, windows.shape[2]).astype(np.float64)           # the windows end to end
+    ends = length - 1 + length * np.arange(len(windows))
+    spec = [ft.get_spectral_features(flat[:, angle], ends, length) for angle in d13.ANGLE]
+    step = ft.get_step_regularity(flat[:, UP[0]], flat[:, UP[1]], spec[0]['stride_lag'], ends, length)
     step = np.where(np.isfinite(spec[0]['stride_regularity']), step, np.nan)
     return np.column_stack([spec[0]['dominant_hz'], spec[1]['dominant_hz'], spec[0]['spectral_entropy'],
                             spec[1]['spectral_entropy'], spec[0]['stride_regularity'], spec[1]['stride_regularity'],

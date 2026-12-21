@@ -7,7 +7,7 @@
 | Dataset | Nature 2024: training participants (SAE fit, feature choice, alarm calibration) and the 4 validation participants (everything reported). Test participants untouched |
 | Status | Run 2026-12-20 on the laptop, seeds 0 to 2 (code at git 30e8529; the results say 30e8529-dirty because this write-up was being edited while it ran; data version a1af7bf8ab64f99d, MPS; three complete runs gave identical tables). Before it: On 2026-12-20 both scripts were started once on the real files with a few hundred windows, to a scratch folder, only to see that they run; no number from it was read or kept |
 | Sources | Next step 7 in `EXPERIMENTS.md` (faster OOD-dangerous response); E31 (LSTM-VAE at 1 s and 3 s; rest-to-task latency 0.0 s); E38 (the tree leans on the LSTM-VAE's two novelty scores for ID-safe and on the TCN-VAE latent for OOD-dangerous); E42 (the deployed bundle); D05, D07 (LSTM-VAE encoder 4.0 ms in PyTorch, 14 ms as a TensorRT engine) |
-| Code | `deployment/analyze_d13.py` (parts A to C), `analyze_d13_layer.py` (parts D and E, the lab-exo check), `sae_model.py`, `test_d13.py`; results `deployment/results/d13_*.csv`, `d13_summary.json`, `d13_layer_summary.json`; SAE weights `deployment/artifacts/d13/` (git-ignored) |
+| Code | `deployment/analyze_d13.py` (parts A to C), `analyze_d13_layer.py` (parts D and E, the lab-exo check), `analyze_d13_tcn.py` (part F), `sae_model.py`, `test_d13.py`; results `deployment/results/d13_*.csv`, `d13_summary.json`, `d13_layer_summary.json`; SAE weights `deployment/artifacts/d13/` (git-ignored) |
 | Runs | `notebooks/nature/model_exploration/runs/vae/lstm_vae_raw_3s_b1_fixed_s{0,1,2}` (deployed), `lstm_vae_b1_fixed_s{0,1,2}` (trained at 1 s, E31); for parts D and E the bundles `deployment/artifacts/awareness_s{0,1,2}.npz` and the TCN-VAE runs they name |
 
 ## Goal
@@ -85,6 +85,17 @@ Added 2026-12-20, before the run. The thresholds are proposals to confirm before
 - **H8, the regime survives a 2 s LSTM-VAE window.** With the trees refitted, a 2.0 s window keeps the macro F1 within
   0.01 of the 3 s refit and sends no more than 0.5 points more dangerous windows to JME 1.0. Trees without the two
   novelty scores lose less than 0.02 macro F1.
+
+Added 2026-12-20 for part F, after parts A to E were read and before part F ran on the data.
+
+- **H9, the TCN-VAE's window can shrink to 2 s, not to 1 s.** With the trees refitted on the TCN-VAE latent of the
+  newest 2.0 s (rhythm features and LSTM-VAE at 3 s), the macro F1 stays within 0.01 of the 3 s refit and no more than
+  0.5 points more dangerous windows go to JME 1.0. At 1.0 s the macro F1 falls by more than 0.02.
+- **H10, the rhythm features are the part that needs the time.** Rhythm features from 2.0 s (TCN-VAE at 3 s) cost
+  more macro F1 than the TCN-VAE at 2.0 s does (rhythm features at 3 s).
+- **H11, a 2 s layer switches off sooner.** With every part at 2.0 s, the smoothed *u* reaches the exo-off cutoff
+  within 3 s of the cut on at least 50% of spliced dangerous transitions (13% with the deployed bundle), on no more
+  than 5% of the control splices, and the macro F1 stays within 0.02 of the 3 s refit.
 
 ## Method
 
@@ -175,6 +186,18 @@ arm: the novelty fit and the trees (the deployed settings) refitted on every 10t
 Each validation participant's two *u* cutoffs are chosen on the other three. No median (it is the same for every
 length), so the reference is the 3 s row of this table, not the bundle's published scores. One more row: trees without
 the two novelty scores.
+
+**Part F, the regime path shortened** (`analyze_d13_tcn.py`; `d13_tcn_refit.csv`, `d13_tcn_onset.csv`,
+`d13_tcn_latency.csv`). Added after parts D and E showed that the exo-off decision waits on the TCN-VAE latent and
+the rhythm features. The TCN-VAE's encoder is causal convolutions with left zero padding and the same mean over 8
+segments, so the deployed weights encode the newest 1.0 to 3.0 s as the LSTM-VAE's do. *Carried*: the convolutions
+run on from 3 s before the window, real history in place of the padding a deployed window starts on (the receptive
+field is 1,021 samples, longer than the window). The rhythm features are computed from the newest 2.0 or 2.4 s; not
+shorter, since the stride search runs to lags of 1.6 s. They feed the trees and the TCN-VAE's 7 held channels. Arms:
+the TCN-VAE alone shorter, carried, the rhythm features alone shorter, both, and the whole layer (LSTM-VAE too) at
+2.4 and 2.0 s. Per arm the trees are refitted and scored as in part E, and the refitted layer is run over the spliced
+transitions to 3 s after the cut, with the cutoffs chosen without the transition's participant. The carried arms are
+scored and not timed (a splice has no history before its context).
 
 **Lab exo, without labels** (`--lab`; `d13_lab_lags.csv`). The lab recordings have no onsets known to the precision
 latency needs, so nothing is timed against an onset. Per rise of the unsmoothed *u* through a deployed cutoff after

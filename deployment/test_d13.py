@@ -1,4 +1,4 @@
-"""The one check for D13 (sae_model.py, analyze_d13.py, analyze_d13_layer.py), runnable without the data or a trained
+"""The one check for D13 (sae_model.py, analyze_d13.py, analyze_d13_layer.py, analyze_d13_tcn.py), runnable without the data or a trained
 run: python deployment/test_d13.py
 
 Checks the pieces against brute force (bouts and onsets, the causal mean, the SAE's sparsity and recovery of a planted
@@ -19,6 +19,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyze_d13 as d13  # noqa: E402
 import analyze_d13_layer as dl  # noqa: E402
+import analyze_d13_tcn as dt  # noqa: E402
 import awareness as aw  # noqa: E402
 from encoder_model import WINDOW, StandardizedEncoder, load_encoder  # noqa: E402
 from export_awareness import get_trees  # noqa: E402
@@ -238,6 +239,41 @@ def check_layer(root: Path, sizes: d13.Sizes) -> None:
     u = np.array([aw.get_uncertainty(smoother.push(int(e), p)) for e, p in zip(starts[0], proba)])
     np.testing.assert_allclose(stages[dl.U_MEDIAN][0], u[dl.LEAD:], atol = 1e-12)
     np.testing.assert_allclose(stages[dl.MAHALANOBIS][0], novelty[dl.LEAD:, 0], atol = 1e-12)
+    check_tcn(root, sizes, layer, signals, starts.ravel(), encoded)
+
+
+def check_tcn(root: Path, sizes: d13.Sizes, layer: dl.Layer, signals: np.ndarray, starts: np.ndarray, encoded: dict) -> None:
+    """analyze_d13_tcn.py: its TCN-VAE at 3 s is the deployed one, a shorter one reads only its newest samples, the
+    carried one is one long pass; then the whole part on the synthetic dataset."""
+    cpu, part = torch.device('cpu'), dt.Part(signals, starts)
+    cold = dt.encode_tcn(layer.regime_encoder, part, encoded['rhythm'], (200, WINDOW), cpu)
+    np.testing.assert_allclose(cold[WINDOW], encoded['tcn_mu'], atol = 1e-5)
+    changed = signals.copy()
+    changed[starts[0]:starts[0] + WINDOW - 200] += 1.0                             # older than the first window's newest 1 s
+    again = dt.encode_tcn(layer.regime_encoder, dt.Part(changed, starts[:1]), encoded['rhythm'][:1], (200, WINDOW), cpu)
+    np.testing.assert_allclose(again[200], cold[200][:1], atol = 1e-6)
+    assert np.abs(again[WINDOW] - cold[WINDOW][:1]).max() > 1e-3
+    carried = dt.encode_tcn(layer.regime_encoder, part, encoded['rhythm'], (200,), cpu, carried = True)[200]
+    with torch.inference_mode():
+        x = torch.from_numpy(np.stack([signals[a - WINDOW:a + WINDOW].T for a in starts[:2]]))        # (2, 16, 1200)
+        long = layer.regime_encoder.vae.encoder(dt.get_tcn_input(layer.regime_encoder, x, torch.from_numpy(encoded['rhythm'][:2])))
+        want = dt.pool_latent(layer.regime_encoder, long[:, :, -200:]).numpy()
+    np.testing.assert_allclose(carried[:2], want, atol = 1e-5)
+    assert np.abs(carried - cold[200]).max() > 1e-3                              # real history is not zero padding
+    short = dl.get_rhythm(signals[starts[:3, None] + np.arange(WINDOW)], 400)    # the newest 2 s only
+    np.testing.assert_allclose(short, dl.get_rhythm(signals[starts[:3, None] + 200 + np.arange(400)], 400), atol = 1e-6)
+    u = {'raw': np.array([[0.1, 0.3, 0.9], [0.1, 0.1, 0.1]])}
+    timed = dt.time_decisions(u, {'a': (0.3, 0.9), 'b': (0.3, 0.9)}, pd.DataFrame({'subject': ['a', 'b']}))
+    np.testing.assert_allclose(timed['latency_s'], [0.05, np.nan, 0.10, np.nan])
+    dt.main(['--seeds', '0', '--data-dir', str(root / 'data'), '--repo', str(root), '--bundles', str(root / 'bundles'),
+             '--out', str(root / 'out_tcn'), '--device', 'cpu'], sizes)
+    out = {p.stem[4:]: pd.read_csv(p) for p in (root / 'out_tcn').glob('d13_*.csv')}
+    assert set(out) == {'tcn_refit', 'tcn_onset', 'tcn_latency'}
+    refit = out['tcn_refit']
+    assert len(refit) == len(dt.ARMS) and refit['latent_rel_rms'].iat[0] == 0 and refit['macro F1'].between(0, 1).all()
+    assert (refit.loc[refit['arm'] == 'rhythm features shorter', 'latent_rel_rms'] > 0).all()   # the TCN reads them too
+    assert out['tcn_onset']['arm'].nunique() == refit.loc[~refit['tcn_carried'], 'arm'].nunique()
+    assert out['tcn_onset']['latency_s'].dropna().between(0, 3).all() and (out['tcn_latency']['transitions'] == 8).all()
 
 
 if __name__ == '__main__':
@@ -245,4 +281,4 @@ if __name__ == '__main__':
     check_pieces(generator)
     print('pieces: ok')
     check_end_to_end(generator)
-    print('analyze_d13.py and analyze_d13_layer.py: ok')
+    print('analyze_d13.py, analyze_d13_layer.py and analyze_d13_tcn.py: ok')
