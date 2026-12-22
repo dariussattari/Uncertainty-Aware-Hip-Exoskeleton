@@ -772,7 +772,7 @@ def main() -> None:
         else:
             jme = load_jme(entry['name'], REPO / entry['run'], entry['moment_label'])
         jmes.append(jme)
-    runtime = ar.load_runtime(REPO, config['awareness_seed'])
+    runtime = ar.load_runtime(REPO, config['awareness_seed'], stem = config.get('awareness_stem', 'awareness'))
     calibration_path = REPO / config['calibration_file']
     calibration = li.load_calibration(calibration_path) if calibration_path.exists() else None
     target = np.asarray(config['nature_standing_deg'], np.float64)                  # (2,)

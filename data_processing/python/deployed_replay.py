@@ -63,8 +63,8 @@ class CpuAwareness:
     """``awareness_runtime.AwarenessRuntime`` on the CPU in PyTorch: same bundle, same encoders, same smoothing, same
     ``step`` / ``reset`` / ``bundle`` (owns the causal median's history)."""
 
-    def __init__(self, seed: int) -> None:
-        self.bundle = aw.load_bundle(REPO / 'deployment' / 'artifacts' / f'awareness_s{seed}.npz')
+    def __init__(self, seed: int, stem: str = 'awareness') -> None:
+        self.bundle = aw.load_bundle(REPO / 'deployment' / 'artifacts' / f'{stem}_s{seed}.npz')   # 'awareness_recent': D16's
         self.detector, _ = load_encoder(REPO / self.bundle.meta['detector_run'])         # LSTM-VAE
         self.encoder, _ = load_encoder(REPO / self.bundle.meta['encoder_run'])           # TCN-VAE
         self.reset()
@@ -79,7 +79,8 @@ class CpuAwareness:
         lstm_mu, lstm_logvar = (t.numpy() for t in self.detector(x))                       # (1, 32) each
         tcn_mu = self.encoder(x, f)[0].numpy()                                              # (1, 32)
         novelty = aw.score_novelty(self.bundle.novelty, lstm_mu, lstm_logvar)              # (1, 2)
-        proba = aw.get_proba(self.bundle.trees, aw.get_features(tcn_mu, novelty, features))[0]   # (3,)
+        recent = aw.get_recent(signals) if self.bundle.trees.n_features > aw.N_FEATURES else None   # (1, 64)
+        proba = aw.get_proba(self.bundle.trees, aw.get_features(tcn_mu, novelty, features, recent))[0]   # (3,)
         smoothed = self.smoother.push(end_sample, proba)
         u = float(aw.get_uncertainty(smoothed))
         return art.Decision(smoothed, u, str(aw.get_regime(np.array([u]), self.bundle.cutoffs)[0]),
@@ -149,7 +150,7 @@ def replay(records: npt.NDArray[np.void], stand_s: list[float], label: str, conf
     raw = nf.get_raw(records)
     names = [j['name'] for j in config['jmes']]
     name = jme_name or names[config['default_jme']]
-    runtime = CpuAwareness(config['awareness_seed'])
+    runtime = CpuAwareness(config['awareness_seed'], config.get('awareness_stem', 'awareness'))
     clock = lr.SimClock()
     shared = lr.Shared(jme = 0, output_on = True, now = clock)
     control = build_control(records, stand_s, label, config, name, runtime, angle_sign)
@@ -267,7 +268,7 @@ def check_exo_switch(records: npt.NDArray[np.void], stand_s: list[float], label:
     """0x218 naming the other exo (other angle_sign) deletes the calibration and turns the output off; the same exo
     keeps both; an unresolved word changes nothing."""
     names = [j['name'] for j in config['jmes']]
-    runtime = CpuAwareness(config['awareness_seed'])
+    runtime = CpuAwareness(config['awareness_seed'], config.get('awareness_stem', 'awareness'))
     word = lambda ids: float((config['firmware_mode'] << 24) | {None: 0, '1,2': li.MOTOR_IDS_KNOWN,  # noqa: E731
                                                                 '0,1': li.MOTOR_IDS_KNOWN | li.MOTOR_IDS_01}[ids])
     assert [li.get_motor_ids(word(i)) for i in (None, '1,2', '0,1')] + [li.get_motor_ids(np.nan)] == [None, '1,2',

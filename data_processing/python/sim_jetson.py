@@ -159,7 +159,7 @@ def main() -> None:
     samples, mode2 = dr.get_samples(raw, 2)
     feedbacks = {1: [None] * len(samples), 2: mode2}                                    # by firmware mode (switchable)
     sign = li.get_angle_sign(records.dtype.names, config, args.angle_sign)
-    runtime = dr.CpuAwareness(config['awareness_seed'])
+    runtime = dr.CpuAwareness(config['awareness_seed'], config.get('awareness_stem', 'awareness'))
     jmes = build_jmes(config)
     stand = args.stand or exo_log.get_calibration_windows(exo_log.get_bouts(raw['t_s'], raw['angle_fw']))['stand']
     if stand is None and not args.uncalibrated:
