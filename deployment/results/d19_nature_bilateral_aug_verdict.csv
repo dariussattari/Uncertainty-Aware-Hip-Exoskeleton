@@ -1,0 +1,9 @@
+labelling,head,kind,gain,seed_spread,people_better,people,guardrails_worse,passes
+nature_bilateral_aug,linear,family,-0.321781,0.0372111,0,18,safe switched off (%); ID given JME 1.0 (%),False
+nature_bilateral_aug,prototype,family,-0.319713,0.00829656,0,18,safe switched off (%); ID given JME 1.0 (%),False
+nature_bilateral_aug,neighbours,family,-0.000111358,0.00947135,8,18,ID given JME 1.0 (%),False
+nature_bilateral_aug,sngp,family,-0.0235295,0.00829656,3,18,ID given JME 1.0 (%),False
+nature_bilateral_aug,linear,task,-0.107505,0.0260421,0,18,safe switched off (%); ID given JME 1.0 (%),False
+nature_bilateral_aug,prototype,task,-0.03951,0.027575,2,18,safe switched off (%); ID given JME 1.0 (%),False
+nature_bilateral_aug,neighbours,task,0.0116336,0.0260421,10,18,safe switched off (%),False
+nature_bilateral_aug,sngp,task,0.022365,0.0260421,14,18,ID given JME 1.0 (%),False

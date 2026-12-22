@@ -1,0 +1,56 @@
+{'nature_bilateral_aug': 32} {'nature_bilateral_aug': []}
+seed 0, nature_bilateral_aug (9957 s)
+                   AUROC OOD-safe vs dangerous  given its own regime, mean of the regimes (%)
+kind   head                                                                                  
+family linear                            0.536                                         43.776
+seen   linear                            0.898                                         75.818
+task   linear                            0.685                                         48.304
+family neighbours                        0.819                                         56.877
+seen   neighbours                        0.971                                         90.056
+task   neighbours                        0.794                                         54.449
+family prototype                         0.509                                         45.736
+seen   prototype                         0.914                                         80.987
+task   prototype                         0.765                                         52.212
+family sngp                              0.799                                         55.878
+seen   sngp                              0.979                                         92.644
+task   sngp                              0.814                                         53.487
+family tree                              0.827                                         53.228
+seen   tree                              0.953                                         93.548
+task   tree                              0.773                                         52.995
+seed 1, nature_bilateral_aug (17042 s)
+                   AUROC OOD-safe vs dangerous  given its own regime, mean of the regimes (%)
+kind   head                                                                                  
+family linear                            0.518                                         46.057
+seen   linear                            0.880                                         76.405
+task   linear                            0.658                                         49.745
+family neighbours                        0.838                                         55.726
+seen   neighbours                        0.973                                         90.419
+task   neighbours                        0.780                                         54.524
+family prototype                         0.507                                         45.515
+seen   prototype                         0.909                                         81.272
+task   prototype                         0.720                                         51.984
+family sngp                              0.807                                         55.467
+seen   sngp                              0.978                                         92.254
+task   sngp                              0.779                                         55.682
+family tree                              0.821                                         51.943
+seen   tree                              0.952                                         93.737
+task   tree                              0.747                                         55.354
+seed 2, nature_bilateral_aug (21528 s)
+                   AUROC OOD-safe vs dangerous  given its own regime, mean of the regimes (%)
+kind   head                                                                                  
+family linear                            0.465                                         41.204
+seen   linear                            0.869                                         72.833
+task   linear                            0.654                                         44.862
+family neighbours                        0.827                                         56.681
+seen   neighbours                        0.974                                         90.027
+task   neighbours                        0.780                                         53.395
+family prototype                         0.510                                         41.926
+seen   prototype                         0.897                                         80.214
+task   prototype                         0.715                                         49.142
+family sngp                              0.808                                         53.922
+seen   sngp                              0.978                                         92.556
+task   sngp                              0.793                                         51.598
+family tree                              0.837                                         53.541
+seen   tree                              0.954                                         93.482
+task   tree                              0.799                                         54.780
+wrote d19_nature_bilateral_aug_{summary,people,tasks,verdict}.csv and d19_nature_bilateral_aug.json to /Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/deployment/results in 21529 s

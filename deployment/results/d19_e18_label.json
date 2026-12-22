@@ -1,0 +1,117 @@
+{
+  "git_sha": "d8fd756",
+  "data_version": "a1af7bf8ab64f99d",
+  "device": "mps",
+  "torch": "2.14.0",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "heads": [
+    "tree",
+    "linear",
+    "prototype",
+    "neighbours",
+    "sngp"
+  ],
+  "labels": "e45_jme_regime_labels.csv",
+  "regimes": {
+    "e18_label": {
+      "ball_toss": "OOD-dangerous",
+      "curb_down": "OOD-safe",
+      "curb_up": "OOD-safe",
+      "cutting": "OOD-safe",
+      "dynamic_walk": "OOD-safe",
+      "incline_walk": "ID-safe",
+      "jump": "OOD-safe",
+      "lift_weight": "OOD-safe",
+      "lunges": "OOD-safe",
+      "meander": "OOD-safe",
+      "normal_walk": "ID-safe",
+      "obstacle_walk": "OOD-safe",
+      "poses": "OOD-safe",
+      "push": "OOD-safe",
+      "side_shuffle": "OOD-safe",
+      "sit_to_stand": "OOD-dangerous",
+      "squats": "OOD-safe",
+      "stairs": "ID-safe",
+      "start_stop": "OOD-safe",
+      "step_ups": "OOD-dangerous",
+      "tire_run": "OOD-safe",
+      "tug_of_war": "OOD-dangerous",
+      "turn_and_step": "OOD-safe",
+      "twister": "OOD-safe",
+      "walk_backward": "OOD-safe",
+      "weighted_walk": "ID-safe"
+    }
+  },
+  "folds": {
+    "e18_label": [
+      "family_jump_run_cut_shuffle",
+      "family_squat_lift_sit_lunge",
+      "family_stairs_curbs_step_ups",
+      "family_standing_unstructured",
+      "family_walking",
+      "none",
+      "task_ball_toss",
+      "task_curb_down",
+      "task_curb_up",
+      "task_cutting",
+      "task_dynamic_walk",
+      "task_incline_walk",
+      "task_jump",
+      "task_lift_weight",
+      "task_lunges",
+      "task_meander",
+      "task_normal_walk",
+      "task_obstacle_walk",
+      "task_poses",
+      "task_push",
+      "task_side_shuffle",
+      "task_sit_to_stand",
+      "task_squats",
+      "task_stairs",
+      "task_start_stop",
+      "task_step_ups",
+      "task_tire_run",
+      "task_tug_of_war",
+      "task_turn_and_step",
+      "task_twister",
+      "task_walk_backward",
+      "task_weighted_walk"
+    ]
+  },
+  "classifier": {
+    "class_weight": "balanced",
+    "max_iter": 300
+  },
+  "linear": {
+    "class_weight": "balanced",
+    "max_iter": 500,
+    "C": 1.0
+  },
+  "neighbours": 50,
+  "sngp": {
+    "width": 256,
+    "blocks": 3,
+    "n_random": 512,
+    "lengthscale": 1.0,
+    "residual_scale": 0.9,
+    "ridge": 1.0
+  },
+  "training": {
+    "lr": 0.001,
+    "batch": 1024,
+    "max_epochs": 40,
+    "patience": 4,
+    "stop_people": 2
+  },
+  "clip": 10.0,
+  "people_folds": 3,
+  "fit_stride": 10,
+  "cutoff_stride": 5,
+  "recent_s": 0.5,
+  "min_people": 16,
+  "primary": "AUROC OOD-safe vs dangerous"
+}

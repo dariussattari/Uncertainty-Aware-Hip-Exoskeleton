@@ -1,0 +1,56 @@
+{'e18_label': 32} {'e18_label': []}
+seed 0, e18_label (9399 s)
+                   AUROC OOD-safe vs dangerous  given its own regime, mean of the regimes (%)
+kind   head                                                                                  
+family linear                            0.838                                         52.409
+seen   linear                            0.942                                         82.415
+task   linear                            0.796                                         61.295
+family neighbours                        0.881                                         47.735
+seen   neighbours                        0.972                                         85.485
+task   neighbours                        0.796                                         51.029
+family prototype                         0.816                                         43.693
+seen   prototype                         0.922                                         78.781
+task   prototype                         0.767                                         48.363
+family sngp                              0.839                                         48.513
+seen   sngp                              0.972                                         87.620
+task   sngp                              0.759                                         50.139
+family tree                              0.834                                         51.009
+seen   tree                              0.983                                         90.104
+task   tree                              0.753                                         51.969
+seed 1, e18_label (16372 s)
+                   AUROC OOD-safe vs dangerous  given its own regime, mean of the regimes (%)
+kind   head                                                                                  
+family linear                            0.841                                         48.249
+seen   linear                            0.946                                         81.876
+task   linear                            0.794                                         56.088
+family neighbours                        0.888                                         49.283
+seen   neighbours                        0.974                                         85.610
+task   neighbours                        0.812                                         50.716
+family prototype                         0.828                                         45.492
+seen   prototype                         0.927                                         78.421
+task   prototype                         0.774                                         51.214
+family sngp                              0.851                                         48.932
+seen   sngp                              0.977                                         87.366
+task   sngp                              0.765                                         50.843
+family tree                              0.844                                         50.872
+seen   tree                              0.984                                         89.460
+task   tree                              0.769                                         50.904
+seed 2, e18_label (20886 s)
+                   AUROC OOD-safe vs dangerous  given its own regime, mean of the regimes (%)
+kind   head                                                                                  
+family linear                            0.846                                         47.991
+seen   linear                            0.942                                         81.256
+task   linear                            0.804                                         57.025
+family neighbours                        0.881                                         49.156
+seen   neighbours                        0.974                                         85.616
+task   neighbours                        0.798                                         51.445
+family prototype                         0.839                                         46.421
+seen   prototype                         0.927                                         78.699
+task   prototype                         0.779                                         50.497
+family sngp                              0.848                                         48.817
+seen   sngp                              0.977                                         87.173
+task   sngp                              0.785                                         51.186
+family tree                              0.840                                         50.904
+seen   tree                              0.984                                         89.936
+task   tree                              0.762                                         50.547
+wrote d19_e18_label_{summary,people,tasks,verdict}.csv and d19_e18_label.json to /Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/deployment/results in 20886 s

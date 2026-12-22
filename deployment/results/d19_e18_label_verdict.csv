@@ -1,0 +1,9 @@
+labelling,head,kind,gain,seed_spread,people_better,people,guardrails_worse,passes
+e18_label,linear,family,0.00230766,0.00499109,11,18,safe switched off (%),False
+e18_label,prototype,family,-0.0119976,0.0118798,3,18,dangerous to JME 1.0 (%); safe switched off (%); ID given JME 1.0 (%),False
+e18_label,neighbours,family,0.0438568,0.00499109,18,18,dangerous to JME 1.0 (%); safe switched off (%); ID given JME 1.0 (%),False
+e18_label,sngp,family,0.00639175,0.00620812,14,18,dangerous to JME 1.0 (%); safe switched off (%); ID given JME 1.0 (%),False
+e18_label,linear,task,0.0367463,0.00815365,17,18,dangerous to JME 1.0 (%); safe switched off (%),False
+e18_label,prototype,task,0.0119517,0.00815365,11,18,dangerous to JME 1.0 (%); safe switched off (%),False
+e18_label,neighbours,task,0.0406953,0.00888093,18,18,,True
+e18_label,sngp,task,0.00822511,0.0140896,14,18,safe switched off (%),False
