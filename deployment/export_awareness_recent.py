@@ -23,6 +23,12 @@ arrays match scikit-learn; the per-window path of the device (``awareness.get_re
 training inputs; the saved bundle loads to the same outputs.
 
 ``d16_steady.csv``, ``d16_bouts.csv``, ``d16_summary.csv``, ``d16_recorded.csv``, ``d16.json``.
+
+D20 builds the same bundle with the transition windows weighted (D18's choice) and without scoring the test
+participants: the trees on the 14 training participants, the cutoffs on the validation participants, and the
+validation participants timed with them:
+
+    .venv/bin/python deployment/export_awareness_recent.py --seeds 0 1 2 --weight 5 --splits val --stem awareness_w5 --tag d20
 """
 import argparse
 import json
@@ -33,6 +39,7 @@ import time
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -71,13 +78,14 @@ def get_onsets(table: pd.DataFrame, signals: npt.NDArray[np.float32], split: str
     return np.concatenate([dangerous[0], safe[0][kept]]), pd.concat([dangerous[1], safe[1][kept]], ignore_index = True)
 
 
-def score_steady(trees: aw.Trees, x: dict[str, npt.NDArray[np.float64]], y: dict[str, npt.NDArray], rows: dict[str, pd.DataFrame]
-                 ) -> tuple[tuple[float, float], dict[str, float]]:
-    """The two u cutoffs on the validation participants' smoothed u and the test participants' metrics with them."""
-    proba = {s: rc.get_smoothed(dl.get_proba(trees, x[s]), rows[s]) for s in ('val', 'test')}
+def score_steady(trees: aw.Trees, x: dict[str, npt.NDArray[np.float64]], y: dict[str, npt.NDArray], rows: dict[str, pd.DataFrame],
+                 scored: str = 'test') -> tuple[tuple[float, float], dict[str, float]]:
+    """The two u cutoffs on the validation participants' smoothed u and the ``scored`` participants' metrics with them
+    (``scored = 'val'``: the cutoffs' own participants, so the test participants are not scored)."""
+    proba = {s: rc.get_smoothed(dl.get_proba(trees, x[s]), rows[s]) for s in {'val', scored}}
     cutoffs = rc.get_cutoffs(aw.get_uncertainty(proba['val']), y['val'])
-    banded = rc.get_regime_metrics(y['test'], aw.get_regime(aw.get_uncertainty(proba['test']), cutoffs))
-    argmax = rc.get_regime_metrics(y['test'], np.array(aw.REGIMES)[proba['test'].argmax(axis = 1)])
+    banded = rc.get_regime_metrics(y[scored], aw.get_regime(aw.get_uncertainty(proba[scored]), cutoffs))
+    argmax = rc.get_regime_metrics(y[scored], np.array(aw.REGIMES)[proba[scored].argmax(axis = 1)])
     return cutoffs, {'cutoff 1': cutoffs[0], 'cutoff 2': cutoffs[1], **banded, 'argmax macro F1': argmax['macro F1']}
 
 
@@ -91,9 +99,12 @@ def time_onsets(trees: aw.Trees, cutoffs: tuple[float, float], x: npt.NDArray[np
 
 
 def run_seed(seed: int, layer: dl.Layer, tables: dict[str, pd.DataFrame], signals: npt.NDArray[np.float32],
-             device: torch.device, training: tuple, onsets: dict[str, tuple], recorded: dict[str, tuple]
+             device: torch.device, training: tuple, onsets: dict[str, tuple], recorded: dict[str, tuple], weight: float = 1.0
              ) -> tuple[aw.AwarenessBundle, dict[str, pd.DataFrame]]:
-    """One seed: the candidate bundle and every arm's steady scores and times."""
+    """One seed: the candidate bundle and every arm's steady scores and times. ``onsets``' splits are the ones timed;
+    the steady windows are scored on the test participants only if they are among them. ``weight``: of a transition
+    window against a steady one in the trees' fit."""
+    scored = 'test' if 'test' in onsets else 'val'
     table = tables['raw_3s_spectral']
     rows = {s: rc.get_split_rows(tables['raw_3s'], s) for s in ea.SPLITS}
     y = {s: r['controller_class'].astype(str).to_numpy() for s, r in rows.items()}
@@ -122,22 +133,26 @@ def run_seed(seed: int, layer: dl.Layer, tables: dict[str, pd.DataFrame], signal
     finite = np.isfinite(x_moved).all(axis = 1)
     fit_x = np.concatenate([x['train'][~in_sample], x_moved[finite]])
     fit_y = np.concatenate([y['train'][~in_sample], moved_true[finite]])
+    fit_weight = None if weight == 1.0 else np.concatenate([np.ones(int((~in_sample).sum())), np.full(int(finite.sum()), weight)])
+    if not np.isfinite(fit_x).all():
+        raise FloatingPointError('non-finite classifier inputs')
     trees, cutoffs, steady_rows = {DEPLOYED: layer.bundle.trees}, {}, []
     for arm in (MOVED, RECENT):
-        classifier = d15.fit_trees(fit_x[:, :N_INPUTS[arm]], fit_y, seed)
+        classifier = HistGradientBoostingClassifier(**ea.CLASSIFIER, random_state = seed).fit(fit_x[:, :N_INPUTS[arm]], fit_y, sample_weight = fit_weight)
         trees[arm] = ea.get_trees(classifier)
-        sk = pd.DataFrame(classifier.predict_proba(x['test'][:N_CHECK, :N_INPUTS[arm]]), columns = classifier.classes_)[list(aw.REGIMES)]
-        np.testing.assert_allclose(aw.get_proba(trees[arm], x['test'][:N_CHECK, :N_INPUTS[arm]]), sk.to_numpy(), atol = 1e-12,
+        sk = pd.DataFrame(classifier.predict_proba(x[scored][:N_CHECK, :N_INPUTS[arm]]), columns = classifier.classes_)[list(aw.REGIMES)]
+        np.testing.assert_allclose(aw.get_proba(trees[arm], x[scored][:N_CHECK, :N_INPUTS[arm]]), sk.to_numpy(), atol = 1e-12,
                                    err_msg = f'seed {seed}, {arm}: tree arrays vs sklearn')
     for arm in (DEPLOYED, MOVED, RECENT):
-        cutoffs[arm], scores = score_steady(trees[arm], {s: x[s][:, :N_INPUTS[arm]] for s in ('val', 'test')}, y, rows)
-        steady_rows.append({'arm': arm, 'n_train': len(fit_y) if arm != DEPLOYED else int((~in_sample).sum()), 'n_test': len(y['test']), **scores})
-    np.testing.assert_allclose(steady_rows[0]['macro F1'], layer.bundle.meta['test_macro_f1_u'], atol = 1e-9,
-                               err_msg = 'the deployed trees do not reproduce their stored test score')
+        cutoffs[arm], scores = score_steady(trees[arm], {s: x[s][:, :N_INPUTS[arm]] for s in {'val', scored}}, y, rows, scored)
+        steady_rows.append({'arm': arm, 'n_train': len(fit_y) if arm != DEPLOYED else int((~in_sample).sum()), f'n_{scored}': len(y[scored]), **scores})
+    if scored == 'test':
+        np.testing.assert_allclose(steady_rows[0]['macro F1'], layer.bundle.meta['test_macro_f1_u'], atol = 1e-9,
+                                   err_msg = 'the deployed trees do not reproduce their stored test score')
     np.testing.assert_allclose(cutoffs[DEPLOYED], layer.bundle.cutoffs, atol = 1e-12)
 
     bouts, inside = [], []
-    for split in TIMED:
+    for split in onsets:
         pieces, piece_labels = onsets[split]
         grid = dd.get_splice_starts(pieces)                                                 # (pairs, T)
         x_onsets = encode_inputs(layer, pieces.reshape(-1, pieces.shape[2]), grid.ravel(), device).reshape(*grid.shape, -1)
@@ -152,7 +167,7 @@ def run_seed(seed: int, layer: dl.Layer, tables: dict[str, pd.DataFrame], signal
 
     meta = {**layer.bundle.meta, 'fit': 'train (14 participants) + D13 part H transition windows, u cutoffs on val (4), '
             '41 features + 64 recent-signal inputs (D16)', 'n_classifier_windows': len(fit_y), 'n_transition_windows': int(finite.sum()),
-            'test_macro_f1_u': steady_rows[2]['macro F1'], 'git_sha': ea.get_git_sha(), 'n_trees': int(trees[RECENT].roots.size),
+            'transition_weight': weight, f'{scored}_macro_f1_u': steady_rows[2]['macro F1'], 'git_sha': ea.get_git_sha(), 'n_trees': int(trees[RECENT].roots.size),
             'n_nodes': int(len(trees[RECENT].value)), 'recent_s': aw.RECENT_S,
             'features': layer.bundle.meta['features'] + [f'recent_{stat}_{i}' for stat in ('mean', 'std', 'min', 'max') for i in range(d15.N_SIGNALS)],
             'u_moved_by_local_encoders_p99': float(np.quantile(moved_u, 0.99))}
@@ -166,6 +181,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--seeds', type = int, nargs = '+', default = list(ea.SEEDS))
     parser.add_argument('--out', type = Path, default = d13.RESULTS)
     parser.add_argument('--device', default = None)
+    parser.add_argument('--weight', type = float, default = 1.0, help = 'of a transition window against a steady one (D18 chose 5)')
+    parser.add_argument('--splits', nargs = '+', default = list(TIMED), choices = TIMED, help = 'participants timed; without test they are not scored')
+    parser.add_argument('--stem', default = 'awareness_recent', help = 'the bundles are <stem>_s<seed>.npz')
+    parser.add_argument('--tag', default = 'd16', help = 'prefix of the result files')
     a = parser.parse_args(argv)
     t0 = time.time()
     device = d13.resolve_device(a.device)
@@ -174,12 +193,12 @@ def main(argv: list[str] | None = None) -> None:
     table = tables['raw_3s_spectral']
     signals = np.load(ea.DATA / 'signals.npy', mmap_mode = 'r')                              # (n_samples, 16) raw units
     training = dd.build_splices(table, signals, dh.TRAIN, np.random.default_rng(0), 'train', dh.ALL)   # D13 part H's
-    onsets = {split: get_onsets(table, signals, split) for split in TIMED}
-    recorded = {split: dd.get_recorded_onsets(table, split) for split in TIMED}
+    onsets = {split: get_onsets(table, signals, split) for split in a.splits}
+    recorded = {split: dd.get_recorded_onsets(table, split) for split in a.splits}
     found, bundles = [], []
     for seed in a.seeds:
         layer = dl.load_layer(ea.REPO, ea.OUT, seed, device)
-        bundle, frames = run_seed(seed, layer, tables, signals, device, training, onsets, recorded)
+        bundle, frames = run_seed(seed, layer, tables, signals, device, training, onsets, recorded, a.weight)
         bundles.append(bundle)
         found.append({name: frame.assign(seed = seed) for name, frame in frames.items()})
         print(f'seed {seed} ({time.time() - t0:.0f} s)\n{frames["steady"].round(4).to_string()}', flush = True)
@@ -189,19 +208,19 @@ def main(argv: list[str] | None = None) -> None:
     a.out.mkdir(parents = True, exist_ok = True)
     for name, frame in frames.items():
         frame.insert(0, 'seed', frame.pop('seed'))
-        frame.to_csv(a.out / f'd16_{name}.csv', index = False, float_format = '%.6g')
+        frame.to_csv(a.out / f'{a.tag}_{name}.csv', index = False, float_format = '%.6g')
     for bundle in bundles:                                                                  # every seed checked before saving
-        path = ea.OUT / f"awareness_recent_s{bundle.meta['seed']}.npz"
+        path = ea.OUT / f"{a.stem}_s{bundle.meta['seed']}.npz"
         aw.save_bundle(bundle, path)
         x_check = np.random.default_rng(bundle.meta['seed']).normal(size = (500, N_INPUTS[RECENT]))
         np.testing.assert_array_equal(aw.get_proba(aw.load_bundle(path).trees, x_check), aw.get_proba(bundle.trees, x_check))
         print(f'wrote {path.relative_to(ea.REPO)} ({path.stat().st_size / 1e6:.1f} MB)')
-    (a.out / 'd16.json').write_text(json.dumps(
+    (a.out / f'{a.tag}.json').write_text(json.dumps(
         {'git_sha': ea.get_git_sha(), 'data_version': meta.get('data_version'), 'device': str(device), 'torch': torch.__version__,
-         'seeds': a.seeds, 'classifier': ea.CLASSIFIER, 'recent_s': aw.RECENT_S, 'every': dh.EVERY, 'train_sizes': vars(dh.TRAIN),
+         'seeds': a.seeds, 'classifier': ea.CLASSIFIER, 'transition_weight': a.weight, 'splits': a.splits, 'stem': a.stem, 'recent_s': aw.RECENT_S, 'every': dh.EVERY, 'train_sizes': vars(dh.TRAIN),
          'onset_sizes': vars(dd.Sizes()), 'safe_sizes': vars(dh.SAFE),
          'u_moved_by_local_encoders_p99': [b.meta['u_moved_by_local_encoders_p99'] for b in bundles]}, indent = 2, default = str))
-    print(f'wrote d16_steady.csv, d16_bouts.csv, d16_summary.csv, d16_recorded.csv and d16.json to {a.out} in {time.time() - t0:.0f} s')
+    print(f'wrote {a.tag}_steady.csv, {a.tag}_bouts.csv, {a.tag}_summary.csv, {a.tag}_recorded.csv and {a.tag}.json to {a.out} in {time.time() - t0:.0f} s')
 
 
 if __name__ == '__main__':
