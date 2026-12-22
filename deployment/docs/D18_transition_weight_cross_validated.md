@@ -5,7 +5,7 @@
 | ID | D18 |
 | Date | 2026-12-21 (hypotheses written before the run) |
 | Dataset | Nature 2024, `data/processed_nature/ae`; the 14 training and 4 validation participants, each scored by trees that never saw them (6 folds of 3). The test participants are not read |
-| Status | Set up; not run yet |
+| Status | **Done.** Three seeds, code at `e12cc44` plus the empty-fold guard, 3,209 s on MPS. At weight 1 ball toss is slow for 6 of 18 participants; at weight 5 for 2, with no cost on steady windows, the control or OOD-safe bouts. **Weight 5 is chosen.** Tug of war is a recognition problem, not a transition one |
 | Sources | Conversation of 2026-12-21, after D17: close the open items. D16 (ball toss slow for three of four test participants), D15 and D17 (fast at every 10th window) |
 | Code | `deployment/analyze_d18_weight.py` |
 | Results | `deployment/results/d18_steady.csv`, `d18_tasks.csv`, `d18_bouts.csv`, `d18_summary.csv`, `d18_recorded.csv`, `d18.json`, `d18_run.log` |
@@ -63,6 +63,83 @@ mean over seeds.
 at most 1 s with at least 70% of bouts off within 1 s, ball toss is fast for at least 14 of 18 participants, and
 H4's three limits hold against weight 1. If no weight qualifies, the weight is not the fix and the per-participant
 table decides the next test.
+
+## Results
+
+Out of fold, 18 participants, mean over three seeds (seed SD in brackets where it matters).
+
+| | Weight 1 (D16's) | Weight 5 | Weight 20 |
+|---|---|---|---|
+| Macro F1, steady windows, mean per participant | 0.901 (0.002) | 0.906 (0.002) | 0.904 (0.001) |
+| Lowest participant's macro F1 | 0.832 | 0.838 | 0.839 |
+| Safe steady windows switched off | 1.3% | 1.1% | 1.1% |
+| Sit to stand: median, within 1 s, participants fast | 0.52 s, 95%, 18 of 18 | 0.51 s, 92%, 18 | 0.51 s, 88%, 18 |
+| Step ups | 0.70 s, 91%, 17 of 18 | 0.62 s, 96%, 17 | 0.60 s, 96%, 17 |
+| **Ball toss** | 0.71 s, 75%, **12 of 18** | 0.63 s, 85%, **16 of 18** | 0.63 s, 83%, 16 of 18 |
+| Tug of war (37 cuts) | 6.5 s, off in 64% | 6.1 s, 64% | 6.3 s, 66% |
+| ID-to-ID control switched off | 0.15% | 0.15% | 0% |
+| OOD-safe bouts switched off within 10 s (583 cuts) | 13.0% (0.3) | 11.2% (0.4) | 11.6% (0.6) |
+
+- **Ball toss per participant, weight 1:** twelve are at 0.55 to 0.96 s; BT13 and BT16 at 1.1 s, BT14 1.9 s, BT17
+  2.8 s, BT11 3.0 s, BT23 6.2 s. **Weight 5:** sixteen at 0.50 to 0.96 s; BT17 1.9 s, BT23 3.7 s. The four validation
+  participants: 0.60 to 1.07 s at weight 1, 0.50 to 0.81 s at weight 5.
+- **Onsets inside the recordings** (no splice): median response 0.23 to 0.27 s for sit to stand, ball toss and step
+  ups at every weight, 93 to 100% inside the bout.
+- **Tug of war, steady windows:** 59% in the exo-off band, 41% in the ramp band, 0% at JME 1.0, the same at every
+  weight. After a cut the layer leaves JME 1.0 in 0.35 to 0.47 s and then sits in the ramp band; exo off is held for
+  1.6 s of the 10 s on average.
+- **OOD-safe bouts switched off, by task (weight 1 / 5):** squats 92% / 72%, lift weight 49% / 38%, poses 22% / 26%,
+  twister 19% / 17%, lunges 15% / 12%, jump 13% / 15%, push 13% / 14%, meander 10% / 16%; ten other tasks 0 to 5%.
+  Squats, lift weight and lunges are 70% / 64% of all switch-offs. Their steady windows are in the exo-off band
+  17% / 13% (squats), 4% / 3% (lift weight) and under 1% (lunges) of the time.
+
+## Hypotheses against the results
+
+| | Verdict |
+|---|---|
+| H1, D16's failure shows in cross-validation | **Holds:** 6 of 18 slower than 1 s at weight 1 |
+| H2, the weight fixes it | **Holds:** 16 of 18 fast and 83% within 1 s at weight 20; weight 5 does the same (16, 85%) |
+| H3, sit to stand and step ups do not need it | **Holds:** 18 and 17 of 18 at every weight |
+| H4, the price | **Holds, and there is no price:** macro F1 +0.003, control 0%, OOD-safe switch-offs 1.4 points lower |
+| H5, tug of war is not a transition problem | **Holds:** over 6 s at every weight; 59% of its steady windows in the exo-off band (bar: under 60%) |
+| H6, OOD-safe switch-offs are a few tasks | **Holds:** squats, lift weight and lunges are 62 to 70% of them |
+
+**Choice, by the rule fixed ahead: weight 5**, the smallest weight that meets every condition.
+
+## Conclusion
+
+- **The two protocols disagreed because of the share of transition windows, and because four people is few.** At
+  D16's share (4%), a third of 18 participants are slow on ball toss; D16's three slow test participants were not
+  bad luck. Weighting the transition windows five times brings sixteen of eighteen under 1 s and costs nothing
+  that was measured. Twenty times adds nothing.
+- **Two participants stay slow on ball toss** (BT17, BT23) at every weight.
+- **Tug of war cannot be fixed at the transition.** The trees put only 59% of its steady windows in the exo-off band.
+  Assistance is ramped down within half a second and stays ramped; it is never at JME 1.0.
+- **Squats after walking are switched off most of the time** (72% at weight 5), inside the first repetition. The
+  start of a squat and of sitting down are the same hip movement. Under both Nature labellings of D17 squats and
+  sit to stand are in the same regime and this conflict is gone (OOD-safe switch-offs 6.8% and 4.0% there).
+
+## Post hoc: is tug of war late because its recordings start with standing?
+
+Not planned before the run. Every tug of war bout begins at the start of its recording, so the first seconds might
+be standing before the pull. For the 30 bouts: the 0.5 s spread of hip velocity reaches half its maximum 0.5 to
+4.4 s after the recording starts (median about 1.5 s), and exo off comes a median 5.1 s after that (correlation of
+the two times 0.70, 21 bouts that are switched off). Part of the wait is standing, most of it is not. Half-maximum
+is an arbitrary mark; no threshold was tuned.
+
+## Next
+
+- Build the bundle at weight 5 as D16 built its (a new candidate). Whether to score it on the test participants,
+  which D16's candidate was already scored on, is an open decision.
+- BT17 and BT23 on ball toss: look at their bouts before designing anything.
+- Tug of war needs a decision outside the trees: another assignment (ID-safe under both Nature labellings), or a
+  signal the hip sensors do not carry.
+
+## Caveats
+
+- For the 14 training participants the encoders are not held out; the four validation participants, held out from
+  everything, show the same pattern.
+- Ball toss: 15 to 52 bouts per participant exist, about 10 cuts each were scored (202 cuts in all).
 
 ## Caveats known before the run
 

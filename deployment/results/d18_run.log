@@ -1,0 +1,14 @@
+{'train': (1126, 985, 8581), 'val': (322, 451, 2635)}
+  seed 0, weight 1: macro F1 per person 0.9030
+  seed 0, weight 5: macro F1 per person 0.9068
+  seed 0, weight 20: macro F1 per person 0.9043
+seed 0 (1123 s)
+  seed 1, weight 1: macro F1 per person 0.8987
+  seed 1, weight 5: macro F1 per person 0.9046
+  seed 1, weight 20: macro F1 per person 0.9048
+seed 1 (2143 s)
+  seed 2, weight 1: macro F1 per person 0.9020
+  seed 2, weight 5: macro F1 per person 0.9075
+  seed 2, weight 20: macro F1 per person 0.9038
+seed 2 (3209 s)
+wrote d18_steady.csv, d18_tasks.csv, d18_bouts.csv, d18_summary.csv, d18_recorded.csv and d18.json to /Users/dariussattari/Documents/thesis/Uncertainty-Aware-Hip-Exoskeleton/deployment/results in 3209 s

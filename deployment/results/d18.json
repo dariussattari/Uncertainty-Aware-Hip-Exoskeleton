@@ -1,0 +1,72 @@
+{
+  "git_sha": "fb3933a",
+  "data_version": "a1af7bf8ab64f99d",
+  "device": "mps",
+  "torch": "2.14.0",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "classifier": {
+    "class_weight": "balanced",
+    "max_iter": 300
+  },
+  "weights": [
+    1.0,
+    5.0,
+    20.0
+  ],
+  "folds": 6,
+  "recent_s": 0.5,
+  "every": 2,
+  "fit_cuts": {
+    "train": {
+      "bouts_per_task": 60,
+      "splices_per_bout": 1,
+      "target_s": 3.0,
+      "long_bout_s": 10.0,
+      "recognition_stride": 10
+    },
+    "val": {
+      "bouts_per_task": 17,
+      "splices_per_bout": 1,
+      "target_s": 3.0,
+      "long_bout_s": 10.0,
+      "recognition_stride": 10
+    }
+  },
+  "scored": {
+    "train": {
+      "bouts_per_task": 140,
+      "splices_per_bout": 1,
+      "target_s": 10.0,
+      "long_bout_s": 10.0,
+      "recognition_stride": 10
+    },
+    "val": {
+      "bouts_per_task": 40,
+      "splices_per_bout": 2,
+      "target_s": 10.0,
+      "long_bout_s": 10.0,
+      "recognition_stride": 10
+    }
+  },
+  "scored_safe": {
+    "train": {
+      "bouts_per_task": 30,
+      "splices_per_bout": 1,
+      "target_s": 10.0,
+      "long_bout_s": 10.0,
+      "recognition_stride": 10
+    },
+    "val": {
+      "bouts_per_task": 10,
+      "splices_per_bout": 1,
+      "target_s": 10.0,
+      "long_bout_s": 10.0,
+      "recognition_stride": 10
+    }
+  },
+  "cutoff_stride": 5
+}
