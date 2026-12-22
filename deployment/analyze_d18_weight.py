@@ -146,11 +146,13 @@ def run_seed(seed: int, layer: dl.Layer, tables: dict[str, pd.DataFrame], signal
             proba[fold == k] = dt.get_proba(trees, x[fold == k])
             for s in SPLITS:
                 mine = (cut_labels[s]['subject'].map(folds) == k).to_numpy()
-                cut_proba[s][mine] = dt.get_proba(trees, cut_x[s][mine].reshape(-1, x.shape[1])).reshape(mine.sum(), -1, len(aw.REGIMES))
+                if mine.any():                                                              # a fold can hold no participant of a split
+                    cut_proba[s][mine] = dt.get_proba(trees, cut_x[s][mine].reshape(-1, x.shape[1])).reshape(mine.sum(), -1, len(aw.REGIMES))
                 _, wanted, there, back = recorded[s]
                 theirs = (table['subject'].astype(str).map(folds).to_numpy()[wanted] == k)
-                onset_proba[s][theirs] = dt.get_proba(trees, np.nan_to_num(onset_x[s][theirs]))
-                onset_proba[s][theirs & ~np.isfinite(onset_x[s]).all(axis = 1)] = np.nan
+                if theirs.any():
+                    onset_proba[s][theirs] = dt.get_proba(trees, np.nan_to_num(onset_x[s][theirs]))
+                    onset_proba[s][theirs & ~np.isfinite(onset_x[s]).all(axis = 1)] = np.nan
         u = aw.get_uncertainty(rc.get_smoothed(proba, pool))
         cutoffs, scores, shares = score_people(u[usable], true[usable], person[usable], task[usable])
         people.append(scores.assign(weight = weight))
