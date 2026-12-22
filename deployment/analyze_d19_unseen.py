@@ -280,8 +280,9 @@ def main(argv: list[str] | None = None) -> None:
     every = loto.get_folds(table[table['split'].isin(SPLITS)])
     folds = {name: {f: held for f, held in get_task_folds(every, r).items() if a.folds is None or f in a.folds} for name, r in regimes.items()}
     print({name: len(f) for name, f in folds.items()}, {name: sorted(set(every) - set(get_task_folds(every, r))) for name, r in regimes.items()}, flush = True)
-    found = []
-    for seed in a.seeds:
+    found, parts = [], a.out / f'{a.tag}_parts'                                              # one seed and labelling per file: a stopped run resumes
+    parts.mkdir(parents = True, exist_ok = True)
+    for seed in [s for s in a.seeds if not all((parts / f's{s}_{name}.json').exists() for name in regimes)]:
         rows = {s: rc.get_split_rows(tables['raw_3s'], s) for s in ea.SPLITS}
         kept = {s: table.loc[(table['split'] == s) & table['in_task'], ['rec', 'end', 'start']] for s in SPLITS}
         for s in SPLITS:                                                                    # the two tables hold the same windows
@@ -292,13 +293,16 @@ def main(argv: list[str] | None = None) -> None:
         if not np.isfinite(x).all():
             raise FloatingPointError('non-finite head inputs')
         usable = ~np.concatenate([in_sample, np.zeros(len(rows['val']), dtype = bool)])     # not the novelty fit's own windows
-        for name, r in regimes.items():
-            true = pool['task'].astype(str).map(r).to_numpy()
+        for name in [n for n in regimes if not (parts / f's{seed}_{n}.json').exists()]:
+            true = pool['task'].astype(str).map(regimes[name]).to_numpy()
             frames = run_labelling(seed, x, pool, usable, true, folds[name], tuple(a.heads), device)
-            found.append({k: f.assign(labelling = name, seed = seed) for k, f in frames.items()})
+            tmp = parts / f's{seed}_{name}.tmp'
+            tmp.write_text(json.dumps({k: f.assign(labelling = name, seed = seed).to_dict('records') for k, f in frames.items()}))
+            tmp.replace(parts / f's{seed}_{name}.json')
             print(f'seed {seed}, {name} ({time.time() - t0:.0f} s)\n'
                   f'{frames["summary"].set_index(["kind", "head"])[[jp.PRIMARY, RIGHT]].round(3).to_string()}', flush = True)
-    frames = {k: pd.concat([f[k] for f in found], ignore_index = True) for k in found[0]}
+    found = [json.loads((parts / f's{seed}_{name}.json').read_text()) for seed in a.seeds for name in regimes]
+    frames = {k: pd.concat([pd.DataFrame(f[k]) for f in found], ignore_index = True) for k in found[0]}
     if BASELINE in a.heads and len(a.seeds) > 1:
         frames['verdict'] = pd.DataFrame([{'labelling': name, **get_verdict(s, frames['people'][frames['people']['labelling'] == name], head, kind)}
                                           for name, s in frames['summary'].groupby('labelling')
